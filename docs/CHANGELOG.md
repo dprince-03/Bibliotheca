@@ -2,6 +2,9 @@
 
 ## 2026-12-24
 
+- Fixed CI for `recommendations` and `translations`: `astral-sh/setup-uv`
+  publishes no `v10` major tag, so the Python workflow now pins it to the
+  v10.4.2 commit SHA.
 - Fixed the four MongoDB services (`chat`, `notes`, `notification`,
   `reading`): Spring Boot 4 renamed `spring.data.mongodb.uri` to
   `spring.mongodb.uri`, so `MONGODB_URI` was ignored. Their health tests now
