@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package bibliotheca.membership.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events membership publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: membership.started.v1. Listeners: borrow, analytics, notification.
+message MembershipStarted {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string membership_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+  string account_id = 4; // UUIDv7
+}
+
+// Topic: membership.ended.v1. Listeners: borrow, analytics, notification.
+message MembershipEnded {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string membership_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+  string account_id = 4; // UUIDv7
+}
+
+// Topic: membership.active-count.changed.v1. Listeners: library.
+message ActiveCountChanged {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string tenant_id = 2; // UUIDv7
+  int64 count = 3;
+}

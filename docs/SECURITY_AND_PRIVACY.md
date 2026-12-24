@@ -1,0 +1,113 @@
+# Security and privacy
+
+How Bibliotheca protects accounts, data, money and children. Labels: **D** decided, **P** proposed. Compliance with a specific law depends on the launch country (open question 1); this doc is written so that country rules plug in.
+
+## Authentication (`auth`)
+
+| Rule | Label |
+| --- | --- |
+| Passwords hashed with Argon2id; minimum 10 characters; checked against known breached passwords | P |
+| Two-step sign-in required for library staff, authors, school admins, teachers and platform staff; optional for readers | D (schools P) |
+| TOTP authenticator apps with backup codes in R1; passkeys later | P |
+| Access tokens: JWT, 10 minutes, signed with keys rotated every 90 days (JWKS endpoint) | P |
+| Refresh tokens: opaque, rotate on every use; reuse of an old one revokes the whole session family | P |
+| Sign-in throttling per account and per IP; lockout notices by email | P |
+| Pupil sign-in: school code plus a signed QR token or picture password; session bound to one device; revocable by the school | D (mechanics P) |
+| Staff admin: separate domain, two-step sign-in, IP allowlist or VPN, shorter sessions (8 hours) | D (details P) |
+
+## Authorisation
+
+- **Deny by default** in every service; the gateway check is never the only one (P).
+- Role-based access per tenant (roles in [DATA_MODEL.md](DATA_MODEL.md), `role_grants`), plus ownership checks on every resource ("is this loan yours, or in your tenant?").
+- PostgreSQL row-level security on `tenant_id` as a second line of defence (P).
+- Staff tokens are scoped to one tenant at a time; switching tenants issues a new token (P).
+- Platform staff access by team (verification, moderation, support, finance, growth, system admins) (P).
+- Support access to a tenant's data needs approval, lasts a set time, and is logged (P).
+
+## Who sees what (summary)
+
+| Data | Who can see it |
+| --- | --- |
+| A reader's notes | Only the reader. Never parents, librarians, teachers or staff |
+| Reading progress | The reader; parents of children; librarians for their own library's books (readers are told); teachers for books they assigned |
+| Purchases | The reader, the seller (order details, not reading), finance staff |
+| Which reader bought or read a book | Never the author: authors see totals only (D) |
+| Private messages (B2) | The people in the conversation; moderators only when reported (P) |
+| Identity documents | Verification staff only; we store the provider's result, not the ID images (P) |
+| Library registration documents | Verification staff only; encrypted, malware-scanned (P) |
+
+Full matrix: design doc, Permissions and privacy tab.
+
+## Children and students
+
+| Rule | Label |
+| --- | --- |
+| Children's accounts are linked to a parent; the parent gives consent | D |
+| The age a child's account becomes their own follows their country's law | D |
+| Children see only age-appropriate books; no marketing; not in public rankings; never fined | P |
+| Children can't message or call adults outside their family (B2) | P |
+| Primary pupils' accounts are created by the school from its class list, then linked to a parent | D |
+| The school manages the school membership; the account and notes stay with the person (for a child, the parent) | D |
+| University parent access is off by default; the school can turn it on; the student must agree | D (agreement P) |
+| Teachers see progress only on books they assigned | P |
+
+When a school creates children's accounts, the school may become responsible for consent under local law (for example the Nigeria Data Protection Act 2023, or COPPA and FERPA in the United States). The school agreement must say who is the data controller, and a legal review is a release 1 gate.
+
+## Content protection
+
+| Rule | Label |
+| --- | --- |
+| Authors choose copy protection; protected books open on up to 5 devices per reader | D |
+| Protected books on apps use Readium LCP (production needs an EDRLab certificate) | D (certificate open) |
+| No app can print a book or material | D |
+| Android: screenshots blocked on protected content (secure window flag) | P |
+| iOS and web: screenshots can't be fully blocked; protected school material carries a light watermark with the reader's name | P |
+| Downloads are short-lived signed links (5 minutes), issued only after the owning service approves | P |
+| Teachers confirm the right to share uploads; takedown through `support` | P |
+
+## Data protection
+
+- TLS 1.2+ for all traffic; HSTS on web domains; mutual TLS between services inside the cluster.
+- Encryption at rest for databases, object storage and backups; field-level encryption for MFA secrets and bank details.
+- Secrets in a secrets manager; never in Git, images or logs.
+- No personal data in logs, traces, metric labels, events or error reports; IDs only.
+- Account deletion: 30-day wait, then each service's erasure worker removes personal data; financial records kept without the profile (D).
+- Data export on request (P).
+- Data residency: set with the launch country.
+
+## Uploads
+
+- Pre-signed uploads to a quarantine bucket; virus scan, type sniffing (not file extension), size limits, EPUB and PDF checks; only then moved to the main bucket.
+- Images re-encoded to strip metadata.
+- Documents are never rendered from user HTML; EPUB content runs in a sandboxed reader.
+
+## Payments
+
+- Card data never touches our systems; the provider's hosted pages or fields collect it.
+- Provider webhooks verified by signature and replay window; processed idempotently.
+- Two-person approval for large refunds (P); payouts only to verified bank accounts.
+
+## Audit (`audit`)
+
+Append-only records of: sign-ins to staff accounts, role changes, approvals and rejections, refunds, payouts, support access to tenant data, content takedowns, transfers and graduations, data exports and deletions. Each record: who, what, which tenant, when, why, trace ID. Kept 7 years.
+
+## Threat model (top risks)
+
+| Threat | Example | Main controls |
+| --- | --- | --- |
+| Cross-tenant data leak | A librarian reads another library's members | Token tenant scope, service checks, row-level security, tests per endpoint |
+| Insecure direct object reference | Changing an ID in a URL to see someone's loan | Ownership checks in every handler; 404 for not-yours |
+| Account takeover | Credential stuffing on reader accounts | Breached-password check, throttling, optional two-step sign-in, new-device alerts |
+| Child safety | An adult contacting a pupil | No adult–child messages outside family, reporting, moderation |
+| Content piracy | Bulk downloading protected books | LCP, device limits, short-lived links, rate limits, watermarking |
+| Payment fraud | Stolen cards buying e-books to resell | Provider fraud tools, refund rules, velocity limits |
+| Malicious uploads | Malware in a teacher's document | Quarantine, scanning, sandboxed rendering |
+| Insider misuse | Staff browsing reader data | Team-scoped access, approval for tenant access, audit log |
+| Supply chain | A compromised npm or Maven package | Lockfiles, pinned versions, dependency scanning, signed images |
+
+## Security testing
+
+- Static analysis and dependency scanning on every pull request.
+- Dynamic scanning of staging weekly.
+- A penetration test before release 1 and yearly after.
+- Security review required for changes to `auth`, `payments`, `ledger`, `audit`, `classroom` and children's features.

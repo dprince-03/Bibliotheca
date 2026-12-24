@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package bibliotheca.support.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events support publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: support.report.created.v1. Listeners: notification.
+message ReportCreated {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string report_id = 2; // UUIDv7
+  string content_ref = 3; // service and ID of the reported content
+}
+
+// Topic: support.content.actioned.v1. Listeners: books, classroom, chat (B2).
+message ContentActioned {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string content_ref = 2; // service and ID of the reported content
+  string action = 3; // values not decided
+}

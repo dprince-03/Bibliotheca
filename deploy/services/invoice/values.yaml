@@ -1,0 +1,4 @@
+# invoice: Numbered invoices and receipts.
+name: invoice
+image:
+  repository: ghcr.io/OWNER/bibliotheca-invoice # set the registry

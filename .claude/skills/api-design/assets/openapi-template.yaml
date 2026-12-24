@@ -1,106 +1,114 @@
+# Template for contracts/openapi/<service>/v1.yaml. Example: borrow loans.
 openapi: 3.1.0
 info:
-  title: Example API
-  version: 1.0.0
-  description: Replace with the service description.
+  title: Bibliotheca borrow API
+  version: v1
+  description: Copies, reservations, loans, renewals, fines and digital access.
 servers:
-  - url: https://api.example.com/api/v1
+  - url: https://api.example.invalid/v1    # api.<domain>/v1; the domain is not chosen yet
 security:
   - bearerAuth: []
 paths:
-  /invoices:
-    get:
-      summary: List invoices
-      operationId: listInvoices
-      tags: [Invoices]
+  /loans:
+    post:
+      summary: Lend a copy at the desk
+      operationId: createLoan
+      tags: [Loans]
       parameters:
-        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateLoan' }
+      responses:
+        '201':
+          description: Loan started
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Loan' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /me/loans:
+    get:
+      summary: The signed-in reader's loans in every library
+      operationId: listMyLoans
+      tags: [Loans]
+      parameters:
         - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Cursor'
+        - in: query
+          name: status
+          schema: { type: string, enum: [active, overdue, returned] }
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
+                # List body shape is not decided in docs/API.md; agree it before the first spec.
                 type: object
+                required: [items, next_cursor]
                 properties:
-                  data: { type: array, items: { $ref: '#/components/schemas/Invoice' } }
-                  meta: { $ref: '#/components/schemas/PaginationMeta' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-    post:
-      summary: Create invoice
-      operationId: createInvoice
-      tags: [Invoices]
-      parameters:
-        - in: header
-          name: Idempotency-Key
-          schema: { type: string }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/CreateInvoice' }
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data: { $ref: '#/components/schemas/Invoice' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+                  items: { type: array, items: { $ref: '#/components/schemas/Loan' } }
+                  next_cursor: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Problem' }
 components:
   securitySchemes:
     bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
   parameters:
-    Page: { in: query, name: page, schema: { type: integer, minimum: 1, default: 1 } }
-    Limit: { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema: { type: string, format: uuid }
+    Limit: { in: query, name: limit, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+    Cursor: { in: query, name: cursor, schema: { type: string } }
+  responses:
+    Problem:
+      description: Problem details (RFC 9457)
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
   schemas:
-    Invoice:
-      type: object
-      required: [id, number, amount_minor, currency, status, created_at]
-      properties:
-        id: { type: string, format: uuid }
-        number: { type: string }
-        amount_minor: { type: integer, format: int64 }
-        currency: { type: string, minLength: 3, maxLength: 3 }
-        status: { type: string, enum: [draft, sent, paid, void] }
-        created_at: { type: string, format: date-time }
-    CreateInvoice:
+    Money:
       type: object
       additionalProperties: false
-      required: [number, amount_minor, currency]
+      required: [amount_minor, currency]
       properties:
-        number: { type: string, maxLength: 50 }
-        amount_minor: { type: integer, format: int64, minimum: 1 }
-        currency: { type: string, minLength: 3, maxLength: 3 }
-    PaginationMeta:
+        amount_minor: { type: integer, format: int64 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+    CreateLoan:
       type: object
+      additionalProperties: false
+      required: [card_token, copy_barcode, branch_id]
       properties:
-        page: { type: integer }
-        limit: { type: integer }
-        total: { type: integer }
-    Error:
+        card_token: { type: string }
+        copy_barcode: { type: string, maxLength: 64 }
+        branch_id: { type: string, format: uuid }
+    Loan:
       type: object
+      required: [id, copy_id, started_at, due_at, renewals_left]
       properties:
-        error:
-          type: object
-          required: [code, message]
-          properties:
-            code: { type: string }
-            message: { type: string }
-            details: { type: array, items: { type: object } }
-            request_id: { type: string }
-  responses:
-    BadRequest:
-      description: Validation failed
-      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
-    Unauthorized:
-      description: Not authenticated
-      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
-    Forbidden:
-      description: Not allowed
-      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+        id: { type: string, format: uuid }
+        copy_id: { type: string, format: uuid }
+        started_at: { type: string, format: date-time }
+        due_at: { type: string, format: date-time }
+        returned_at: { type: [string, 'null'], format: date-time }
+        renewals_left: { type: integer, minimum: 0 }
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string, description: Stable machine-readable code, for example LOAN_LIMIT_REACHED }
+        traceId: { type: string }

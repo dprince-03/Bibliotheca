@@ -1,0 +1,9 @@
+# Overrides for every service in local.
+replicas: 1
+image:
+  pullPolicy: Never # images are loaded into kind with `kind load docker-image`
+  tag: dev
+podDisruptionBudget:
+  enabled: false
+resources:
+  requests: { cpu: 50m, memory: 128Mi }

@@ -1,0 +1,23 @@
+name: worker media/audio
+
+on:
+  pull_request:
+    paths:
+      - 'services/media/audio/**'
+      - '.github/workflows/worker-media-audio.yml'
+      - '.github/workflows/_rust.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/media/audio/**'
+      - '.github/workflows/worker-media-audio.yml'
+      - '.github/workflows/_rust.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_rust.yml
+    with:
+      path: services/media/audio

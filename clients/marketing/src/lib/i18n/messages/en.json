@@ -1,0 +1,9 @@
+{
+  "app": {
+    "title": "Bibliotheca",
+    "description": "Bibliotheca brings the library closer to people."
+  },
+  "home": {
+    "lead": "Find, borrow and read books from libraries, authors and schools near you."
+  }
+}

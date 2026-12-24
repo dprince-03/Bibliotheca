@@ -1,0 +1,25 @@
+name: client web
+
+on:
+  pull_request:
+    paths:
+      - 'clients/web/**'
+      - 'clients/shared/**'
+      - '.github/workflows/client-web.yml'
+      - '.github/workflows/_node.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'clients/web/**'
+      - 'clients/shared/**'
+      - '.github/workflows/client-web.yml'
+      - '.github/workflows/_node.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_node.yml
+    with:
+      path: clients/web

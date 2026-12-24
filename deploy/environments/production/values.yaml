@@ -1,0 +1,4 @@
+# Overrides for every service in production.
+replicas: 2
+autoscaling:
+  enabled: true

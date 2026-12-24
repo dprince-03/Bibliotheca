@@ -1,0 +1,23 @@
+name: service authors
+
+on:
+  pull_request:
+    paths:
+      - 'services/authors/**'
+      - '.github/workflows/service-authors.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/authors/**'
+      - '.github/workflows/service-authors.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/authors

@@ -1,19 +1,21 @@
 # Docker
 
-## Principles
-- Multi-stage builds; final stage minimal (distroless/alpine/scratch).
-- Non-root `USER`; pin base images (tag + ideally digest).
+## Images
+
+- Multi-stage builds; the final stage is minimal (a JRE or distroless image for Java, distroless or `scratch` for Rust).
+- Non-root `USER`; pin base images by tag and, in CI, by digest.
 - Copy dependency manifests first for layer caching.
-- `.dockerignore`: `.git`, `node_modules`, `.env*`, `dist`, `coverage`, `*.log`.
-- No secrets in `ARG`/`ENV`; use BuildKit `--secret` for private registries.
-- Add `HEALTHCHECK` (or rely on orchestrator probes).
+- `.dockerignore`: `.git`, `node_modules`, `build`, `target`, `.env*`, `coverage`, `*.log`.
+- No secrets in `ARG` or `ENV`; use BuildKit `--secret` for private registries.
+- Rely on Kubernetes probes rather than `HEALTHCHECK`.
 
-## Templates
-See `assets/Dockerfile.go`, `assets/Dockerfile.node`, `assets/Dockerfile.nextjs`, `assets/docker-compose.dev.yml`.
+Templates: `assets/Dockerfile.java` (services), `assets/Dockerfile.rust` (workers, `search`), `assets/Dockerfile.nextjs` (`marketing`, `admin`).
 
-## Next.js
-- Set `output: 'standalone'` in `next.config.js` for small images.
+The web app (`clients/web`) builds to static files for the Tauri desktop app; serve that build from the CDN or a small static server rather than `next start`.
 
-## Compose (local dev)
-- App + Postgres + Redis (+ Mongo) with named volumes and healthchecks; `depends_on: condition: service_healthy`.
-- Bind DB ports to `127.0.0.1` only.
+## Local development
+
+- Each developer runs one service plus its dependencies with Compose (`assets/docker-compose.dev.yml`), seeded by the Go scripts in `scripts/`.
+- Include only what the service uses: PostgreSQL (PostGIS for `library`), MongoDB, Redis, Kafka, RabbitMQ, an S3-compatible store, and the OpenTelemetry Collector.
+- Bind ports to `127.0.0.1`; dev-only passwords; healthchecks with `depends_on: condition: service_healthy`.
+- Target: a new developer runs a service locally in under 30 minutes with `make dev`.

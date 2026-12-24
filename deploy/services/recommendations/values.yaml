@@ -1,0 +1,7 @@
+# recommendations: Suggestions with reasons.
+name: recommendations
+image:
+  repository: ghcr.io/OWNER/bibliotheca-recommendations # set the registry
+metrics:
+  path: /metrics
+# Ships in B6: not deployed until then (see deploy/argocd).

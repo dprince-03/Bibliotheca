@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package bibliotheca.books.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events books publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: books.book.published.v1. Listeners: search, store, borrow.
+message BookPublished {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string book_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+}
+
+// Topic: books.book.withdrawn.v1. Listeners: search, store, borrow.
+message BookWithdrawn {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string book_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+}
+
+// Topic: books.book.hidden.v1. Listeners: search, store, borrow.
+message BookHidden {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string book_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+}

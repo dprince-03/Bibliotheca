@@ -1,0 +1,5 @@
+# voice: Voice calls (separate from video so one failing doesn't stop the other).
+name: voice
+image:
+  repository: ghcr.io/OWNER/bibliotheca-voice # set the registry
+# Ships in B5: not deployed until then (see deploy/argocd).

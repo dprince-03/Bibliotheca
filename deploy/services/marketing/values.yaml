@@ -1,0 +1,5 @@
+# marketing: Campaigns, promotions, paid placements.
+name: marketing
+image:
+  repository: ghcr.io/OWNER/bibliotheca-marketing # set the registry
+# Ships in B3: not deployed until then (see deploy/argocd).

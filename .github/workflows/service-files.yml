@@ -1,0 +1,25 @@
+name: service files
+
+on:
+  pull_request:
+    paths:
+      - 'services/files/**'
+      - '!services/files/workers/**'
+      - '.github/workflows/service-files.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/files/**'
+      - '!services/files/workers/**'
+      - '.github/workflows/service-files.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/files

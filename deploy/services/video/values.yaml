@@ -1,0 +1,5 @@
+# video: Video calls and live events (through a media server).
+name: video
+image:
+  repository: ghcr.io/OWNER/bibliotheca-video # set the registry
+# Ships in B5: not deployed until then (see deploy/argocd).

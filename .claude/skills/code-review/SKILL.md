@@ -5,6 +5,20 @@ description: Review code, diffs, and pull requests for correctness, readability,
 
 # Code Review
 
+## In Bibliotheca
+
+Also check every change against these project rules (`CLAUDE.md`, `docs/CONTRIBUTING.md`):
+
+- No TypeScript files. No service reading another service's database or importing its code.
+- Contract in `contracts/` changed first and versioned; no breaking change without a new version.
+- Tenant from the token, ownership checked in the service, 404 for not-yours, row-level security on.
+- Money as `amount_minor` plus currency; fees only from the shared money library; clients never calculate fees.
+- No personal data in logs, traces, events or errors. Events through the outbox; consumers idempotent.
+- Idempotency keys on payment, order, refund, loan and return requests.
+- Migrations forward-only and safe with the old code still running.
+- Accessibility (WCAG 2.2 AA) and all screen states for UI changes.
+- A second reviewer for `auth`, `payments`, `ledger`, `audit`, `classroom` and children's data.
+
 Review like a senior engineer who wants the author to succeed: specific, prioritized, and with fixes, not just complaints.
 
 ## Process

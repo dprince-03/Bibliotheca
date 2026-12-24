@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package bibliotheca.payments.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// RabbitMQ jobs payments owns. Workers must be idempotent: a repeat job does nothing new.
+
+// Queue: payments.payout.run.requested.v1. Sent by scheduler, done by payments. Weekly payouts.
+message PayoutRunRequested {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  // Payload not decided in docs/EVENTS_AND_JOBS.md.
+}

@@ -1,0 +1,23 @@
+name: service room
+
+on:
+  pull_request:
+    paths:
+      - 'services/room/**'
+      - '.github/workflows/service-room.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/room/**'
+      - '.github/workflows/service-room.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/room

@@ -1,0 +1,4 @@
+# borrow: Copies, reservations, loans, renewals, fines, digital access, licence seats and queues.
+name: borrow
+image:
+  repository: ghcr.io/OWNER/bibliotheca-borrow # set the registry

@@ -1,0 +1,4 @@
+# reading: Reading progress, sync, daily summaries.
+name: reading
+image:
+  repository: ghcr.io/OWNER/bibliotheca-reading # set the registry

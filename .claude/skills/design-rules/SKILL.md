@@ -5,6 +5,10 @@ description: Senior-level design rules and review checklists across UI/visual de
 
 # Design Rules
 
+## In Bibliotheca
+
+The project docs win over these general rules: `docs/DESIGN_SYSTEM.md` and the design system for UI, `docs/ARCHITECTURE.md` and `docs/adr/` for architecture, `docs/API.md` for APIs, `docs/DATA_MODEL.md` for databases, `docs/CLOUD_INFRASTRUCTURE.md` for cloud. The cloud provider is not chosen; keep designs provider-neutral.
+
 ## How to use
 
 1. Identify the area and read only the relevant reference file(s):

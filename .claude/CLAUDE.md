@@ -3,15 +3,16 @@
 A multi-tenant platform that brings the library closer to people by
 connecting readers, libraries and authors. "Bibliotheca" is a working name.
 
-## Current phase: planning
+## Current phase: scaffolded
 
-No code is written yet. Every area is planned in depth first.
+Since 2026-12-24 every service and client is a runnable shell with no
+business logic. The owner lifted the edit block on `services/`, `clients/`,
+`contracts/`, `deploy/`, `infra/` and `scripts/`.
 
-- `.claude/settings.json` blocks file edits in `services/`, `clients/`,
-  `contracts/`, `deploy/`, `infra/` and `scripts/`. Do not work around it
-  with shell commands. The owner lifts the block when coding starts.
-- The folders under `services/` and `clients/` are an empty skeleton of the
-  planned services and apps.
+- Build features only when the owner asks. The docs still win over the code:
+  where a shell and a doc differ, fix the shell.
+- Open choices the scaffold made are listed under "Proposed" in the
+  "Scaffolding (2026-12-24)" section of `docs/plan.md`.
 - Git history before 2026-12-10 is an earlier, different project
   ("Bibliomania", Go). Do not take facts or patterns from it.
 - Ignore the mock-ups. `docs/plan.md` still mentions `mock-ups/`; those files
@@ -21,12 +22,18 @@ No code is written yet. Every area is planned in depth first.
 
 | File | Purpose |
 |---|---|
-| `docs/plan.md` | The source of truth: every decision, proposal and open question, by topic |
-| `docs/CHANGELOG.md` | One line for every change to the plan |
-| `docs/design-brief/` | Brief for the outside designer, drawn from `plan.md` |
+| `CLAUDE.md` (repo root) | Rules for every AI agent, and a map of the docs |
+| `docs/README.md` | Index of the topic docs: the current state of every area |
+| `docs/adr/` | Why each significant decision was made |
+| `docs/plan.md` | The planning log: decisions, proposals and open questions in the order they were made |
+| `docs/CHANGELOG.md` | One line for every change to the plan or the docs |
+| `docs/Bibliotheca design brief.md` | Brief for the outside designer (a copy of the shared design doc linked in `docs/README.md`) |
+| `docs/Bibliotheca design system/` | Design tokens and component references |
 
-Read the relevant section of `docs/plan.md` before answering a question about
-the product or the architecture. Do not rely on memory of earlier sessions.
+The topic docs are the current state. Where they and `docs/plan.md` differ,
+the topic docs win. Read the relevant topic doc, and the matching section of
+`docs/plan.md` for history, before answering a question about the product or
+the architecture. Do not rely on memory of earlier sessions.
 
 ## Recording decisions
 
@@ -44,14 +51,18 @@ Rules:
 - Never move a proposal into Decisions until the owner agrees to it.
 - When a decision replaces an earlier proposal, remove or update the old
   line, so the plan never contradicts itself.
-- Every change to the plan gets one line at the top of today's entry in
-  `docs/CHANGELOG.md`.
-- If a decision changes something the designer relies on, also update
-  `docs/design-brief/` and say so.
+- When a decision is made, also update the topic doc it affects, and write
+  an ADR if it is architectural.
+- Every change to the plan or the docs gets one line at the top of today's
+  entry in `docs/CHANGELOG.md`.
+- If a decision changes something the designer relies on, also update the
+  design brief (the shared design doc and `docs/Bibliotheca design brief.md`)
+  and say so.
 
 ## Firm rules
 
-These are decided. Check `docs/plan.md` for the full list.
+These are decided. Check the root `CLAUDE.md` and `docs/adr/` for the full
+list.
 
 - **No TypeScript anywhere.** Next.js apps are written in JavaScript.
 - Languages: Java with Spring Boot for most services, Python for

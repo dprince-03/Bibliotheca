@@ -1,0 +1,23 @@
+name: service notes
+
+on:
+  pull_request:
+    paths:
+      - 'services/notes/**'
+      - '.github/workflows/service-notes.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/notes/**'
+      - '.github/workflows/service-notes.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/notes

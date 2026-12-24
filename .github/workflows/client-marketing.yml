@@ -1,0 +1,25 @@
+name: client marketing
+
+on:
+  pull_request:
+    paths:
+      - 'clients/marketing/**'
+      - 'clients/shared/**'
+      - '.github/workflows/client-marketing.yml'
+      - '.github/workflows/_node.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'clients/marketing/**'
+      - 'clients/shared/**'
+      - '.github/workflows/client-marketing.yml'
+      - '.github/workflows/_node.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_node.yml
+    with:
+      path: clients/marketing

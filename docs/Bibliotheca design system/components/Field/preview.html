@@ -1,0 +1,35 @@
+<!-- @dsCard group="Forms" height=210 -->
+<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Atkinson+Hyperlegible:wght@400;700&display=swap"><style>
+body{margin:0;background:var(--surface);color:var(--ink);font:16px/24px var(--font-sans)}
+.row{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center;padding:var(--space-6)}
+.col{display:flex;flex-direction:column;gap:var(--space-3);padding:var(--space-6)}
+.btn{font:600 14px/20px var(--font-sans);min-height:44px;padding:0 var(--space-4);border-radius:var(--radius-md);border:1px solid transparent;display:inline-flex;align-items:center;gap:var(--space-2);cursor:pointer}
+.btn-primary{background:var(--library);color:var(--on-library)}
+.btn-secondary{background:var(--surface-raised);color:var(--ink);border-color:var(--border-strong)}
+.btn-quiet{background:transparent;color:var(--library)}
+.btn-danger{background:var(--status-negative-bg);color:var(--status-negative);border-color:var(--status-negative)}
+.btn:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.status{display:inline-flex;align-items:center;gap:6px;font:600 13px/18px var(--font-sans);padding:3px 8px;border-radius:var(--radius-sm)}
+.status svg{width:14px;height:14px}
+.s-pos{background:var(--status-positive-bg);color:var(--status-positive)}
+.s-warn{background:var(--status-warning-bg);color:var(--status-warning)}
+.s-neg{background:var(--status-negative-bg);color:var(--status-negative)}
+.s-prog{background:var(--status-progress-bg);color:var(--status-progress)}
+.s-neu{background:var(--status-neutral-bg);color:var(--status-neutral)}
+.muted{color:var(--text-muted)}
+.cover{aspect-ratio:2/3;border-radius:var(--radius-sm);background:var(--library-deep);color:var(--on-library-deep);display:flex;align-items:flex-end;padding:var(--space-2);font:600 13px/16px var(--font-serif);box-shadow:var(--shadow-1)}
+</style></head><body>
+<style>
+.f{display:flex;flex-direction:column;gap:6px;max-width:340px}
+.f label{font:600 14px/20px var(--font-sans)}
+.f input{font:16px/24px var(--font-sans);min-height:44px;padding:0 var(--space-3);border-radius:var(--radius-md);border:1px solid var(--border-strong);background:var(--surface-raised);color:var(--ink)}
+.f .hint{font:13px/18px var(--font-sans);color:var(--text-muted)}
+.f.err input{border-color:var(--status-negative);border-width:2px}
+.f.err .hint{color:var(--status-negative)}
+</style>
+<div class="row" style="align-items:flex-start">
+<div class="f"><label for="e1">Email</label><input id="e1" type="email" value="ada@example.com"><span class="hint">We send your sign-in code here.</span></div>
+<div class="f err"><label for="e2">ISBN</label><input id="e2" value="978-0-14" aria-describedby="h2" aria-invalid="true"><span class="hint" id="h2">An ISBN has 10 or 13 digits. Check and try again.</span></div>
+</div>
+</body></html>

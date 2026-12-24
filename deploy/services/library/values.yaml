@@ -1,0 +1,4 @@
+# library: Tenants of type library and school, branches, verification, platform plans, active-member counts.
+name: library
+image:
+  repository: ghcr.io/OWNER/bibliotheca-library # set the registry

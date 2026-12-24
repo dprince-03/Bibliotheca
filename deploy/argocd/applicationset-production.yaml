@@ -1,0 +1,35 @@
+# One Argo CD application per service folder in deploy/services. Synced by hand: production promotion needs the owner's approval (docs/DEPLOYMENT.md).
+# Only services with a tag file in deploy/environments/production/services/ are deployed.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: bibliotheca-production
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/OWNER/REPO.git # set to this repository
+        revision: main
+        files:
+          - path: deploy/environments/production/services/*.yaml
+  template:
+    metadata:
+      name: "{{ .path.filename | trimSuffix \".yaml\" }}-production"
+    spec:
+      project: bibliotheca
+      source:
+        repoURL: https://github.com/OWNER/REPO.git # set to this repository
+        targetRevision: main
+        path: deploy/charts/service
+        helm:
+          valueFiles:
+            - ../../services/{{ .path.filename | trimSuffix ".yaml" }}/values.yaml
+            - ../../environments/production/values.yaml
+            - ../../environments/production/services/{{ .path.filename }}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: bibliotheca
+      syncPolicy:
+        syncOptions: [CreateNamespace=true]

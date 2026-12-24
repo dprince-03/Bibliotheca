@@ -3,7 +3,7 @@
 ## C4 Context (Mermaid)
 ```mermaid
 flowchart LR
-  user([Member]):::person -->|uses, HTTPS| sys[TRP Platform]
+  user([Member]):::person -->|uses, HTTPS| sys[Bibliotheca]
   admin([Org admin]):::person -->|manages| sys
   sys -->|sends email| mail[(Email provider)]:::ext
   sys -->|charges cards| pay[Paystack]:::ext
@@ -16,11 +16,11 @@ flowchart LR
 flowchart LR
   subgraph Clients
     web[Web app<br/>Next.js]
-    app[Mobile app<br/>Expo]
+    app[Mobile app<br/>Kotlin, Compose Multiplatform]
   end
   subgraph Platform["Our cloud (VPC)"]
-    api[API<br/>Go / Gin]
-    worker[Worker<br/>Node.js]
+    api[Service<br/>Java, Spring Boot]
+    worker[Worker<br/>Rust]
     db[(PostgreSQL)]
     cache[(Redis)]
   end

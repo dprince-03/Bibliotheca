@@ -1,0 +1,4 @@
+# notes: Highlights, notes, bookmarks, exports.
+name: notes
+image:
+  repository: ghcr.io/OWNER/bibliotheca-notes # set the registry

@@ -10,10 +10,11 @@
 7. Auth failures (401/403, token issues)
 8. Webhooks not processing
 9. Redis / queue problems
-10. Nginx 502/504
+10. Gateway (Envoy) 502/503/504
 11. Docker build failures
 12. Mobile app API failures
 13. Emails not delivered
+14. Kafka consumer lag and outbox backlog
 
 ---
 
@@ -30,7 +31,8 @@
 2. Check DB: `pg_stat_statements` top by total time; `EXPLAIN ANALYZE` slow queries; look for sequential scans and missing indexes.
 3. Look for N+1 queries (many similar queries per request).
 4. Check external API calls without timeouts.
-5. Check CPU/memory saturation and event-loop lag (Node) / goroutine counts (Go).
+5. Check CPU and memory saturation, JVM garbage-collection pauses and thread or virtual-thread pinning (Java), and Tokio task backlog (Rust).
+5a. Find the slow span in Tempo by trace ID: is the time in this service, a downstream call (2-second timeout, circuit breaker open?) or the database?
 6. Check cache hit rate.
 7. Fix: index, batch queries, add caching, add timeouts, paginate.
 
@@ -44,8 +46,9 @@ Symptoms: `too many connections`, `remaining connection slots are reserved`, tim
 
 ## 4. Memory leak / OOM kills
 1. Confirm via container metrics: memory climbs steadily until restart.
-2. Node: heap snapshots (`--inspect`, Chrome DevTools) comparing over time; common causes: unbounded in-memory caches, event listeners never removed, global arrays, large response buffering.
-3. Go: `net/http/pprof` heap profile; goroutine leak (`/debug/pprof/goroutine`) from blocked channels or missing context cancellation.
+2. Java: heap dump (`jcmd <pid> GC.heap_dump`) or Java Flight Recorder; common causes: unbounded caches, large result sets loaded whole, consumers buffering batches. Check `-XX:MaxRAMPercentage` against the pod's memory limit.
+3. Rust: unbounded channels or queues, files read whole into memory (stream uploads and EPUBs instead).
+3a. Mobile: Android Studio memory profiler; large covers decoded at full size.
 4. Fix and add memory alerting.
 
 ## 5. Failed deployment / app won't start
@@ -84,10 +87,12 @@ Symptoms: `too many connections`, `remaining connection slots are reserved`, tim
 3. Queue backlog growing → workers down, slow, or crashing; check dead-letter queue.
 4. Jobs failing repeatedly → poison message; move to DLQ and inspect payload.
 
-## 10. Nginx 502/504
-- 502: upstream down or wrong port/socket → check app is running and listening on expected address.
-- 504: upstream too slow → find slow endpoint; tune `proxy_read_timeout` only after fixing root cause.
-- `tail -f /var/log/nginx/error.log`; `nginx -t` after config changes.
+## 10. Gateway (Envoy) 502/503/504
+- 502 or 503 with `no healthy upstream`: the service's pods are not ready → check `/readyz`, recent deploys, and `kubectl get pods`.
+- 504: upstream too slow → find the slow route and trace; raise route timeouts only after fixing the root cause.
+- 401 at the gateway for every request: JWKS fetch from `auth` failing or keys rotated → check the gateway's JWT filter and `auth`'s JWKS endpoint.
+- 429 spikes: rate limits per account or tenant (Redis) → check whether one tenant's import or a client retry loop is the cause.
+- Envoy access logs and admin stats (`/stats`, `/clusters`) show upstream health and response flags (`UH`, `UF`, `UT`).
 
 ## 11. Docker build failures
 - Cache issues: `--no-cache` to confirm.
@@ -103,7 +108,15 @@ Symptoms: `too many connections`, `remaining connection slots are reserved`, tim
 5. Old app versions calling removed endpoints → version-gate and force-update.
 
 ## 13. Emails not delivered
+14. Kafka consumer lag and outbox backlog
 1. Provider logs: accepted, bounced, deferred, spam complaints.
 2. SPF/DKIM/DMARC alignment (MXToolbox).
 3. Sending from unverified domain/sender.
-4. Sandbox mode (e.g., SES sandbox) restricting recipients.
+4. Sandbox or test mode at the provider (Resend) restricting recipients.
+5. `email.delivery.failed.v1` events and `notification` preferences (quiet hours, turned-off channels) before blaming the provider.
+
+## 14. Kafka consumer lag and outbox backlog
+1. Queue dashboard: consumer lag per group and topic; `outbox` rows with `published_at is null` and their age.
+2. Lag growing: consumer crashing on one event (poison message) or too slow → check logs by trace ID; consumers are idempotent, so a restart is safe.
+3. Outbox backlog: the relay is down or can't reach Kafka → check the relay and broker health. Nothing is lost; events publish when it recovers.
+4. RabbitMQ jobs: see `docs/runbooks/dead-letter-queue.md`.

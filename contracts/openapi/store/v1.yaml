@@ -1,0 +1,16 @@
+openapi: 3.1.1
+info:
+  title: Bibliotheca store API
+  version: 1.0.0
+  description: "Baskets, checkout saga, orders per seller, licence sales, splits, discounts (B3). Resources are listed in docs/SERVICES.md; add each path here before building it."
+servers:
+  - url: /v1
+security:
+  - bearer: []
+paths: {}
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

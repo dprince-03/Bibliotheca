@@ -1,0 +1,23 @@
+name: service search
+
+on:
+  pull_request:
+    paths:
+      - 'services/search/**'
+      - '.github/workflows/service-search.yml'
+      - '.github/workflows/_rust.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/search/**'
+      - '.github/workflows/service-search.yml'
+      - '.github/workflows/_rust.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_rust.yml
+    with:
+      path: services/search

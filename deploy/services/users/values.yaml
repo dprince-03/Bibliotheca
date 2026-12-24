@@ -1,0 +1,4 @@
+# users: People, profiles, preferences, family links, staff and school role grants, account deletion.
+name: users
+image:
+  repository: ghcr.io/OWNER/bibliotheca-users # set the registry

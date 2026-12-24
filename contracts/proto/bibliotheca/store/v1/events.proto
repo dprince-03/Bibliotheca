@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package bibliotheca.store.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events store publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: store.order.completed.v1. Listeners: borrow, inventory, analytics, classroom.
+message OrderCompleted {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string order_id = 2; // UUIDv7
+  string seller_tenant_id = 3; // UUIDv7
+  repeated OrderLine lines = 4;
+}
+
+// Topic: store.order.refunded.v1. Listeners: borrow, ledger, analytics.
+message OrderRefunded {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string order_id = 2; // UUIDv7
+}
+
+// One line of a completed order. Fields not decided beyond the book format and amount.
+message OrderLine {
+  string book_format_id = 1; // UUIDv7
+  int32 quantity = 2;
+  bibliotheca.common.v1.Money amount = 3;
+}

@@ -1,5 +1,83 @@
 # Changelog
 
+## 2026-12-24
+
+- Fixed the four MongoDB services (`chat`, `notes`, `notification`,
+  `reading`): Spring Boot 4 renamed `spring.data.mongodb.uri` to
+  `spring.mongodb.uri`, so `MONGODB_URI` was ignored. Their health tests now
+  connect through `MONGODB_URI`, so a wrong property name fails the test.
+  Ignored editor build output (`services/*/bin/`).
+- Scaffolded the whole repository as runnable shells: 33 services (29 Java,
+  `search` in Rust, two Python, the Envoy `gateway`), four Rust workers,
+  five clients plus `clients/shared`, `contracts/`, `deploy/`, `infra/`,
+  `scripts/` and CI in `.github/`. Updated the phase and commands in
+  `CLAUDE.md` and `.claude/CLAUDE.md`, listed the scaffold's choices as
+  proposed in `docs/plan.md`, added open question 27 (resource names claimed
+  by two services), added the local files to the service layout in
+  `docs/PROJECT_STRUCTURE.md`, and ignored Tauri's generated schemas.
+- Brought `docs/plan.md` and `docs/CHANGELOG.md` up to date with their newer
+  copies (the 2026-12-14 and 2026-12-20 entries) and removed the copies.
+- Removed the duplicate copies of the design brief and the developer docs.
+- Fixed links to `CONTRIBUTING.md`, `CHANGELOG.md` and `SECURITY.md` in
+  `README.md`, `docs/CONTRIBUTING.md`, `docs/GIT_WORKFLOW.md` and
+  `docs/PROJECT_STRUCTURE.md`; both files live in `docs/`.
+- Updated `.claude/CLAUDE.md` to match the root `CLAUDE.md`: the topic docs
+  are the current state, `plan.md` is the planning log, and the design brief
+  is `docs/Bibliotheca design brief.md`.
+- Added `scripts/` to the blocked folders listed in the root `CLAUDE.md`.
+- Fixed the glossary: "graduated" is an enrolment status in `classroom`, not
+  a membership status.
+- Updated the token names in `docs/DESIGN_SYSTEM.md` to match the design
+  system in `docs/Bibliotheca design system/`.
+- The owner removed the per-audience folders under `clients/` and added
+  `clients/marketing`, `services/classroom` and `services/integrations`, so
+  the skeleton matches `docs/PROJECT_STRUCTURE.md`.
+- Updated `.claude/skills/` to the project's stack: rewrote the coding,
+  scaffolding, testing, mobile, deployment and design-system skills for Java
+  and Spring Boot, JavaScript Next.js, Kotlin Compose Multiplatform, Rust,
+  Python and Go scripts on Kubernetes; aligned the database, API, Git and
+  debugging skills with `docs/`; added project notes to the general skills
+  and a Bibliotheca file to `project-domain-knowledge`. Removed the Go, Gin,
+  Express, Node, Nginx, Render and AWS references. Each skill now points to
+  the doc that wins over it.
+- Rewrote `.gitignore` for the planned stack.
+- Decided: Java services build with Gradle and the Kotlin DSL; every client,
+  all 33 services, `contracts/`, `deploy/`, `infra/` and `scripts/` are
+  scaffolded as runnable shells; `deploy/` and `infra/` stay provider-neutral.
+  Recorded in `docs/plan.md`, `docs/PROJECT_STRUCTURE.md` and
+  `docs/CODING_STANDARDS.md`.
+
+## 2026-12-20
+
+- Decided: the service fee drops as a library's plan grows (10%, 6%, 4%,
+  3%); donations carry no platform fee, with an optional tip; authors'
+  e-books open under licence types (one copy, pay per read, whole library,
+  class) instead of unlimited access. Recorded in ADR 0019.
+- The launch country is still not decided.
+
+## 2026-12-14
+
+- Replaced the 11 audience apps with five: a marketing website, one
+  Bibliotheca app on web, desktop and mobile, and a separate internal staff
+  admin.
+- Recorded four account types (reader, author, library, school); tenants are
+  organisations only.
+- Added schools as an account type for primary schools, secondary schools
+  and universities, shipping in release 1, with classes, assigned reading,
+  class materials, class licences, reports, transfers and graduation.
+- Recorded the release plan: release 1 core, then community, money and
+  growth, library and integrations, rich media, and intelligence batches.
+- Proposed a pricing model: free Community plan for libraries, service fee
+  by plan, no fee on donations, three e-book licence types plus class
+  licences.
+- Proposed the `classroom` and `integrations` services.
+- Replaced `docs/design-brief/` with the shared design doc, including a
+  264-screen inventory that the designer delivers in full.
+- Added the developer documentation set in `docs/` and root files
+  (`README.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `SECURITY.md`).
+- Recorded that MinIO is not used for object storage, because its community
+  edition is no longer maintained.
+
 ## 2026-12-11
 
 - Added `.claude/CLAUDE.md`, a short project guide for Claude, and

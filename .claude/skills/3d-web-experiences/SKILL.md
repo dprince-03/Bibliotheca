@@ -5,6 +5,10 @@ description: Build 3D on the web — three.js and React Three Fiber scenes, prod
 
 # 3D Web Experiences
 
+## In Bibliotheca
+
+Not part of the product screens. Use only for the marketing website when the owner asks; it must meet Core Web Vitals, WCAG 2.2 AA and low-data expectations.
+
 ## First ask: does this need 3D?
 3D earns its cost when the object *is* the story (a product, a place, data with depth) or the brand is experiential (studio, game, launch). For a service business, a great photo is better. If 3D is optional, make it a progressive enhancement.
 

@@ -1,0 +1,23 @@
+name: service video
+
+on:
+  pull_request:
+    paths:
+      - 'services/video/**'
+      - '.github/workflows/service-video.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/video/**'
+      - '.github/workflows/service-video.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/video

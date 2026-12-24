@@ -1,0 +1,23 @@
+name: service voice
+
+on:
+  pull_request:
+    paths:
+      - 'services/voice/**'
+      - '.github/workflows/service-voice.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/voice/**'
+      - '.github/workflows/service-voice.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/voice

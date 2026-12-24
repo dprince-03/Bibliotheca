@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package bibliotheca.borrow.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events borrow publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: borrow.loan.started.v1. Listeners: notification, analytics.
+message LoanStarted {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string loan_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+  string account_id = 4; // UUIDv7
+  string copy_id = 5; // UUIDv7
+  string due_at = 6; // RFC 3339 UTC
+}
+
+// Topic: borrow.book.returned.v1. Listeners: search, analytics.
+message BookReturned {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string loan_id = 2; // UUIDv7
+  string copy_id = 3; // UUIDv7
+}
+
+// Topic: borrow.hold.ready.v1. Listeners: notification.
+message HoldReady {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string reservation_id = 2; // UUIDv7
+  string collect_by = 3; // RFC 3339 UTC
+}
+
+// Topic: borrow.queue.turn.v1. Listeners: notification.
+message QueueTurn {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string licence_id = 2; // UUIDv7
+  string account_id = 3; // UUIDv7
+}
+
+// Topic: borrow.copy.availability-changed.v1. Listeners: search.
+message CopyAvailabilityChanged {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string book_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+  string branch_id = 4; // UUIDv7
+  int32 available = 5; // copies available now; type not decided
+}

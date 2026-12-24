@@ -1,65 +1,75 @@
-# React / Next.js Conventions
+# JavaScript and Next.js (web, marketing, admin)
 
-_Verified against Next.js 16 and React 19.2 (Dec 2026). If the project is on an older version, follow its version's patterns and flag the upgrade._
+Source of truth: `docs/CLIENTS.md`, `docs/CODING_STANDARDS.md` (JavaScript) and `docs/DESIGN_SYSTEM.md`.
 
-## Next.js App Router layout
-```
-app/
-  (marketing)/            # route groups
-  (dashboard)/
-    layout.tsx
-    page.tsx
-    @modal/default.tsx    # Next 16: every parallel-route slot needs default.tsx
-  api/                    # route handlers
-proxy.ts                  # Next 16: replaces middleware.ts (Node.js runtime)
-components/
-  ui/                     # primitives (button, input, dialog)
-  <feature>/              # feature components
-lib/                      # api client, auth, utils
-hooks/
-server/                   # server-only code (import 'server-only')
-types/
+## Hard rules
+
+- JavaScript only, ES modules. No `.ts` or `.tsx` files, no `tsconfig.json` (decided). A third-party library may be written in TypeScript; our code is not.
+- JSDoc on exported functions and components to document shapes:
+
+```js
+/**
+ * @param {{ loan: { id: string, due_at: string }, onRenew: (id: string) => void }} props
+ */
+export function LoanRow({ loan, onRenew }) { … }
 ```
 
-## Next.js 16 rules
-- **`proxy.ts`, not `middleware.ts`**: export a function named `proxy`. Use it for redirects/rewrites/headers only — auth must still be checked in route handlers, Server Actions and the data layer.
-- **Async request APIs**: `await params`, `await searchParams`, `await cookies()`, `await headers()`, `await draftMode()`. Sync access is removed.
-- **Caching is opt-in**: enable `cacheComponents: true` and use the `"use cache"` directive (+ `cacheLife`, `cacheTag`) for pages/components/functions that can be cached. Never cache per-user or per-tenant data under a shared key.
-- **Revalidation**: `revalidateTag(tag, 'max')` (profile argument now required) for stale-while-revalidate; `updateTag(tag)` inside Server Actions when the user must see their own write immediately; `refresh()` for uncached data.
-- **Turbopack** is the default bundler; only drop to `--webpack` for a real incompatibility.
-- **React Compiler** (`reactCompiler: true`) is stable — when enabled, don't hand-write `useMemo`/`useCallback` for render performance.
-- `next lint` is gone: run ESLint (flat config) or Biome directly.
-- Node.js 20.9+ required; prefer the current LTS.
+- Prices come from the API with the service fee already included. Clients never calculate fees.
+- No text in code: every string comes from the translation files.
+- No personal data in client logs, telemetry or crash reports.
 
-## Components
-- Function components + hooks only; PascalCase filenames for components (or the project's kebab-case convention — match it).
-- Server Components by default; add `'use client'` only for state, effects, or browser APIs, and push it as far down the tree as possible.
-- Props typed; avoid `any`.
-- Keep components small; extract hooks for logic (`useInvoices`).
-- React 19.2 tools where they fit: `<ViewTransition>` for animated navigations, `useEffectEvent` for non-reactive logic inside effects, `<Activity>` to keep hidden UI state alive.
+## The three Next.js apps are different
 
-## Data fetching & mutations
-- Server Components fetch on the server; TanStack Query (or SWR) for client-side fetching and caching.
-- Server Actions: validate input with zod and check **authentication and authorization inside every action** — they are public POST endpoints.
-- Never pass secrets or full DB objects to Client Components.
-- Keep React and Next.js on patched versions (React2Shell, CVE-2025-55182, was an unauthenticated RCE in Server Components).
+| App | Rendering | Data |
+| --- | --- | --- |
+| `clients/web` | Client-rendered behind sign-in (proposed), so it builds to static files the Tauri desktop app bundles | Gateway through the generated API client; no Server Actions, no server-only data layer |
+| `clients/marketing` | Server-rendered and static pages for search engines | Public, cached read-only endpoints, plus checkout pages for the mobile hand-off |
+| `clients/admin` | Server-rendered behind sign-in, internal domain | Admin gateway; every action is recorded by the services in `audit` |
 
-## State
-- Local state first; lift only when needed. URL state (search params) for filters/pagination. Context for low-frequency global values (theme, session). Zustand only for genuinely complex client state.
+Because `clients/web` must build as static files, avoid features that need a Node server at runtime there (Server Actions, route handlers, request-time `cookies()`), and check `next build` with static export.
 
-## Forms
-- React Hook Form + zod resolver, or native `<form action={serverAction}>` with `useActionState` for simple forms; share zod schemas with the backend.
-- Field-level errors; disable submit while pending (`useFormStatus`).
+## Web app layout
+
+```
+clients/web/src/
+  app/                 routes (App Router), thin: one route group per account type
+  features/
+    reader/  author/  library/  school/  shared/
+  design-system/       generated tokens and components
+  lib/                 api client, auth, i18n, offline, telemetry
+```
+
+- Each account type is a feature module, loaded only when used (code splitting).
+- Feature code stays in its module; `clients/shared/` holds only what every JavaScript client needs.
+- Generated code (API client, tokens) lives in `generated/` folders and is never edited by hand.
+
+## Components and state
+
+- React function components and hooks. Server Components only in `marketing` and `admin`.
+- TanStack Query for server state, through the generated API client. No global store unless needed.
+- URL search parameters for filters and pagination (cursor).
+- Forms: controlled forms with schema validation shared with the API spec (library not decided).
 
 ## Styling
-- Tailwind v4: tokens live in CSS via `@theme` (no `tailwind.config.js` needed); compose with a `cn()` helper; extract repeated class sets into components, not `@apply` everywhere.
-- See `frontend-design-system` for tokens and `anti-slop-ui` for visual quality.
 
-## Env vars
-- Only `NEXT_PUBLIC_*` reaches the browser — never put secrets there.
+- Design tokens through CSS custom properties from the design system (`var(--library)`, `var(--space-4)`). No raw colours or pixel sizes; lint flags them.
+- No Tailwind or component kit unless the owner decides one. Accessible headless primitives (library not decided).
+- See `frontend-design-system` for tokens and components.
 
-## Accessibility
-- Semantic HTML first; label every input; keyboard-operable interactive elements; visible focus states.
+## Offline (web app)
 
-## Performance
-- `next/image` (configure `remotePatterns`/`localPatterns`), `next/font`, dynamic import for heavy client components, avoid unnecessary `'use client'`.
+- Service worker; IndexedDB for downloaded books, notes and the progress queue.
+- Every screen has loading, empty, error and offline states.
+
+## Reader
+
+- Readium web toolkit. No printing. Protected school material carries a light name watermark (proposed).
+
+## Desk
+
+- Built for keyboard-wedge USB scanners: one focused scan input, scans end with Enter, nothing steals focus.
+
+## Tooling
+
+- Prettier, ESLint with `jsx-a11y` and React hooks rules. Vitest and Testing Library; Playwright for end to end.
+- Env vars: only `NEXT_PUBLIC_*` reach the browser; never secrets.

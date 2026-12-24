@@ -1,0 +1,39 @@
+# OpenTelemetry Collector configuration shared by local runs and the cluster.
+# The trace and metrics backends are not chosen; the debug exporter stands in.
+receivers:
+  otlp:
+    protocols:
+      grpc: { endpoint: 0.0.0.0:4317 }
+      http: { endpoint: 0.0.0.0:4318 }
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+  # Safety net only: services must not send personal data in the first place.
+  attributes/strip-personal:
+    actions:
+      - { key: enduser.id, action: delete }
+      - { key: user.email, action: delete }
+      - { key: http.request.header.authorization, action: delete }
+      - { key: http.request.header.cookie, action: delete }
+  batch: {}
+
+exporters:
+  debug:
+    verbosity: basic
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/strip-personal, batch]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/strip-personal, batch]
+      exporters: [debug]

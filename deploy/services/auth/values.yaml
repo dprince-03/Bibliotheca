@@ -1,0 +1,4 @@
+# auth: Credentials, sessions, tokens, two-step sign-in, pupil QR and picture-password sign-in.
+name: auth
+image:
+  repository: ghcr.io/OWNER/bibliotheca-auth # set the registry

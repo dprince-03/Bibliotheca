@@ -1,0 +1,27 @@
+name: service media
+
+on:
+  pull_request:
+    paths:
+      - 'services/media/**'
+      - '!services/media/audio/**'
+      - '!services/media/video/**'
+      - '.github/workflows/service-media.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/media/**'
+      - '!services/media/audio/**'
+      - '!services/media/video/**'
+      - '.github/workflows/service-media.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/media

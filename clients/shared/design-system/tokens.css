@@ -1,0 +1,194 @@
+/* Copied from docs/Bibliotheca design system/tokens.css. Do not edit here: change tokens.json
+   there and copy again, until the Style Dictionary build (docs/DESIGN_SYSTEM.md) replaces this. */
+/* Bibliotheca design system — generated from tokens.json */
+:root, [data-theme="light"] {
+  --surface: #f7f4ec; /* Page ground: warm paper by day, library green-black by night. */
+  --surface-raised: #ffffff; /* Cards, sheets, table rows, fields. */
+  --surface-sunken: #eee9dc; /* Wells, sidebars, the desk's scan area. */
+  --surface-glass: rgba(255,255,255,0.72); /* Glass panels over covers and imagery. Always pair with blur-glass; swap to surface-glass-solid under reduce transparency. */
+  --surface-glass-solid: #ffffff; /* Solid fallback for glass: reduce transparency, low-end devices. */
+  --ink: #16241e; /* Body text and headings on any surface. */
+  --text-muted: #4f5e57; /* Secondary text, meta lines, hints. Passes 4.5:1 on surface and surface-raised. */
+  --border: #dad3c3; /* Hairline dividers and card edges (decorative). */
+  --border-strong: #8c8470; /* Field and control borders; 3:1 against surface. */
+  --library: #1f4d3a; /* The brand green: primary buttons, links, selected states, the big colour field. */
+  --library-deep: #143628; /* Hero fields and the app rail; holds on-library text. */
+  --on-library: #ffffff; /* Text and icons on library. */
+  --on-library-deep: #f7f4ec; /* Text on library-deep in both themes. */
+  --brass: #d9ae5c; /* The accent: highlights, the reading progress bar, badges, the active tab underline. Fills only; ink on top. */
+  --brass-text: #8a5e14; /* Brass used as text or icon colour; 4.5:1 on surface. */
+  --brass-tint: #f3e6cc; /* Soft brass ground for callouts and the free-reads banner. */
+  --focus-ring: #1f4d3a; /* 2px focus outline with 2px offset on every control. */
+  --status-positive: #1e6b43; /* Text and icon for active, ready, paid, verified, finished. */
+  --status-positive-bg: #e2f2e8; /* Ground of a positive status label. */
+  --status-warning: #7a4f00; /* Text and icon for overdue, grace period, needs information, ending soon. */
+  --status-warning-bg: #fbefd5; /* Ground of a warning status label. */
+  --status-negative: #a3261b; /* Text and icon for failed, rejected, suspended, blocked, errors. */
+  --status-negative-bg: #fbe4e1; /* Ground of a negative status label and error banners. */
+  --status-progress: #1f5f99; /* Text and icon for in review, waiting, reading, uploading. */
+  --status-progress-bg: #e1edf8; /* Ground of an in-progress status label. */
+  --status-neutral: #4f5e57; /* Text and icon for draft, ended, collected, graduated. */
+  --status-neutral-bg: #ece8de; /* Ground of a neutral status label. */
+  --reading-page-light: #fffdf8; /* Reader page, light setting. */
+  --reading-text-light: #1b1b18; /* Reader text on the light page. */
+  --reading-page-sepia: #f4ecd8; /* Reader page, sepia setting. */
+  --reading-text-sepia: #3b2f20; /* Reader text on the sepia page. */
+  --reading-page-dark: #141414; /* Reader page, dark setting. */
+  --reading-text-dark: #e6e1d6; /* Reader text on the dark page. */
+  --shadow-1: 0 1px 2px rgba(15,26,22,0.08); /* Resting cards. */
+  --shadow-2: 0 8px 24px rgba(15,26,22,0.12); /* Glass panels, menus, dialogs. */
+}
+[data-theme="dark"] {
+  --surface: #0f1a16;
+  --surface-raised: #17241f;
+  --surface-sunken: #0a120f;
+  --surface-glass: rgba(23,36,31,0.72);
+  --surface-glass-solid: #17241f;
+  --ink: #eef1ea;
+  --text-muted: #a9b6af;
+  --border: #2c3b35;
+  --border-strong: #5e7268;
+  --library: #7fc3a2;
+  --library-deep: #0b2219;
+  --on-library: #0b1e16;
+  --on-library-deep: #eef1ea;
+  --brass: #d9ae5c;
+  --brass-text: #d9ae5c;
+  --brass-tint: #3a2e17;
+  --focus-ring: #d9ae5c;
+  --status-positive: #8ed3a8;
+  --status-positive-bg: #16301f;
+  --status-warning: #f0c066;
+  --status-warning-bg: #3a2c0c;
+  --status-negative: #f59a8e;
+  --status-negative-bg: #3c1714;
+  --status-progress: #8dbdeb;
+  --status-progress-bg: #142838;
+  --status-neutral: #b3beb8;
+  --status-neutral-bg: #222e29;
+  --reading-page-light: #fffdf8;
+  --reading-text-light: #1b1b18;
+  --reading-page-sepia: #f4ecd8;
+  --reading-text-sepia: #3b2f20;
+  --reading-page-dark: #141414;
+  --reading-text-dark: #e6e1d6;
+  --shadow-1: 0 1px 2px rgba(0,0,0,0.4);
+  --shadow-2: 0 8px 24px rgba(0,0,0,0.5);
+}
+:root {
+  --space-1: 4px; /* Icon-to-text gap. */
+  --space-2: 8px; /* Gap inside a control group. */
+  --space-3: 12px; /* Field padding, list row padding. */
+  --space-4: 16px; /* Card padding on phone; phone gutters. */
+  --space-6: 24px; /* Card padding on desktop; gap between cards. */
+  --space-8: 32px; /* Gap between sections on phone. */
+  --space-12: 48px; /* Gap between sections on desktop. */
+  --space-16: 64px; /* Website band padding. */
+  --radius-sm: 6px; /* Status labels, small chips, table cells. */
+  --radius-md: 10px; /* Buttons, fields, menus. */
+  --radius-lg: 16px; /* Cards, glass panels, dialogs. */
+  --radius-xl: 24px; /* Hero panels, bottom sheets. */
+  --radius-pill: 999px; /* Pills, the account switcher, progress bars. */
+  --blur-glass: 16px; /* backdrop-filter blur for surface-glass. */
+  --target-min: 44px; /* Minimum touch target on mobile. */
+  --cover-ratio: 1.5; /* Book cover height ÷ width (2:3). */
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-readable: "Atkinson Hyperlegible", Verdana, sans-serif;
+  --text-display-xl: 600 52px/56px var(--font-serif); /* Marketing hero headlines only. */
+  --text-display: 600 40px/46px var(--font-serif); /* Page titles on the website and large app headers. */
+  --text-title-1: 600 32px/38px var(--font-serif); /* Screen titles on desktop; book titles on the book page. */
+  --text-title-2: 600 24px/30px var(--font-serif); /* Screen titles on phone; section headings on desktop. */
+  --text-title-3: 600 19px/26px var(--font-sans); /* Card titles, dialog titles, section headings on phone. */
+  --text-body: 400 16px/24px var(--font-sans); /* All body text in the app. */
+  --text-body-strong: 600 16px/24px var(--font-sans); /* Emphasis and table headers. */
+  --text-body-sm: 400 14px/20px var(--font-sans); /* Dense tables (library desk, staff admin) and meta lines. */
+  --text-label: 600 14px/20px var(--font-sans); /* Buttons, field labels, tabs, status labels. */
+  --text-caption: 400 13px/18px var(--font-sans); /* Captions and helper text. Never smaller. */
+  --text-reading: 400 19px/30px var(--font-serif); /* Book text in the reader at the default size; scales with the reader setting. */
+  --text-reading-readable: 400 19px/32px var(--font-readable); /* The dyslexia-friendly reading option. */
+}
+.display-xl {
+  font-family: var(--font-serif);
+  font-size: 52px;
+  line-height: 56px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+.display {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  line-height: 46px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.title-1 {
+  font-family: var(--font-serif);
+  font-size: 32px;
+  line-height: 38px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.title-2 {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.title-3 {
+  font-family: var(--font-sans);
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body-sm {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.reading {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 30px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.reading-readable {
+  font-family: var(--font-readable);
+  font-size: 19px;
+  line-height: 32px;
+  font-weight: 400;
+  letter-spacing: 0;
+}

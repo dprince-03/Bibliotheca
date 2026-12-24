@@ -5,6 +5,14 @@ description: Write and maintain technical documentation — READMEs, architectur
 
 # Technical Documentation
 
+## In Bibliotheca
+
+- Docs live in `docs/`; `docs/README.md` is the index. ADRs go in `docs/adr/NNNN-title.md` and are never edited after acceptance; a new ADR supersedes an old one.
+- Plain, short sentences; sentence case headings; British spelling; no currency symbols. Explain a technical term the first time it appears in a doc for the designer.
+- Mark every rule **decided**, **proposed** or **not decided**. Never present a proposal as decided.
+- Every change gets one line under today's date in `docs/CHANGELOG.md`. If it affects the designer, update the design brief too.
+- Diagrams in Mermaid. Runbooks in `docs/runbooks/` use the template in `docs/runbooks/README.md`.
+
 ## Principles
 
 - **Audience first**: new developer? ops on-call? client's technical team? Write for that reader.

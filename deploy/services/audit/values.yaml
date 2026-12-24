@@ -1,0 +1,4 @@
+# audit: Append-only record of sensitive actions.
+name: audit
+image:
+  repository: ghcr.io/OWNER/bibliotheca-audit # set the registry

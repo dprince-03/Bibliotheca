@@ -1,0 +1,5 @@
+# media: Audio and video conversion and streaming.
+name: media
+image:
+  repository: ghcr.io/OWNER/bibliotheca-media # set the registry
+# Ships in B5: not deployed until then (see deploy/argocd).

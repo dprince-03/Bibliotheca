@@ -1,0 +1,4 @@
+# email: Sending email and delivery history.
+name: email
+image:
+  repository: ghcr.io/OWNER/bibliotheca-email # set the registry

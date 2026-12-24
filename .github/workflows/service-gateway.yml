@@ -1,0 +1,20 @@
+name: service gateway
+
+on:
+  pull_request:
+    paths: ["services/gateway/**", ".github/workflows/service-gateway.yml"]
+  push:
+    branches: [main]
+    paths: ["services/gateway/**", ".github/workflows/service-gateway.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate the Envoy configuration
+        run: make -C services/gateway lint

@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package bibliotheca.users.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// RabbitMQ jobs users owns. Workers must be idempotent: a repeat job does nothing new.
+
+// Queue: users.erasure.requested.v1. Sent by users, done by each service's erasure worker. After the 30-day wait.
+message ErasureRequested {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string account_id = 2; // UUIDv7
+}

@@ -1,0 +1,4 @@
+# notification: Who, which channel, when; preferences, quiet hours, in-app inbox, push.
+name: notification
+image:
+  repository: ghcr.io/OWNER/bibliotheca-notification # set the registry

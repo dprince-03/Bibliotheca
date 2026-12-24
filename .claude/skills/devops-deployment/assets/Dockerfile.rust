@@ -1,0 +1,12 @@
+# syntax=docker/dockerfile:1
+# Rust worker or the search service. Replace <binary> with the crate's binary name.
+FROM rust:1-bookworm AS build
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+RUN cargo build --release --locked
+
+FROM gcr.io/distroless/cc-debian12:nonroot AS runtime
+COPY --from=build /src/target/release/<binary> /usr/local/bin/app
+USER nonroot
+ENTRYPOINT ["/usr/local/bin/app"]

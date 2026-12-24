@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package bibliotheca.reading.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events reading publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: reading.daily.completed.v1. Listeners: analytics, classroom, awards (B3).
+message DailyCompleted {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string account_id = 2; // UUIDv7
+  string day = 3; // ISO 8601 date in the reader's time zone
+  int32 minutes = 4;
+}
+
+// Topic: reading.book.finished.v1. Listeners: classroom, analytics.
+message BookFinished {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string account_id = 2; // UUIDv7
+  string book_format_id = 3; // UUIDv7
+}

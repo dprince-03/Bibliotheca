@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package bibliotheca.email.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// RabbitMQ jobs email owns. Workers must be idempotent: a repeat job does nothing new.
+
+// Queue: email.send.requested.v1. Sent by notification, done by email. Separate urgent and bulk queues.
+message SendRequested {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  // Payload not decided in docs/EVENTS_AND_JOBS.md.
+}

@@ -1,0 +1,23 @@
+name: service audit
+
+on:
+  pull_request:
+    paths:
+      - 'services/audit/**'
+      - '.github/workflows/service-audit.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/audit/**'
+      - '.github/workflows/service-audit.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/audit

@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package bibliotheca.users.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events users publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: users.account.suspended.v1. Listeners: auth, every service holding personal data.
+message AccountSuspended {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string account_id = 2; // UUIDv7
+}
+
+// Topic: users.account.deleted.v1. Listeners: every service holding personal data.
+message AccountDeleted {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string account_id = 2; // UUIDv7
+}
+
+// Topic: users.family.changed.v1. Listeners: borrow, classroom, notification.
+message FamilyChanged {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string family_id = 2; // UUIDv7
+  repeated string account_ids = 3;
+}
+
+// Topic: users.role.granted.v1. Listeners: auth, audit.
+message RoleGranted {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string account_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+  string role = 4; // role code
+}
+
+// Topic: users.role.revoked.v1. Listeners: auth, audit.
+message RoleRevoked {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string account_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+  string role = 4; // role code
+}

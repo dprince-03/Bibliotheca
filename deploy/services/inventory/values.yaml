@@ -1,0 +1,4 @@
+# inventory: Print stock for sale per branch, holds.
+name: inventory
+image:
+  repository: ghcr.io/OWNER/bibliotheca-inventory # set the registry

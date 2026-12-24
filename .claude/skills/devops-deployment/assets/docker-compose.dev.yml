@@ -1,30 +1,56 @@
+# Local dependencies for one service. Keep only what the service uses.
+# Dev-only passwords; ports bound to 127.0.0.1. Pin the versions you test with.
 services:
-  api:
-    build: .
-    env_file: .env
-    ports: ["127.0.0.1:8080:8080"]
-    depends_on:
-      db: { condition: service_healthy }
-      redis: { condition: service_healthy }
-  db:
-    image: postgres:18-alpine
+  postgres:
+    image: postgres:18-alpine          # use a PostGIS image for `library`
     environment:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app_dev_only
       POSTGRES_DB: app
     ports: ["127.0.0.1:5432:5432"]
-    volumes: [pgdata:/var/lib/postgresql]   # PG18 images store data under /var/lib/postgresql/18/docker
+    volumes: [pgdata:/var/lib/postgresql]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app"]
       interval: 5s
       retries: 10
-  redis:
-    image: redis:8-alpine   # or valkey/valkey:8-alpine
+
+  mongo:                               # chat, notes, reading, notification, recommendations
+    image: mongo:8
+    ports: ["127.0.0.1:27017:27017"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      retries: 10
+
+  redis:                               # gateway rate limits, caches, desk sessions
+    image: redis:8-alpine
     command: ["redis-server", "--requirepass", "redis_dev_only"]
     ports: ["127.0.0.1:6379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "-a", "redis_dev_only", "ping"]
       interval: 5s
       retries: 10
+
+  kafka:                               # events; single node in KRaft mode
+    image: apache/kafka:4.0.0
+    ports: ["127.0.0.1:9092:9092"]
+
+  rabbitmq:                            # jobs
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: app
+      RABBITMQ_DEFAULT_PASS: rabbit_dev_only
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 10
+
+  otel-collector:                      # every service sends telemetry here
+    image: otel/opentelemetry-collector-contrib:latest   # pin a version
+    ports: ["127.0.0.1:4317:4317", "127.0.0.1:4318:4318"]
+
+  # Object storage (files, media): add a SeaweedFS S3 gateway. Not MinIO (ADR 0015).
+
 volumes:
   pgdata:

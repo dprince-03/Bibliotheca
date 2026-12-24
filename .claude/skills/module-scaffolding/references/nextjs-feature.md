@@ -1,32 +1,39 @@
-# Next.js Full-Stack Feature Template
+# Template: a feature in the web app
+
+Example: the library desk's lend and return screen in `clients/web` (client-rendered, see `coding-conventions` → `references/react-nextjs.md`).
 
 ```
-app/(dashboard)/invoices/
-  page.tsx               # Server Component: list (fetch via server/invoices)
-  [id]/page.tsx          # detail
-  new/page.tsx           # form page
-  actions.ts             # 'use server' actions: create/update/delete
-components/invoices/
-  invoice-table.tsx
-  invoice-form.tsx       # 'use client', RHF + zod
-server/invoices/
-  queries.ts             # import 'server-only'; tenant-scoped reads
-  mutations.ts           # tenant-scoped writes
-lib/validation/invoice.ts  # shared zod schemas
+clients/web/src/
+  app/(library)/desk/page.js              thin route: renders the feature screen
+  features/library/desk/
+    DeskScreen.js                         layout: scan field, member panel, last action
+    ScanField.js                          always-focused input; Enter ends a scan; announces results
+    useLend.js                            TanStack Query mutation via the generated client
+    useUndoLastAction.js                  undo within 2 minutes (proposed)
+    deskStates.js                         idle, member found, lending, paused (offline), error
+    DeskScreen.test.js                    Vitest + Testing Library: every state, keyboard only
+  lib/api/generated/                      generated from contracts/openapi; never edited
 ```
 
-Server Action pattern:
-```ts
-'use server';
-export async function createInvoice(formData: unknown) {
-  const session = await requireSession();            // auth
-  assertCan(session, 'invoices:write');               // authZ
-  const input = createInvoiceSchema.parse(formData);  // validation
-  const inv = await mutations.create(session.tenantId, input);
-  revalidatePath('/invoices');
-  return { ok: true, id: inv.id };
+## Mutation shape
+
+```js
+/**
+ * Lends a copy at the desk.
+ * @returns {import('@tanstack/react-query').UseMutationResult}
+ */
+export function useLend() {
+  return useMutation({
+    mutationFn: ({ cardToken, copyBarcode, branchId, idempotencyKey }) =>
+      api.loans.create(
+        { card_token: cardToken, copy_barcode: copyBarcode, branch_id: branchId },
+        { headers: { 'Idempotency-Key': idempotencyKey } },
+      ),
+  });
 }
 ```
-Never rely on `proxy.ts` (formerly `middleware.ts`) alone for auth; re-check in actions and route handlers.
 
-Next.js 16 notes: page props are async (`const { id } = await params`); use `updateTag('invoices')` in the action when the user must see their write immediately, or `revalidateTag('invoices', 'max')` for background revalidation.
+- Create the idempotency key once per scan (UUIDv7) and reuse it on retry, so a double scan never makes two loans.
+- Map problem-details `code` values to translated messages; never show raw errors.
+- When offline, the desk shows the paused state and does not queue loans (decided for R1).
+- Authorisation is enforced by the services; the client only hides what the role can't use.

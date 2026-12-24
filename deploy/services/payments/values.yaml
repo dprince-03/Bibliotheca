@@ -1,0 +1,4 @@
+# payments: Charges, subscriptions, refunds, payouts, provider webhooks.
+name: payments
+image:
+  repository: ghcr.io/OWNER/bibliotheca-payments # set the registry

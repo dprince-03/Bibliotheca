@@ -1,35 +1,40 @@
-name: CI
+# One workflow per service. Copy to .github/workflows/<service>.yml and replace `borrow`.
+name: borrow
 on:
   pull_request:
+    paths: ["services/borrow/**", "contracts/**", ".github/workflows/borrow.yml"]
   push:
     branches: [main]
+    paths: ["services/borrow/**", "contracts/**", ".github/workflows/borrow.yml"]
 permissions:
   contents: read
 concurrency:
-  group: ci-${{ github.ref }}
+  group: borrow-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4          # pin every action to a commit SHA in real use
+        with: { fetch-depth: 0 }
+      - uses: bufbuild/buf-action@v1
+        with:
+          input: contracts
+          lint: true
+          breaking: true
+          breaking_against: "${{ github.server_url }}/${{ github.repository }}.git#branch=main,subdir=contracts"
+      # Add an OpenAPI lint and diff step for contracts/openapi/borrow/v1.yaml.
+
   test:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:18-alpine
-        env: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: app_test }
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U app" --health-interval 5s --health-retries 10
-    env:
-      DATABASE_URL: postgres://app:app@localhost:5432/app_test?sslmode=disable
+    defaults: { run: { working-directory: services/borrow } }
     steps:
-      - uses: actions/checkout@v4          # pin to SHA in real use
-      - uses: actions/setup-node@v4
-        with: { node-version: 24, cache: npm }
-      - run: npm ci   # consider --ignore-scripts + an allow-list (Shai-Hulud worm spread via install scripts)
-      - run: npm run lint
-      - run: npm run typecheck --if-present
-      - run: npm test -- --coverage
-      - run: npm audit --audit-level=high
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - run: make lint
+      - run: make test                    # unit + Testcontainers integration + contract tests
 
   security:
     runs-on: ubuntu-latest
@@ -38,26 +43,23 @@ jobs:
         with: { fetch-depth: 0 }
       - uses: gitleaks/gitleaks-action@v2
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
-      - uses: aquasecurity/trivy-action@master   # pin to a release SHA (never @master in real use)
-        with: { scan-type: fs, severity: CRITICAL,HIGH, exit-code: "1" }
+      - uses: aquasecurity/trivy-action@master   # pin to a release SHA, never @master
+        with: { scan-type: fs, scan-ref: services/borrow, severity: "CRITICAL,HIGH", exit-code: "1" }
 
   workflow-lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pipx run zizmor .github/workflows   # flags script injection, unpinned actions, excessive permissions
+      - run: pipx run zizmor .github/workflows
 
-  deploy-staging:
+  image:
     if: github.ref == 'refs/heads/main'
-    needs: [test, security, workflow-lint]
+    needs: [contracts, test, security, workflow-lint]
     runs-on: ubuntu-latest
-    environment: staging
+    permissions: { contents: read, id-token: write, packages: write }
     steps:
-      - run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_STAGING }}"
-
-  deploy-production:
-    needs: deploy-staging
-    runs-on: ubuntu-latest
-    environment: production   # configure required reviewers
-    steps:
-      - run: curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_PROD }}"
+      - uses: actions/checkout@v4
+      # Build services/borrow/Dockerfile, tag with ${{ github.sha }}, scan the image,
+      # sign it (cosign keyless via OIDC) and push to the project registry.
+      # Then open a commit or pull request that bumps the tag in deploy/ for staging;
+      # Argo CD syncs it. Production promotion needs the owner's approval.

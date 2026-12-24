@@ -1,0 +1,25 @@
+{
+  "app": {
+    "title": "Bibliotheca",
+    "description": "Find, borrow and read books from libraries near you."
+  },
+  "home": {
+    "accountTypes": "Account types"
+  },
+  "reader": {
+    "title": "Reader",
+    "empty": "Your shelves and loans will appear here."
+  },
+  "author": {
+    "title": "Author",
+    "empty": "Your books and earnings will appear here."
+  },
+  "library": {
+    "title": "Library",
+    "empty": "The desk, catalogue and members will appear here."
+  },
+  "school": {
+    "title": "School",
+    "empty": "Classes and assigned reading will appear here."
+  }
+}

@@ -1,0 +1,23 @@
+name: service store
+
+on:
+  pull_request:
+    paths:
+      - 'services/store/**'
+      - '.github/workflows/service-store.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/store/**'
+      - '.github/workflows/service-store.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/store

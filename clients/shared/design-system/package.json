@@ -1,0 +1,9 @@
+{
+  "name": "@bibliotheca/design-system",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Design tokens for every JavaScript client",
+  "exports": {
+    "./tokens.css": "./tokens.css"
+  }
+}

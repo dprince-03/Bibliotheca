@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package bibliotheca.authors.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events authors publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: authors.identity.verified.v1. Listeners: books, notification.
+message IdentityVerified {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string author_id = 2; // UUIDv7
+}
+
+// Topic: authors.identity.failed.v1. Listeners: books, notification.
+message IdentityFailed {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string author_id = 2; // UUIDv7
+}

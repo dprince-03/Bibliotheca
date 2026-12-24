@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package bibliotheca.inventory.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// RabbitMQ jobs inventory owns. Workers must be idempotent: a repeat job does nothing new.
+
+// Queue: inventory.hold.expire.requested.v1. Sent by scheduler, done by inventory. Release stock after 15 minutes.
+message HoldExpireRequested {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string hold_id = 2; // UUIDv7
+}

@@ -1,6 +1,6 @@
 ---
 name: debugging-runbooks
-description: Systematic debugging and incident troubleshooting for backend, frontend, mobile, database, and infrastructure problems — reproducing issues, reading logs and stack traces, isolating root causes, and following runbooks for common failures (500 errors, slow APIs, DB connection exhaustion, memory leaks, failed deploys, CORS errors, auth/token failures, webhook failures, Redis/queue issues, Docker/Nginx errors). Use this skill whenever the user reports a bug, error message, crash, outage, "it's not working", unexpected behaviour, or performance degradation, or pastes a stack trace or log.
+description: Systematic debugging and incident troubleshooting for backend, frontend, mobile, database, and infrastructure problems — reproducing issues, reading logs and stack traces, isolating root causes, and following runbooks for common failures (500 errors, slow APIs, DB connection exhaustion, memory leaks, failed deploys, CORS errors, auth/token failures, webhook failures, Redis, Kafka and RabbitMQ issues, Envoy gateway and Kubernetes errors). Use this skill whenever the user reports a bug, error message, crash, outage, "it's not working", unexpected behaviour, or performance degradation, or pastes a stack trace or log.
 ---
 
 # Debugging & Runbooks
@@ -22,8 +22,10 @@ If the user is mid-outage: prioritize **mitigation first** (rollback, feature fl
 
 - Find the first frame in *your* code (not framework/library frames).
 - Read the error type and message literally; check the line and the data flowing into it.
-- For Go panics: look for `nil pointer dereference`, index out of range, and the goroutine that panicked.
-- For Node: `UnhandledPromiseRejection` means a missing `await`/`catch`; `ECONNREFUSED` means the target isn't reachable.
+- Java: read the `Caused by:` chain to the bottom; the first `org.bibliotheca` frame is usually where to look.
+- Rust: run with `RUST_BACKTRACE=1`; look for `unwrap`/`expect` on untrusted input.
+- Kotlin mobile: check whether the crash is on the main thread and which coroutine scope launched the work.
+- Every log line and problem-details body carries a trace ID: start from the trace in Tempo, then the logs (Loki, proposed) and errors (Sentry).
 
 ## Response format
 
@@ -38,4 +40,6 @@ If evidence is insufficient, list the top 2–3 hypotheses and exactly what info
 
 ## Runbooks
 
-Read `references/runbooks.md` for step-by-step procedures for common failures.
+Read `references/runbooks.md` for common failures. Bibliotheca's own operating runbooks are in `docs/runbooks/` (incident response, dead-letter queue, payment webhooks, and one per service); they win for this project. Severity levels are in `docs/runbooks/incident-response.md`.
+
+Never paste personal data or tokens into notes, tickets or postmortems; use IDs.

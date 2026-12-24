@@ -1,0 +1,42 @@
+openapi: 3.1.1
+info:
+  title: Bibliotheca shared API components
+  version: 1.0.0
+  description: Shared schemas and responses. Referenced by every service's API (docs/API.md).
+paths: {}
+components:
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details. Never includes personal data or stack traces.
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string, description: Stable machine-readable error code }
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Required on POST requests that create or pay for something.
+      schema: { type: string, maxLength: 255 }
+  responses:
+    Problem:
+      description: An error, as problem details.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

@@ -1,0 +1,23 @@
+name: service library
+
+on:
+  pull_request:
+    paths:
+      - 'services/library/**'
+      - '.github/workflows/service-library.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/library/**'
+      - '.github/workflows/service-library.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/library

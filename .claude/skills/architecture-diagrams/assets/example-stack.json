@@ -1,30 +1,37 @@
 {
-  "title": "Example SaaS — production stack",
+  "title": "Bibliotheca — planned release 1 stack",
   "direction": "LR",
   "groups": [
     {"name": "Clients", "nodes": [
-      {"id": "web", "label": "Web app", "sub": "Next.js 16", "icon": "nextdotjs"},
-      {"id": "mobile", "label": "Mobile app", "sub": "Expo / React Native", "icon": "expo"}
+      {"id": "web", "label": "Web app and marketing site", "sub": "Next.js, JavaScript", "icon": "nextdotjs"},
+      {"id": "desktop", "label": "Desktop app", "sub": "Tauri (wraps the web app)", "icon": "tauri"},
+      {"id": "mobile", "label": "Mobile app", "sub": "Kotlin, Compose Multiplatform", "icon": "kotlin"}
     ]},
     {"name": "Edge", "nodes": [
-      {"id": "cdn", "label": "Cloudflare", "sub": "CDN · WAF · DNS", "icon": "cloudflare"}
-    ]},
-    {"name": "Backend", "nodes": [
-      {"id": "api", "label": "API", "sub": "Go · Gin", "icon": "go"},
-      {"id": "worker", "label": "Workers", "sub": "Node.js", "icon": "nodedotjs"}
-    ]},
-    {"name": "Data", "nodes": [
-      {"id": "pg", "label": "PostgreSQL", "sub": "primary DB", "icon": "postgresql"},
-      {"id": "redis", "label": "Redis", "sub": "cache · queues", "icon": "redis"}
+      {"id": "gw", "label": "Gateway", "sub": "Envoy: routing, JWT, rate limits"}
     ]},
     {"name": "Services", "nodes": [
-      {"id": "pay", "label": "Paystack", "sub": "payments"},
-      {"id": "sentry", "label": "Sentry", "sub": "errors", "icon": "sentry"}
+      {"id": "svc", "label": "Core services", "sub": "Java, Spring Boot", "icon": "springboot"},
+      {"id": "rust", "label": "Search and workers", "sub": "Rust (Tantivy)", "icon": "rust"}
+    ]},
+    {"name": "Messaging", "nodes": [
+      {"id": "kafka", "label": "Kafka", "sub": "events", "icon": "apachekafka"},
+      {"id": "rmq", "label": "RabbitMQ", "sub": "jobs", "icon": "rabbitmq"}
+    ]},
+    {"name": "Data (one database per service)", "nodes": [
+      {"id": "pg", "label": "PostgreSQL", "sub": "most services, row-level security", "icon": "postgresql"},
+      {"id": "mongo", "label": "MongoDB", "sub": "reading, notes, notification", "icon": "mongodb"},
+      {"id": "redis", "label": "Redis", "sub": "rate limits, caches", "icon": "redis"}
+    ]},
+    {"name": "Platform", "nodes": [
+      {"id": "k8s", "label": "Kubernetes", "sub": "Helm, Argo CD", "icon": "kubernetes"},
+      {"id": "otel", "label": "OpenTelemetry", "sub": "Tempo, Prometheus, Grafana", "icon": "opentelemetry"}
     ]}
   ],
   "edges": [
-    ["web", "cdn", "HTTPS"], ["mobile", "cdn", "HTTPS"],
-    ["cdn", "api", "proxy"], ["api", "pg", "SQL"], ["api", "redis", "cache"],
-    ["redis", "worker", "jobs"], ["worker", "pay", "verify"], ["api", "sentry", "errors"]
+    ["web", "gw", "HTTPS"], ["desktop", "gw", "HTTPS"], ["mobile", "gw", "HTTPS"],
+    ["gw", "svc", "REST /v1"], ["svc", "pg", "SQL"], ["svc", "mongo", "documents"], ["gw", "redis", "rate limits"],
+    ["svc", "kafka", "outbox events"], ["svc", "rmq", "jobs"], ["rmq", "rust", "jobs"],
+    ["kafka", "rust", "index events"], ["svc", "otel", "traces"]
   ]
 }

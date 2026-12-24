@@ -1,0 +1,33 @@
+# Local dependencies for users. Dev-only passwords; ports bound to 127.0.0.1.
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: users
+      POSTGRES_PASSWORD: dev_only_password
+      POSTGRES_DB: users
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U users"]
+      interval: 5s
+      retries: 10
+  kafka: # events; one node in KRaft mode
+    image: apache/kafka:4.0.0
+    ports: ["127.0.0.1:9092:9092"]
+  rabbitmq: # jobs
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: dev
+      RABBITMQ_DEFAULT_PASS: dev_only_password
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 10
+  otel-collector: # telemetry; see deploy/otel for the shared config
+    image: otel/opentelemetry-collector-contrib:latest # pin a version
+    ports: ["127.0.0.1:4317:4317", "127.0.0.1:4318:4318"]
+
+volumes:
+  pgdata:

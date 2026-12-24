@@ -1,0 +1,5 @@
+# chat: Conversations, messages, shared inboxes, message requests.
+name: chat
+image:
+  repository: ghcr.io/OWNER/bibliotheca-chat # set the registry
+# Ships in B2: not deployed until then (see deploy/argocd).

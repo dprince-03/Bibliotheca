@@ -1,0 +1,5 @@
+# room: Book clubs, schedules, chapter discussions, spoiler hiding.
+name: room
+image:
+  repository: ghcr.io/OWNER/bibliotheca-room # set the registry
+# Ships in B2: not deployed until then (see deploy/argocd).

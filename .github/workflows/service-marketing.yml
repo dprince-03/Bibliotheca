@@ -1,0 +1,23 @@
+name: service marketing
+
+on:
+  pull_request:
+    paths:
+      - 'services/marketing/**'
+      - '.github/workflows/service-marketing.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/marketing/**'
+      - '.github/workflows/service-marketing.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/marketing

@@ -1,0 +1,23 @@
+name: service notification
+
+on:
+  pull_request:
+    paths:
+      - 'services/notification/**'
+      - '.github/workflows/service-notification.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/notification/**'
+      - '.github/workflows/service-notification.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/notification

@@ -1,0 +1,4 @@
+# authors: Author tenants, profiles, pen names, identity check results, claims.
+name: authors
+image:
+  repository: ghcr.io/OWNER/bibliotheca-authors # set the registry

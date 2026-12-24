@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package bibliotheca.auth.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events auth publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: auth.account.registered.v1. Listeners: users, notification.
+message AccountRegistered {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string account_id = 2; // UUIDv7
+}

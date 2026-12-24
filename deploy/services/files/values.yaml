@@ -1,0 +1,4 @@
+# files: File records, uploads, checks, short-lived links, LCP licences.
+name: files
+image:
+  repository: ghcr.io/OWNER/bibliotheca-files # set the registry

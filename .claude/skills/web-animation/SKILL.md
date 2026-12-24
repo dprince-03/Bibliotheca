@@ -5,6 +5,10 @@ description: Build high-end web and app animation — micro-interactions, page a
 
 # Web Animation
 
+## In Bibliotheca
+
+Motion is short and quiet: 120 ms for hovers, 200 ms for panels, ease-out. Under reduce motion, panels appear without sliding and nothing moves on its own. The reader is the calmest screen. Mobile is Compose Multiplatform, so use Compose animation APIs there, not Reanimated.
+
 ## Pick the tool
 
 | Need | Use |
@@ -15,7 +19,7 @@ description: Build high-end web and app animation — micro-interactions, page a
 | React state-driven motion, layout animations, gestures | **Motion** (`motion/react`) |
 | Complex timelines, pinning, scrubbing, text splitting, SVG morphing | **GSAP** + ScrollTrigger/SplitText/MorphSVG (all free) |
 | Smooth scrolling | **Lenis**, synced to GSAP's ticker |
-| React Native | **Reanimated 4** + Gesture Handler (UI thread) |
+| Mobile (Compose Multiplatform) | Compose animation APIs (`animate*AsState`, `AnimatedVisibility`, `updateTransition`) |
 | 3D | three.js / R3F driven by GSAP — see `3d-web-experiences` |
 
 Don't add GSAP *and* Motion to the same page unless each has a distinct job.

@@ -545,3 +545,236 @@ Diagrams of every system, flow and state: `mock-ups/system-map.html`.
 - `chat` stays in Java, using virtual threads for many open connections.
 - `translations`, `recommendations` and read-aloud stay in Python; their load
   is on graphics processors, not the main processors.
+
+
+## Apps and account types (2026-12-14)
+
+### Decisions (chosen by the project owner)
+
+- The 11 audience apps are replaced by five apps:
+  - a marketing website, separate from the web app;
+  - one Bibliotheca app on web, desktop and mobile, used by every account
+    type;
+  - a staff admin app, separate and internal only.
+- The desktop app reuses the web app's designs.
+- There are four account types: reader, author, library and school. Each has
+  its own interface, navigation and features inside the one app.
+- Tenants are organisations only: authors, libraries and schools. Readers are
+  users who join tenants.
+- One sign-in per person, with an account switcher between roles.
+
+### Proposed (not agreed)
+
+- Client folders: `clients/marketing`, `clients/web`, `clients/admin`,
+  `clients/mobile`, `clients/desktop`. The per-audience folders are removed;
+  each app keeps account types as feature modules.
+- The staff admin runs on its own domain with extra access limits.
+- The marketing site renders on the server for search engines.
+
+## Schools (2026-12-14)
+
+### Decisions (chosen by the project owner)
+
+- Schools are a standalone account type and ship in release 1.
+- They cover primary schools, secondary schools and universities.
+- School roles: school admin, school library, teacher, student, parent.
+- Teachers assign books to classes, with due dates, and add class materials.
+- Parents see the books and materials assigned to their children.
+- Every book in the school library can be reached from the app, as a soft
+  copy (opened in the app) or a hard copy (collected from the school library).
+- No app can print a book or material.
+- Everyone has one account. Students with email join by invite, or by
+  activating a membership the school offers through a notification.
+- Primary pupils' accounts are created by the school from its class list.
+  Pupils sign in with a school code and a QR card or picture password, and a
+  parent is invited to link the account.
+- Student accounts are managed by the school for the length of the
+  membership.
+- A school can transfer a student's profile to another school on request.
+- A graduated student shows as graduated and loses class licences,
+  membership, classes and every other student privilege. The school keeps a
+  record that they attended.
+- The account and personal notes stay with the person; for a child, with the
+  parent.
+- Parent access at university is optional and set by the school.
+- Schools have reports, class licences, assigned reading, classes and rules.
+- In release 1, teachers upload documents, e-books and links. Video and audio
+  uploads come with the rich media batch.
+
+### Proposed (not agreed)
+
+- A new service, `classroom`, owns levels, classes, enrolments, assigned
+  reading, class materials, school rules and school reports. Schools reuse
+  `library` for registration and the school library, `borrow` for lending,
+  and `store` for class licences.
+- A school is a tenant of type `school`; a library is a tenant of type
+  `library`. Both share the tenant model in `library`.
+- Soft copies need digital rights, a class licence, or a public-domain or
+  open licence.
+- Teachers confirm "I have the right to share this" on every upload; staff
+  can take material down.
+- University parent access also needs the student's agreement.
+- School admins and teachers must use two-step sign-in.
+- Screenshots are blocked where the device allows (Android); protected
+  material carries a light watermark with the reader's name.
+- Teachers see progress only on books they assigned.
+- School plans are priced per enrolled student, per term or year, in bands.
+
+## Integrations (2026-12-14)
+
+### Decisions (chosen by the project owner)
+
+- Libraries get a public API and webhooks.
+
+### Proposed (not agreed)
+
+- A new service, `integrations`, owns API keys, webhook subscriptions,
+  signed deliveries with retries, and the delivery log.
+- Available on the Growth and Network library plans, with rate limits per plan.
+- Public API docs are generated from the OpenAPI specs.
+
+## Release plan (2026-12-14)
+
+### Decisions (chosen by the project owner)
+
+- The product ships in batches; release 1 holds the basics, including
+  schools.
+
+| Batch | Contents |
+|---|---|
+| Release 1: Core | Accounts, two-step sign-in, account switcher, staff admin, libraries and membership, print lending, digital reading, notes, offline, search, reviews and ratings, low-data mode, alerts when available, authors publishing, store and payments, one-copy and class licences, schools, families, notifications, accessibility, basic dashboards |
+| Batch 2: Community | Book clubs, messages, chapter discussions |
+| Batch 3: Money and growth | Pay-per-read and whole-library licences, sponsored memberships, gifting, pre-orders, discount codes, badges and challenges |
+| Batch 4: Library and integrations | Room booking, stocktake, kiosk, impact reports, public API and webhooks |
+| Batch 5: Rich media | Audiobooks, video books, teacher video and audio, calls, live events, captions |
+| Batch 6: Intelligence | Recommendations, translation, text recognition for rare works, automatic similar-text check |
+| Later | Referrals, delivery of printed books |
+
+- In release 1, staff check new books by hand. The automatic similar-text
+  check arrives in batch 6.
+
+### Proposed (not agreed)
+
+- Release 1 services: `gateway`, `auth`, `users`, `library`, `membership`,
+  `books`, `authors`, `borrow`, `files`, `reading`, `notes`, `search`,
+  `store`, `inventory`, `payments`, `invoice`, `ledger`, `notification`,
+  `email`, `support`, `audit`, `classroom`, basic `analytics`.
+
+## Pricing (2026-12-14)
+
+### Proposed (not agreed)
+
+Full detail: design doc, tab "2. Pricing and money".
+
+- Library plans by active members: Community (free, up to 300), Starter,
+  Growth, Network. Prices not decided.
+- Service fee added on top, paid by the buyer: 10% for authors and the
+  Community plan; 6%, 4% and 3% for Starter, Growth and Network.
+- No platform fee on donations or fines; an optional tip on donations.
+- E-book licences: one copy, pay per read, whole library; class licences for
+  schools. The service fee applies to licences.
+- Seller earnings are held until the refund window ends, then paid weekly.
+
+## Service homes for new features (2026-12-14)
+
+### Proposed (not agreed)
+
+| Feature | Service |
+|---|---|
+| Library plans and active-member count | `library` |
+| Licence sales | `store` |
+| Licence seats and queues | `borrow` |
+| Sponsored memberships | `membership` |
+| Reviews and ratings | `books` |
+| Alerts when a book is available | `borrow`, sent by `notification` |
+| Classes, assigned reading, class materials | `classroom` |
+| API keys and webhooks | `integrations` |
+
+## Housekeeping
+
+- Remove "Whether the platform takes a commission" from the open questions
+  under "Tenancy and authors": the 10% is decided.
+- Remove the empty "Explicitly open questions" heading under "Purpose, users
+  and revenue".
+- `docs/design-brief/` and its PDF are replaced by the shared design doc.
+
+## Pricing decisions (2026-12-20)
+
+### Decisions (chosen by the project owner)
+
+- The service fee drops as a library's plan grows: 10% for authors and the
+  Community plan, 6% Starter, 4% Growth, 3% Network. It is still added on
+  top and paid by the buyer.
+- Donations carry no platform fee. Donors can add an optional tip.
+- Authors' e-books open under licence types instead of "unlimited by
+  default": one copy, pay per read, whole library, and class licences for
+  schools. A library's own digital books still open with no waiting.
+
+### Explicitly open questions
+
+- The launch country, currency and payment provider
+
+## Scaffolding (2026-12-24)
+
+### Decisions (chosen by the project owner)
+
+- Java services build with Gradle and the Kotlin DSL (`build.gradle.kts`).
+- Scaffold every folder: all five clients, all 33 services (release 1 and
+  batches 2 to 6), `contracts/`, `deploy/`, `infra/` and `scripts/`.
+- Each service and app is a runnable shell: it starts, answers `/healthz`
+  and `/readyz`, sends telemetry, has its layers, `Makefile`, `Dockerfile`,
+  `.env.example`, `README.md`, `PERSONAL_DATA.md` and one passing test. No
+  business logic yet.
+- `deploy/` and `infra/` stay provider-neutral until the cloud provider is
+  chosen: Helm charts, values per environment and Argo CD apps in `deploy/`;
+  an OpenTofu layout with a local cluster only in `infra/`.
+
+### Proposed (not agreed)
+
+Choices the scaffold made so it could run. Each can change cheaply now.
+
+- **Versions:** Spring Boot 4.2, Gradle 9.9 (wrapper committed), Kotlin 2.5,
+  Compose Multiplatform 1.13, AGP 9.5, Next.js 16 with React 19, Tauri 2.13,
+  Rust edition 2024, Python 3.13+, Go 1.26, Envoy 1.40.
+- **Java:** google-java-format through Spotless; Testcontainers for the
+  health test; Flyway runs at start-up until a migration job exists; the
+  OpenTelemetry Java agent is added in the `Dockerfile`.
+- **Python:** FastAPI with uvicorn, uv for dependencies, Ruff and strict
+  mypy.
+- **Rust:** axum for the probe server in `search` and the workers. The Rust
+  and Python shells log JSON but do not send traces yet.
+- **Workers:** `services/books/workers`, `services/files/workers`,
+  `services/media/audio` and `services/media/video`, each its own crate.
+- **Gateway:** routes every release 1 resource in `docs/SERVICES.md` to its
+  owner; checks JWTs early but lets requests without a token through; drops
+  trace headers from public clients. Five resource names are claimed by two
+  services (open question 27).
+- **Web clients:** components in `.jsx` files; ESLint with the Next.js
+  rules (these include jsx-a11y), Prettier, Vitest and Testing Library;
+  `clients/web` is a static export, `marketing` and `admin` are standalone
+  servers; design tokens copied into `clients/shared/design-system` until
+  the Style Dictionary build exists.
+- **Mobile:** minimum Android 8.0 (API 26), compile SDK 37.1; the iOS
+  Xcode project is still to be made on a Mac.
+- **Contracts:** Protobuf messages for every release 1 event and job, one
+  `events.proto` and `jobs.proto` per owning service; a shared `Money`
+  message; OpenAPI 3.1 skeletons with shared problem-details and paging
+  components; Redocly for OpenAPI lint.
+- **Deploy:** one shared Helm chart; per-service and per-environment values;
+  one Argo CD ApplicationSet per environment, driven by the image-tag files
+  CI writes; staging syncs automatically, production by hand; services run
+  as non-root with a read-only file system and a default-deny ingress
+  network policy.
+- **Infra:** the `tehcyx/kind` provider for the local cluster; module
+  placeholders for network, cluster, database, object storage and DNS.
+- **CI:** one GitHub Actions workflow per service, worker and client,
+  filtered by path and calling a reusable workflow per language; actions
+  pinned by major version until they are pinned by commit SHA.
+- **Placeholders to fill:** `OWNER` in the image registry and Argo CD
+  repository URL; SeaweedFS stands in for object storage locally (open
+  question 17).
+
+### Explicitly open questions
+
+- The cloud provider (open question 16) is still not chosen.
+- Resource names claimed by two services (open question 27).

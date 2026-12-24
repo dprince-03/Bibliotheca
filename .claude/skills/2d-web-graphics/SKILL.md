@@ -5,6 +5,10 @@ description: Build 2D interactive and animated graphics for websites and apps â€
 
 # 2D Web Graphics
 
+## In Bibliotheca
+
+Not part of the product screens. Use only for the marketing website or diagrams when the owner asks, with the design system's tokens and the reduce-motion rules.
+
 ## Pick the medium
 
 | Need | Use | Why |

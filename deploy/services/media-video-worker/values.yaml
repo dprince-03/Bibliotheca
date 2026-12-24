@@ -1,0 +1,8 @@
+# Rust worker of media (services/media/video).
+name: media-video-worker
+image:
+  repository: ghcr.io/OWNER/bibliotheca-media-video-worker # set the registry
+metrics:
+  path: /metrics
+networkPolicy:
+  allowFromNamespaces: [] # no inbound calls; probes come from the kubelet

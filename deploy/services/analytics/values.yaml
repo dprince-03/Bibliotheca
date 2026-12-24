@@ -1,0 +1,4 @@
+# analytics: Dashboards built from events.
+name: analytics
+image:
+  repository: ghcr.io/OWNER/bibliotheca-analytics # set the registry

@@ -5,6 +5,10 @@ description: Detect and remove "AI slop" from user interfaces — the generic, v
 
 # Anti-Slop UI
 
+## In Bibliotheca
+
+The design system (`docs/Bibliotheca design system/README.md`) wins. Glass panels are part of its look, but only over covers and hero imagery, never behind text, with a solid fallback. Flag glass used as a general surface, not glass itself. No emoji anywhere; status is a word plus an icon.
+
 Generated UI drifts to the statistical average of the web. This skill pulls it back to something a real designer would sign off on. It doesn't replace the project's design system — it enforces it.
 
 ## Workflow
@@ -46,8 +50,8 @@ Re-screenshot at 390, 768, 1280 and 1440 px, light and dark if supported. Re-run
 ```
 ## Slop audit — <screen>
 Rating: heavy slop
-1. Purple→cyan gradient hero background (Hero.tsx:12)
-2. Emoji used as feature icons (Features.tsx:30–48)
+1. Purple→cyan gradient hero background (Hero.js:12)
+2. Emoji used as feature icons (Features.js:30–48)
 ...
 ## Direction
 Character / World / Colour moments / Signature detail

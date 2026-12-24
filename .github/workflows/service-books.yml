@@ -1,0 +1,25 @@
+name: service books
+
+on:
+  pull_request:
+    paths:
+      - 'services/books/**'
+      - '!services/books/workers/**'
+      - '.github/workflows/service-books.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/books/**'
+      - '!services/books/workers/**'
+      - '.github/workflows/service-books.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/books

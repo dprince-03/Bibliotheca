@@ -1,0 +1,14 @@
+@import '@bibliotheca/design-system/tokens.css';
+
+/* Tokens only: never a raw colour or pixel size in a screen (docs/DESIGN_SYSTEM.md). */
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

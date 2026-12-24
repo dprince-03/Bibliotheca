@@ -1,0 +1,47 @@
+# Defaults for every service. Override in deploy/services/<name>/values.yaml,
+# then deploy/environments/<env>/values.yaml, then deploy/environments/<env>/services/<name>.yaml.
+
+name: ""            # the service name; required
+image:
+  repository: ""    # set per service
+  tag: ""           # the Git commit SHA; CI writes it per environment
+  pullPolicy: IfNotPresent
+
+replicas: 2
+port: 8080
+
+# Non-secret settings. Secrets come from a Secret named <name>-secrets, made by
+# the secrets manager integration (not chosen yet); never put them here.
+env: {}
+secretName: ""      # defaults to <name>-secrets
+
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { memory: 512Mi }
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+probes:
+  liveness: /healthz
+  readiness: /readyz
+
+metrics:
+  enabled: true
+  path: /actuator/prometheus
+
+telemetry:
+  # OTLP endpoint of the OpenTelemetry Collector in the cluster (deploy/otel).
+  endpoint: http://otel-collector.observability:4318
+
+networkPolicy:
+  enabled: true
+  # Namespaces allowed to call this service; the gateway's namespace by default.
+  allowFromNamespaces: [bibliotheca]

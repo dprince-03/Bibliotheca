@@ -1,0 +1,4 @@
+# support: Tickets, abuse reports, moderation actions, appeals, takedowns.
+name: support
+image:
+  repository: ghcr.io/OWNER/bibliotheca-support # set the registry

@@ -1,0 +1,23 @@
+name: service translations
+
+on:
+  pull_request:
+    paths:
+      - 'services/translations/**'
+      - '.github/workflows/service-translations.yml'
+      - '.github/workflows/_python.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/translations/**'
+      - '.github/workflows/service-translations.yml'
+      - '.github/workflows/_python.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_python.yml
+    with:
+      path: services/translations

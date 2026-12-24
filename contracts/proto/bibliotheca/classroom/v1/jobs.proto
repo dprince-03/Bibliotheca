@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package bibliotheca.classroom.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// RabbitMQ jobs classroom owns. Workers must be idempotent: a repeat job does nothing new.
+
+// Queue: classroom.import.requested.v1. Sent by classroom, done by classroom worker. Classes and students.
+message ImportRequested {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string import_id = 2; // UUIDv7
+}

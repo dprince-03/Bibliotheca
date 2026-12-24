@@ -1,0 +1,23 @@
+name: service recommendations
+
+on:
+  pull_request:
+    paths:
+      - 'services/recommendations/**'
+      - '.github/workflows/service-recommendations.yml'
+      - '.github/workflows/_python.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/recommendations/**'
+      - '.github/workflows/service-recommendations.yml'
+      - '.github/workflows/_python.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_python.yml
+    with:
+      path: services/recommendations

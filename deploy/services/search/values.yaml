@@ -1,0 +1,6 @@
+# search: Public index of every catalogue.
+name: search
+image:
+  repository: ghcr.io/OWNER/bibliotheca-search # set the registry
+metrics:
+  path: /metrics

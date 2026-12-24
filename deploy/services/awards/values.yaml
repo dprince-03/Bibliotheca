@@ -1,0 +1,5 @@
+# awards: Goals, streaks, badges, challenges.
+name: awards
+image:
+  repository: ghcr.io/OWNER/bibliotheca-awards # set the registry
+# Ships in B3: not deployed until then (see deploy/argocd).

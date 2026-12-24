@@ -1,0 +1,23 @@
+name: service chat
+
+on:
+  pull_request:
+    paths:
+      - 'services/chat/**'
+      - '.github/workflows/service-chat.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/chat/**'
+      - '.github/workflows/service-chat.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/chat

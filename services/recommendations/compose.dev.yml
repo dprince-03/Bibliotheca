@@ -1,0 +1,15 @@
+# Local dependencies for recommendations. Dev-only passwords; ports bound to 127.0.0.1.
+services:
+  mongo:
+    image: mongo:8
+    ports: ["127.0.0.1:27017:27017"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      retries: 10
+  kafka: # events; one node in KRaft mode
+    image: apache/kafka:4.0.0
+    ports: ["127.0.0.1:9092:9092"]
+  otel-collector: # telemetry; see deploy/otel for the shared config
+    image: otel/opentelemetry-collector-contrib:latest # pin a version
+    ports: ["127.0.0.1:4317:4317", "127.0.0.1:4318:4318"]

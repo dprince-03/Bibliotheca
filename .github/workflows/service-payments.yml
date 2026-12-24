@@ -1,0 +1,23 @@
+name: service payments
+
+on:
+  pull_request:
+    paths:
+      - 'services/payments/**'
+      - '.github/workflows/service-payments.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/payments/**'
+      - '.github/workflows/service-payments.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/payments

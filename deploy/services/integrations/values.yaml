@@ -1,0 +1,5 @@
+# integrations: API keys, webhook subscriptions, signed deliveries, delivery log.
+name: integrations
+image:
+  repository: ghcr.io/OWNER/bibliotheca-integrations # set the registry
+# Ships in B4: not deployed until then (see deploy/argocd).

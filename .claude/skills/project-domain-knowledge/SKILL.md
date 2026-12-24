@@ -16,12 +16,8 @@ Code shows *how* a system works; this skill records *why* and *what the business
 
 ## Project files
 
+- `references/bibliotheca.md` — this repository: readers, authors, libraries and schools
 - `references/_TEMPLATE.md` — copy this to start a new project file
-
-Add a line here for each project file you create, e.g.:
-- `references/trp-platform-suite.md` — multi-tenant platform for three organizations
-- `references/swan.md` — songwriter royalty/split app
-- `references/bibliotheca.md` — authors, libraries, and readers platform
 
 ## Rules
 

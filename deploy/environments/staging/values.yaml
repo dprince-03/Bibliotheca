@@ -1,0 +1,4 @@
+# Overrides for every service in staging.
+replicas: 1
+podDisruptionBudget:
+  enabled: false

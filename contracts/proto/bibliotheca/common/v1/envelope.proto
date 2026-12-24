@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package bibliotheca.common.v1;
+
+// Carried by every Kafka event and RabbitMQ job (docs/EVENTS_AND_JOBS.md).
+// Never put personal data in a message: carry IDs.
+message Envelope {
+  string event_id = 1; // UUIDv7
+  string occurred_at = 2; // RFC 3339 UTC
+  string producer = 3; // service name
+  optional string tenant_id = 4;
+  string traceparent = 5; // W3C trace context
+}
+
+// Money in the currency's smallest unit (docs/DATA_MODEL.md). Never floating point.
+message Money {
+  int64 amount_minor = 1;
+  string currency = 2; // ISO 4217 code
+}

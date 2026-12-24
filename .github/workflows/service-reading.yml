@@ -1,0 +1,23 @@
+name: service reading
+
+on:
+  pull_request:
+    paths:
+      - 'services/reading/**'
+      - '.github/workflows/service-reading.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/reading/**'
+      - '.github/workflows/service-reading.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/reading

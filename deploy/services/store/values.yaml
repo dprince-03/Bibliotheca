@@ -1,0 +1,4 @@
+# store: Baskets, checkout saga, orders per seller, licence sales, splits, discounts (B3).
+name: store
+image:
+  repository: ghcr.io/OWNER/bibliotheca-store # set the registry

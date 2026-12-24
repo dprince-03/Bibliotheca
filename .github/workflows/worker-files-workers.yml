@@ -1,0 +1,23 @@
+name: worker files/workers
+
+on:
+  pull_request:
+    paths:
+      - 'services/files/workers/**'
+      - '.github/workflows/worker-files-workers.yml'
+      - '.github/workflows/_rust.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/files/workers/**'
+      - '.github/workflows/worker-files-workers.yml'
+      - '.github/workflows/_rust.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_rust.yml
+    with:
+      path: services/files/workers

@@ -1,0 +1,8 @@
+# gateway: Routing, rate limits, JWT check, CORS, trace start.
+name: gateway
+image:
+  repository: ghcr.io/OWNER/bibliotheca-gateway # set the registry
+metrics:
+  path: /metrics  # Envoy serves stats on its admin port; not exposed yet
+networkPolicy:
+  enabled: false # the public entry point; traffic arrives from the ingress

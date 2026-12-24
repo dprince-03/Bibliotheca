@@ -1,0 +1,23 @@
+name: service awards
+
+on:
+  pull_request:
+    paths:
+      - 'services/awards/**'
+      - '.github/workflows/service-awards.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/awards/**'
+      - '.github/workflows/service-awards.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/awards

@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package bibliotheca.files.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// RabbitMQ jobs files owns. Workers must be idempotent: a repeat job does nothing new.
+
+// Queue: files.scan.requested.v1. Sent by files, done by Rust files worker. Virus scan, type and size checks.
+message ScanRequested {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string file_id = 2; // UUIDv7
+}
+
+// Queue: files.epub.inspect.requested.v1. Sent by files, done by Rust files worker. Read EPUB or PDF metadata.
+message EpubInspectRequested {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string file_id = 2; // UUIDv7
+}
+
+// Queue: files.lcp.protect.requested.v1. Sent by files, done by Rust files worker. Encrypt with LCP.
+message LcpProtectRequested {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string file_id = 2; // UUIDv7
+}

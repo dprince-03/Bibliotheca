@@ -1,0 +1,7 @@
+# translations: Machine translation with permission.
+name: translations
+image:
+  repository: ghcr.io/OWNER/bibliotheca-translations # set the registry
+metrics:
+  path: /metrics
+# Ships in B6: not deployed until then (see deploy/argocd).

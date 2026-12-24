@@ -1,0 +1,4 @@
+# membership: Library membership plans, members, renewals, membership cards, sponsored groups (B3).
+name: membership
+image:
+  repository: ghcr.io/OWNER/bibliotheca-membership # set the registry

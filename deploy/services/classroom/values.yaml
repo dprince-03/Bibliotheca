@@ -1,0 +1,4 @@
+# classroom: Levels, classes, enrolments, assignments, materials, school rules, transfers, graduation, school reports.
+name: classroom
+image:
+  repository: ghcr.io/OWNER/bibliotheca-classroom # set the registry

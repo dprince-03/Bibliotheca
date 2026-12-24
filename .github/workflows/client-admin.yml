@@ -1,0 +1,25 @@
+name: client admin
+
+on:
+  pull_request:
+    paths:
+      - 'clients/admin/**'
+      - 'clients/shared/**'
+      - '.github/workflows/client-admin.yml'
+      - '.github/workflows/_node.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'clients/admin/**'
+      - 'clients/shared/**'
+      - '.github/workflows/client-admin.yml'
+      - '.github/workflows/_node.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_node.yml
+    with:
+      path: clients/admin

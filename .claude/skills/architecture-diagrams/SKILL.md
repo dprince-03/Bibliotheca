@@ -5,6 +5,10 @@ description: Produce clear, good-looking architecture and tech-stack diagrams �
 
 # Architecture Diagrams
 
+## In Bibliotheca
+
+Docs use Mermaid diagrams (see `docs/ARCHITECTURE.md` and `docs/SYSTEM_DESIGN.md`); keep new diagrams in Mermaid so they stay editable in Markdown. Show only decided or clearly labelled proposed parts, and use the service names in `docs/SERVICES.md`.
+
 ## Pick the right diagram
 
 | Question the reader has | Diagram | Format |
@@ -30,7 +34,7 @@ One diagram answers one question. If you need two answers, draw two diagrams.
 ## Mermaid / D2 rules
 
 - Direction: `LR` for flows and stacks, `TB` for hierarchies.
-- Name nodes by role + product: `API["API (Go/Gin)"]`, `DB[("PostgreSQL 18")]`.
+- Name nodes by role + product: `BORROW["borrow (Java, Spring Boot)"]`, `DB[("PostgreSQL 18")]`.
 - Use subgraphs for boundaries: trust boundaries, VPCs, tenants, environments.
 - Label every edge with the verb or protocol: `-->|HTTPS/JSON|`, `-->|enqueue|`.
 - ≤ 15 nodes per diagram; split beyond that.
@@ -41,7 +45,7 @@ Templates for each diagram type: `references/templates.md`.
 
 ## Quality checklist
 
-- [ ] Title says what and when (e.g., "TRP Platform — production, Dec 2026")
+- [ ] Title says what and when (e.g., "Bibliotheca — planned release 1, Dec 2026")
 - [ ] Every box is a real component; every arrow has a label and direction
 - [ ] External systems visually distinct from ours
 - [ ] Trust boundaries / networks shown where security matters

@@ -1,97 +1,78 @@
 ---
 name: frontend-design-system
-description: Build consistent, accessible, responsive UI — design tokens (colors, spacing, typography, radii, shadows), component library structure, Tailwind/shadcn patterns, forms, tables, modals, loading/empty/error states, dark mode, responsive layouts, and WCAG 2.2 AA accessibility. Use this skill whenever the user asks to build or restyle pages, components, dashboards, admin panels, landing pages, or forms in React/Next.js (or similar), or asks to make UI consistent, accessible, responsive, or "look better".
+description: Build consistent, accessible, responsive Bibliotheca UI with the project's design system — the reading-room tokens (library green, paper, brass, glass), themes (light, dark, sepia reading), components (Button, Field, Table, BookCard, StatusLabel, Price, ScanField, AccountSwitcher, AppShell and more), loading, empty, error and offline states, and WCAG 2.2 AA. Use this skill whenever the user builds or restyles screens, components, dashboards, the desk, the staff admin, marketing pages or forms in the Next.js clients (or asks how a design maps to Compose on mobile), or asks to make UI consistent, accessible, responsive or "look better".
 ---
 
-# Frontend Design System
+# Frontend design system
 
-## First, find the system
+## Find the system first
 
-Look for an existing design system before writing UI: `tailwind.config.*`, CSS variables in `globals.css`, `components/ui/`, theme files, Storybook. **Reuse existing components and tokens**; never hardcode one-off colors or spacing when a token exists.
+- **Design system:** `docs/Bibliotheca design system/` — `README.md` (principles, colour, type, layout, voice), `tokens.json` (source), `tokens.css` (generated), `api/tokens.md` (every token, light and dark), and `components/<Name>/` (README and preview for each component).
+- **How it becomes code:** `docs/DESIGN_SYSTEM.md`.
+- **What screens must show:** the design brief, `docs/Bibliotheca design brief.md` (screen inventory, states, permissions, content and terms).
 
-## Tokens (defaults when none exist)
+Use these tokens and components. Never type a hex value or pixel size in a screen. No Tailwind, shadcn or other kit unless the owner decides one.
 
-Tailwind v4 is CSS-first: define tokens with `@theme` in your global CSS (no JS config needed). Use **OKLCH** colours (shadcn/ui's default since its Tailwind v4 update) — perceptually even, so tints and dark-mode variants stay consistent.
+## The look: the reading room
 
-```css
-@import "tailwindcss";
-@theme {
-  --color-background: oklch(0.99 0.004 95);
-  --color-foreground: oklch(0.22 0.02 260);
-  --color-primary: oklch(0.55 0.17 255);
-  --font-sans: "Inter Variable", system-ui, sans-serif;
-  --radius-md: 0.5rem;
-}
-.dark { --color-background: oklch(0.17 0.01 260); --color-foreground: oklch(0.96 0.005 95); }
-```
+- Ground: `surface`, `surface-raised`, `surface-sunken`. Text: `ink`, `text-muted`.
+- Brand: `library` (primary actions, selected states), `library-deep` (hero fields, the app rail).
+- Accent in small doses: `brass` is a fill with `ink` on it; `brass-text` for words; `brass-tint` for soft grounds.
+- Status: `status-positive`, `-warning`, `-negative`, `-progress`, `-neutral`, each with `-bg`. Always a word and an icon, never colour alone.
+- Type: Source Serif 4 for titles and book text, Inter for the interface, Atkinson Hyperlegible as the dyslexia-friendly reading option. Sentence case; nothing below 13 px; works at 200%.
+- Space on a 4 px base (`space-1` … `space-16`); radii `radius-sm` … `radius-xl`, `radius-pill`; `shadow-1`, `shadow-2`.
+- **Glass over pictures, solid over text.** Glass (`surface-glass` + `blur-glass` + `shadow-2` + `radius-lg`) only over covers and hero imagery. Text on glass meets 4.5:1 against the worst background, or uses `surface-glass-solid`. Glass turns solid under reduce transparency and on weak devices.
+- Motion: 120 ms hovers, 200 ms panels, ease-out; nothing moves on its own under reduce motion.
 
-Roles to define:
-- **Colour roles**, not raw colours (and tint neutrals slightly toward the brand hue instead of pure grey/black): `--background`, `--foreground`, `--primary`, `--primary-foreground`, `--secondary`, `--muted`, `--accent`, `--destructive`, `--success`, `--warning`, `--border`, `--ring`. Light and dark values for each.
-- **Spacing**: 4px base scale (4, 8, 12, 16, 24, 32, 48, 64).
-- **Typography**: 1–2 font families; scale e.g. 12/14/16/18/20/24/30/36; body 16px; line-height 1.5 body, 1.2 headings.
-- **Radius**: sm 4px, md 8px, lg 12px, full.
-- **Shadows**: 2–3 elevation levels max.
-- **Breakpoints**: Tailwind defaults (sm 640, md 768, lg 1024, xl 1280).
+## Themes
 
-## Visual quality
+`data-theme="light"` or `"dark"` on the root, defaulting to the system setting. The reader's page (`reading-page-light`, `-sepia`, `-dark`) is chosen by the reader and stays fixed across app themes.
 
-For making UI look designed rather than AI-generated, also apply the `anti-slop-ui` skill; for marketing/landing sites use `premium-web-design`; for motion use `web-animation`; for the underlying principles see `design-rules`.
+## Pace per audience
 
-## Component structure
+Readers browse with room and covers. Librarians and staff work in dense tables (`body-sm`) and the keyboard. Pupils get larger covers and fewer words.
 
-```
-components/
-  ui/          # primitives: button, input, select, checkbox, dialog, dropdown, toast, badge, card, table, skeleton, tabs
-  layout/      # app shell, sidebar, header, page header, container
-  <feature>/   # composed feature components
-```
-- Primitives accept `className` and variants (`cva` for variants, `cn()` to merge classes).
-- shadcn/ui + Radix is a solid default for accessible primitives in React/Next.js.
+## Layout
 
-## Every data view needs 4 states
+| Device | Width | Frame |
+| --- | --- | --- |
+| Phone | 390 | Bottom tab bar (5 items), top title bar |
+| Desktop and web | 1280–1440 | Left rail in `library-deep` with the account switcher; content up to 1240 px |
+| Tablet and open folding phone | 768–1024 | Rail collapses to icons; reader and notes side by side |
 
-1. **Loading** — skeletons matching final layout (not just a spinner)
-2. **Empty** — explanation + primary action ("No invoices yet — Create invoice")
-3. **Error** — human message + retry; no raw error dumps
-4. **Success** — the data
+## Components
 
-## Forms
+Reference previews exist for AccountSwitcher, AppShell, Banner, BookCard, Button, Cover, EmptyState, Field, GlassPanel, Price, Progress, ScanField, StatusLabel, Table and Tabs. Read the component's README before building it; code mirrors the names exactly.
 
-- Label every field (visible label, not just placeholder); mark required fields.
-- Inline validation on blur/submit; error text below field linked with `aria-describedby`.
-- Disable submit + show progress while pending; prevent double submission.
-- Preserve user input on error.
-- Destructive actions need confirmation dialogs naming the object ("Delete invoice INV-0042?").
+- Buttons say what they do: "Renew loan", "Join library", never "Submit" or "OK". A pay button carries the amount.
+- Prices show the full amount from the API; optionally "Includes ¤N service fee". Use ¤ until the currency is chosen.
+- Fields: visible label, hint, error linked with `aria-describedby`, required marked in words.
+- The desk's scan field is always focused and announces each result.
 
-## Tables & lists
+## Every view has these states
 
-- Pagination or infinite scroll; sortable headers with `aria-sort`; sticky header for long tables.
-- Horizontal scroll container on mobile, or switch to card layout under `md`.
-- Row actions in a menu; bulk actions when selection exists.
+Loading (skeletons matching the layout), empty (a reason and a next step), error (a human message and retry), offline, and success.
 
-## Responsive
+## Accessibility (decided: WCAG 2.2 AA)
 
-- Mobile-first classes; test at 360px, 768px, 1280px.
-- Touch targets ≥ 44×44px; no hover-only interactions.
-- Sidebars collapse to drawer on mobile.
+- Semantic HTML first; ARIA only where HTML has no element.
+- Contrast 4.5:1 for text, 3:1 for large text and controls. Visible `focus-ring` on every control, never hidden behind sticky bars.
+- Full keyboard support; focus trapped in dialogs and returned on close; Escape closes.
+- Touch targets at least `target-min` (44 px) on mobile. A non-drag alternative for every drag. Sign-in codes can be pasted.
+- Alt text from the book title on covers; decorative images hidden. Icons that carry meaning have labels.
+- Live regions for async results (polite); a toast is never the only place an error appears.
+- `prefers-reduced-motion` and reduce transparency honoured.
 
-## Accessibility (WCAG 2.2 AA)
+## Related skills
 
-- Semantic HTML (`button` for actions, `a` for navigation, headings in order, landmarks).
-- Contrast ≥ 4.5:1 text, 3:1 large text and UI components.
-- Full keyboard support; visible focus ring (`focus-visible`); focus trapped in modals and returned on close.
-- `alt` text for meaningful images, `alt=""` for decorative.
-- Don't convey meaning by color alone (add icon/text).
-- Respect `prefers-reduced-motion`.
-- WCAG 2.2 additions: targets ≥ 24×24 CSS px (2.5.8), focused element never hidden behind sticky headers (2.4.11), a non-drag alternative for drag actions (2.5.7), no cognitive puzzles for login — allow paste and password managers (3.3.8), don't make users re-enter info already given (3.3.7).
-- Announce async results (toasts with `role="status"`/`aria-live`).
+`anti-slop-ui` for visual quality, `web-animation` for motion, `premium-web-design` for the marketing site, `design-rules` for principles. Where they conflict with the design system, the design system wins.
 
-## Visual quality checklist
+## Checklist
 
-- [ ] Consistent spacing rhythm and alignment
-- [ ] Clear visual hierarchy (one primary action per view)
-- [ ] Tokens only, no stray hex values
-- [ ] Dark mode works if supported
-- [ ] Loading/empty/error states present
-- [ ] Keyboard + screen reader friendly
-- [ ] Looks right at mobile, tablet, desktop
+- [ ] Tokens and components from the design system only
+- [ ] Status as a word plus an icon
+- [ ] Glass only over imagery; text contrast checked on the worst background
+- [ ] Loading, empty, error, offline states
+- [ ] Keyboard and screen reader complete; works at 200% and 320 px
+- [ ] Light and dark both correct
+- [ ] Strings from translation files; layout tolerates 40% longer text

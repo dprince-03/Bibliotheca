@@ -1,0 +1,4 @@
+# ledger: Double-entry, append-only money records.
+name: ledger
+image:
+  repository: ghcr.io/OWNER/bibliotheca-ledger # set the registry

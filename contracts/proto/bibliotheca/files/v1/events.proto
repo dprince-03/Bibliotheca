@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package bibliotheca.files.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events files publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: files.file.ready.v1. Listeners: owner service.
+message FileReady {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string file_id = 2; // UUIDv7
+  string owner_service = 3; // service that asked for the file
+}
+
+// Topic: files.file.blocked.v1. Listeners: owner service.
+message FileBlocked {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string file_id = 2; // UUIDv7
+  string owner_service = 3; // service that asked for the file
+}

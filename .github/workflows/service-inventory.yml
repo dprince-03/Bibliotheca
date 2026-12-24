@@ -1,0 +1,23 @@
+name: service inventory
+
+on:
+  pull_request:
+    paths:
+      - 'services/inventory/**'
+      - '.github/workflows/service-inventory.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/inventory/**'
+      - '.github/workflows/service-inventory.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/inventory

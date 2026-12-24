@@ -1,0 +1,23 @@
+name: service email
+
+on:
+  pull_request:
+    paths:
+      - 'services/email/**'
+      - '.github/workflows/service-email.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/email/**'
+      - '.github/workflows/service-email.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/email

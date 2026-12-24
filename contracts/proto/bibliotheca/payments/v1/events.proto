@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package bibliotheca.payments.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events payments publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: payments.payment.succeeded.v1. Listeners: store, membership, library, ledger, invoice.
+message PaymentSucceeded {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string payment_id = 2; // UUIDv7
+  string checkout_id = 3; // UUIDv7
+  bibliotheca.common.v1.Money amount = 4;
+}
+
+// Topic: payments.payment.failed.v1. Listeners: store, membership, library, ledger, invoice.
+message PaymentFailed {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string payment_id = 2; // UUIDv7
+  string checkout_id = 3; // UUIDv7
+  bibliotheca.common.v1.Money amount = 4;
+}
+
+// Topic: payments.payment.refunded.v1. Listeners: store, membership, library, ledger, invoice.
+message PaymentRefunded {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string payment_id = 2; // UUIDv7
+  string checkout_id = 3; // UUIDv7
+  bibliotheca.common.v1.Money amount = 4;
+}
+
+// Topic: payments.payout.sent.v1. Listeners: notification, ledger.
+message PayoutSent {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string payout_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+}
+
+// Topic: payments.payout.failed.v1. Listeners: notification, ledger.
+message PayoutFailed {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string payout_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+}

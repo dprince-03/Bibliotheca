@@ -1,0 +1,16 @@
+openapi: 3.1.1
+info:
+  title: Bibliotheca users API
+  version: 1.0.0
+  description: "People, profiles, preferences, family links, staff and school role grants, account deletion. Resources are listed in docs/SERVICES.md; add each path here before building it."
+servers:
+  - url: /v1
+security:
+  - bearer: []
+paths: {}
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package bibliotheca.library.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events library publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: library.application.decided.v1. Listeners: notification, search, audit.
+message ApplicationDecided {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string tenant_id = 2; // UUIDv7
+  string decision = 3; // values not decided
+}
+
+// Topic: library.plan.changed.v1. Listeners: borrow, store, membership, notification.
+message PlanChanged {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string tenant_id = 2; // UUIDv7
+  string plan = 3; // plan code
+  string status = 4; // values not decided
+}
+
+// Topic: library.plan.lapsed.v1. Listeners: borrow, store, membership, notification.
+message PlanLapsed {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string tenant_id = 2; // UUIDv7
+  string plan = 3; // plan code
+  string status = 4; // values not decided
+}

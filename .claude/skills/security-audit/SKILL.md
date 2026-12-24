@@ -5,6 +5,10 @@ description: Perform security reviews and audits of code, pull requests, modules
 
 # Security Audit
 
+## In Bibliotheca
+
+`docs/SECURITY_AND_PRIVACY.md` holds the project's rules and threat model and wins over generic checklists. Highest-risk areas: cross-tenant leaks (token scope, service checks, row-level security), children's data and adult–child contact, copy protection (Readium LCP, device limits, short-lived links), payments and the ledger, uploads (quarantine and scanning), and staff access (team scopes, approval for tenant access, `audit`). Mobile is Kotlin Compose Multiplatform, not React Native or Flutter; read the native Android and iOS parts of the mobile checklist. Compliance depends on the launch country, which is not chosen.
+
 Audit defensively and produce actionable, prioritized findings. This skill is for protecting the user's own systems.
 
 ## Step 1 — Scope

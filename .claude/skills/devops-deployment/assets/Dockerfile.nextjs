@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# For clients/marketing and clients/admin (server-rendered). clients/web builds to static files instead.
 # Node 24 and 26 are both LTS (Dec 2026); pin the line your app is tested on.
 # Requires output: 'standalone' in next.config.js
 FROM node:24-alpine AS deps

@@ -1,0 +1,8 @@
+# Rust worker of files (services/files/workers).
+name: files-worker
+image:
+  repository: ghcr.io/OWNER/bibliotheca-files-worker # set the registry
+metrics:
+  path: /metrics
+networkPolicy:
+  allowFromNamespaces: [] # no inbound calls; probes come from the kubelet

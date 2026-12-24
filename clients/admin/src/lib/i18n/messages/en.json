@@ -1,0 +1,15 @@
+{
+  "app": {
+    "title": "Bibliotheca staff admin",
+    "description": "Internal tools for Bibliotheca staff."
+  },
+  "queues": {
+    "title": "Queues",
+    "applications": "Library and school applications",
+    "identityChecks": "Author identity checks",
+    "bookApprovals": "Book approvals",
+    "reports": "Reports",
+    "appeals": "Appeals",
+    "tickets": "Support tickets"
+  }
+}

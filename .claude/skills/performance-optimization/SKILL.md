@@ -5,6 +5,10 @@ description: Diagnose and improve application performance — slow API endpoints
 
 # Performance Optimization
 
+## In Bibliotheca
+
+Targets are in `docs/REQUIREMENTS_NON_FUNCTIONAL.md` (p95 reads under 300 ms, writes under 800 ms, desk scan under 1 second, search under 500 ms, mobile cold start under 3 seconds, low-data home under 300 KB). Stack: Java services (JVM, virtual threads), PostgreSQL per service, MongoDB for high-write services, Redis caches, Kafka and RabbitMQ, Rust workers, Next.js clients and a Compose Multiplatform mobile app.
+
 ## Rule zero: measure first
 
 Never optimize from intuition. Get a baseline number (p50/p95/p99 latency, query time, LCP, bundle size, memory), change one thing, measure again. Report before/after.
@@ -55,7 +59,7 @@ Targets: **LCP < 2.5 s**, **INP < 200 ms**, **CLS < 0.1**.
 
 ## Mobile
 
-- [ ] Profile with Flipper/React Native DevTools or Flutter DevTools
+- [ ] Profile with Android Studio profilers and Xcode Instruments (Compose Multiplatform)
 - [ ] FlatList/ListView.builder with keys; avoid inline functions in hot lists; cache images
 - [ ] Reduce startup time: lazy-load screens, defer non-critical init
 - [ ] Minimize network calls; cache with React Query / local DB

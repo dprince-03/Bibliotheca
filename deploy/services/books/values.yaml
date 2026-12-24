@@ -1,0 +1,4 @@
+# books: Books, formats, contributors, rights, approvals, reviews and ratings.
+name: books
+image:
+  repository: ghcr.io/OWNER/bibliotheca-books # set the registry

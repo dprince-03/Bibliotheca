@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package bibliotheca.invoice.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events invoice publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: invoice.issued.v1. Listeners: notification.
+message InvoiceIssued {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string invoice_id = 2; // UUIDv7
+  string file_id = 3; // UUIDv7
+}

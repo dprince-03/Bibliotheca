@@ -5,6 +5,10 @@ description: Industry-standard, production-ready folder and file structures for 
 
 # Project Structures
 
+## In Bibliotheca
+
+`docs/PROJECT_STRUCTURE.md` is the map of this monorepo and wins over the generic layouts here. The stack: Java and Spring Boot services, Rust workers and `search`, Python for `recommendations` and `translations`, JavaScript Next.js clients (no TypeScript), Kotlin Compose Multiplatform mobile, a Tauri desktop shell, Go in `scripts/`. Use the references here only for areas that document doesn't cover yet, and propose, don't decide.
+
 ## How to use
 
 1. Identify the language/framework **and** the kind of system (it's usually both: "Go + modular monolith", "Python + RAG").

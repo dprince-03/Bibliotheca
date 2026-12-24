@@ -1,0 +1,23 @@
+name: service ledger
+
+on:
+  pull_request:
+    paths:
+      - 'services/ledger/**'
+      - '.github/workflows/service-ledger.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/ledger/**'
+      - '.github/workflows/service-ledger.yml'
+      - '.github/workflows/_java.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/ledger

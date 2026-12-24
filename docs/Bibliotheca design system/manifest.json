@@ -1,0 +1,96 @@
+{
+  "manifestVersion": 3,
+  "name": "Bibliotheca design system",
+  "namespace": "Bibliotheca",
+  "files": [
+    "components/AccountSwitcher/README.md",
+    "components/AppShell/README.md",
+    "components/Banner/README.md",
+    "components/BookCard/README.md",
+    "components/Button/README.md",
+    "components/EmptyState/README.md",
+    "components/Field/README.md",
+    "components/GlassPanel/README.md",
+    "components/Price/README.md",
+    "components/Progress/README.md",
+    "components/ScanField/README.md",
+    "components/StatusLabel/README.md",
+    "components/Table/README.md",
+    "components/Tabs/README.md",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "AccountSwitcher",
+      "group": "Navigation",
+      "summary": "Lists every role a person holds, grouped by account type, and switches between them."
+    },
+    {
+      "name": "AppShell",
+      "group": "Navigation",
+      "summary": "The frame of the Bibliotheca app."
+    },
+    {
+      "name": "Banner",
+      "group": "Feedback",
+      "summary": "A message across the top of a screen or section: offline, errors, important notices."
+    },
+    {
+      "name": "BookCard",
+      "group": "Content",
+      "summary": "A book in a list or shelf: cover, title, author, format and availability."
+    },
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "Buttons start an action and say exactly what it does."
+    },
+    {
+      "name": "EmptyState",
+      "group": "Feedback",
+      "summary": "Says why a view is empty and offers the next step."
+    },
+    {
+      "name": "Field",
+      "group": "Forms",
+      "summary": "A labelled text input with an optional hint and error."
+    },
+    {
+      "name": "GlassPanel",
+      "group": "Surfaces",
+      "summary": "A frosted panel over covers and imagery: hero overlays, the reader's floating toolbar, sheets over the map."
+    },
+    {
+      "name": "Price",
+      "group": "Commerce",
+      "summary": "Shows the full amount the buyer pays, from the first time a price appears."
+    },
+    {
+      "name": "Progress",
+      "group": "Feedback",
+      "summary": "Reading progress, uploads, imports and goals."
+    },
+    {
+      "name": "ScanField",
+      "group": "Library desk",
+      "summary": "The library desk's single input for cards and books."
+    },
+    {
+      "name": "StatusLabel",
+      "group": "Feedback",
+      "summary": "A word plus an icon that shows where something stands."
+    },
+    {
+      "name": "Table",
+      "group": "Data",
+      "summary": "Dense records for library, school admin and staff screens."
+    },
+    {
+      "name": "Tabs",
+      "group": "Navigation",
+      "summary": "Switch between views of the same thing."
+    }
+  ],
+  "assetGroups": []
+}

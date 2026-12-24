@@ -12,6 +12,24 @@ CREATE POLICY tenant_isolation ON invoices
 ```
 - App role must not be table owner or superuser (owners bypass RLS unless FORCE).
 
+### Bibliotheca policies (proposed in `docs/DATA_MODEL.md`)
+
+```sql
+alter table loans enable row level security;
+alter table loans force row level security;
+
+-- Staff tokens are scoped to one tenant.
+create policy tenant_isolation on loans
+  using (tenant_id = current_setting('app.tenant_id', true)::uuid);
+
+-- Reader tokens carry no tenant: a reader sees their own rows in every library.
+create policy own_rows on loans
+  using (account_id = current_setting('app.account_id', true)::uuid);
+```
+
+- `current_setting(..., true)` returns null when the setting is missing, so a query with no tenant or account set returns nothing instead of raising an error. `docs/TESTING.md` requires a test for this.
+- Set both per transaction from the verified token (`set local`), never from request input. Never turn row-level security off to serve a cross-tenant request.
+
 ## updated_at trigger
 ```sql
 CREATE OR REPLACE FUNCTION set_updated_at() RETURNS trigger AS $$

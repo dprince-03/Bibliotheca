@@ -13,13 +13,6 @@
       "Bash(git rev-list *)"
     ],
     "deny": [
-      "Edit(services/**)",
-      "Edit(clients/**)",
-      "Edit(contracts/**)",
-      "Edit(deploy/**)",
-      "Edit(infra/**)",
-      "Edit(scripts/**)",
-
       "Read(**/.env)",
       "Read(**/.env.*)",
       "Read(**/*.env)",

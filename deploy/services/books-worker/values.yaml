@@ -1,0 +1,8 @@
+# Rust worker of books (services/books/workers).
+name: books-worker
+image:
+  repository: ghcr.io/OWNER/bibliotheca-books-worker # set the registry
+metrics:
+  path: /metrics
+networkPolicy:
+  allowFromNamespaces: [] # no inbound calls; probes come from the kubelet

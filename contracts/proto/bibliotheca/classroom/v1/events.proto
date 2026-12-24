@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package bibliotheca.classroom.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events classroom publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: classroom.enrolment.activated.v1. Listeners: borrow, notification.
+message EnrolmentActivated {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string enrolment_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+  string account_id = 4; // UUIDv7
+  string class_id = 5; // UUIDv7
+}
+
+// Topic: classroom.enrolment.ended.v1. Listeners: borrow, notification.
+message EnrolmentEnded {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string enrolment_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+  string account_id = 4; // UUIDv7
+  string class_id = 5; // UUIDv7
+}
+
+// Topic: classroom.assignment.created.v1. Listeners: notification.
+message AssignmentCreated {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string assignment_id = 2; // UUIDv7
+  string class_id = 3; // UUIDv7
+  string due_at = 4; // RFC 3339 UTC
+}
+
+// Topic: classroom.student.graduated.v1. Listeners: borrow, notification, analytics.
+message StudentGraduated {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string account_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+}
+
+// Topic: classroom.student.transferred.v1. Listeners: borrow, notification, analytics.
+message StudentTransferred {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string account_id = 2; // UUIDv7
+  string tenant_id = 3; // UUIDv7
+}

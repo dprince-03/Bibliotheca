@@ -1,0 +1,23 @@
+name: worker media/video
+
+on:
+  pull_request:
+    paths:
+      - 'services/media/video/**'
+      - '.github/workflows/worker-media-video.yml'
+      - '.github/workflows/_rust.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/media/video/**'
+      - '.github/workflows/worker-media-video.yml'
+      - '.github/workflows/_rust.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_rust.yml
+    with:
+      path: services/media/video

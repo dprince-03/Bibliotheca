@@ -1,0 +1,28 @@
+name: client desktop
+
+on:
+  pull_request:
+    paths:
+      - 'clients/desktop/**'
+      - 'clients/web/**'
+      - 'clients/shared/**'
+      - '.github/workflows/client-desktop.yml'
+      - '.github/workflows/_rust.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'clients/desktop/**'
+      - 'clients/web/**'
+      - 'clients/shared/**'
+      - '.github/workflows/client-desktop.yml'
+      - '.github/workflows/_rust.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_rust.yml
+    with:
+      path: clients/desktop
+      tauri: true

@@ -5,6 +5,10 @@ description: Design and build premium, high-end, award-calibre marketing website
 
 # Premium Web Design
 
+## In Bibliotheca
+
+Applies to the marketing website (`clients/marketing`): server-rendered Next.js in JavaScript, no TypeScript. Use the design system's tokens and look ("the reading room"); Core Web Vitals in the good range, WCAG 2.2 AA, readable without JavaScript, and the SEO and AEO rules in `docs/SEO_AEO.md`. Heavy motion or 3D needs the owner's agreement first.
+
 Premium is not effects. It is **restraint, precision and specificity**: a clear idea, executed consistently, with nothing generic in it.
 
 ## Workflow

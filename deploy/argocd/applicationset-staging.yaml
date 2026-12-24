@@ -1,0 +1,38 @@
+# One Argo CD application per service folder in deploy/services. Synced automatically on every change to main.
+# Only services with a tag file in deploy/environments/staging/services/ are deployed.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: bibliotheca-staging
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/OWNER/REPO.git # set to this repository
+        revision: main
+        files:
+          - path: deploy/environments/staging/services/*.yaml
+  template:
+    metadata:
+      name: "{{ .path.filename | trimSuffix \".yaml\" }}-staging"
+    spec:
+      project: bibliotheca
+      source:
+        repoURL: https://github.com/OWNER/REPO.git # set to this repository
+        targetRevision: main
+        path: deploy/charts/service
+        helm:
+          valueFiles:
+            - ../../services/{{ .path.filename | trimSuffix ".yaml" }}/values.yaml
+            - ../../environments/staging/values.yaml
+            - ../../environments/staging/services/{{ .path.filename }}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: bibliotheca
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions: [CreateNamespace=true]
