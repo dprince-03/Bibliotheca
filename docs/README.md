@@ -12,6 +12,7 @@ The **design** (every screen, the design system, visual direction) is in the sha
 | [REQUIREMENTS_NON_FUNCTIONAL.md](REQUIREMENTS_NON_FUNCTIONAL.md) | Performance, availability, security, privacy, accessibility, retention targets |
 | [PAYMENTS_AND_LEDGER.md](PAYMENTS_AND_LEDGER.md) | Pricing rules in code, checkout, refunds, payouts, ledger |
 | [ROADMAP.md](ROADMAP.md) | Release batches and the release 1 build order |
+| [BUILD_PLAN.md](BUILD_PLAN.md) | What each slice builds in each service, one branch per row |
 | [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md) | What is not decided yet |
 | [GLOSSARY.md](GLOSSARY.md) | Words and their meaning in code |
 

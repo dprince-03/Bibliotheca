@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-25
+
+- Built the slice 0 gateway (`feat/s0-gateway`): trace headers and claim
+  headers from clients are removed before tracing starts (the scaffold
+  removed trace headers too late, so a client could choose the trace);
+  verified claims are forwarded; rate limits per account and per IP address
+  through Envoy's rate-limit service and Redis, letting requests through
+  when it is down; problem details for the gateway's own errors; an access
+  log without personal data; Go tests run by `make test` and in CI. Noted in
+  `docs/API.md` that gateway errors carry `requestId`, and listed the
+  gateway's proposals in `docs/plan.md`.
+- Recorded the slice 0 decisions A to E: a shared, versioned Java library
+  in `services/platform/` (new ADR 0020, listed in `docs/adr/README.md` and
+  `docs/PROJECT_STRUCTURE.md`); the `tenant_id` token claim; `X-RateLimit-*`
+  headers; 600 requests a minute per IP address without a token; requests
+  let through when the rate-limit service is down. Updated `docs/API.md`,
+  `docs/BUILD_PLAN.md` and `docs/plan.md`.
+- Added `docs/BUILD_PLAN.md`: what each release 1 slice builds in each
+  service, one branch per service per slice, and the decisions needed
+  before building. Recorded the owner's decisions (build in slice order;
+  one branch per service per slice) in `docs/plan.md` and `docs/ROADMAP.md`,
+  and linked the plan from `docs/README.md`.
+
 ## 2026-12-24
 
 - Fixed CI for `recommendations` and `translations`: `astral-sh/setup-uv`

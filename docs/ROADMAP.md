@@ -16,7 +16,7 @@ The product ships in batches (decided). Release 1 holds the basics, including sc
 
 ## Release 1 build order (proposed)
 
-Build in vertical slices: each slice is a journey someone can use end to end, tested before the next starts.
+Build in vertical slices: each slice is a journey someone can use end to end, tested before the next starts. The order is decided (2026-12-25); what each slice builds in each service, one branch per service per slice, is in [BUILD_PLAN.md](BUILD_PLAN.md).
 
 | Slice | Journey | Services and clients |
 | --- | --- | --- |

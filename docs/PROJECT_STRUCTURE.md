@@ -22,6 +22,7 @@ bibliotheca/
 ├── design/
 │   └── tokens/                  design tokens exported from Figma (JSON)
 ├── services/
+│   ├── platform/                shared Java library, not a service (ADR 0020)
 │   ├── gateway/                 Envoy configuration
 │   ├── auth/                    Java, Spring Boot
 │   ├── users/

@@ -1,0 +1,10 @@
+# `make dev`: the gateway and its rate-limit service, as in the tests.
+services:
+  redis:
+    extends: { file: compose.test.yml, service: redis }
+  ratelimit:
+    extends: { file: compose.test.yml, service: ratelimit }
+    depends_on: [redis]
+  envoy:
+    extends: { file: compose.test.yml, service: envoy }
+    ports: ["127.0.0.1:8080:8080"]

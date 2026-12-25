@@ -11,10 +11,10 @@ permissions:
   contents: read
 
 jobs:
-  validate:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - name: Validate the Envoy configuration
-        run: make -C services/gateway lint
+      - name: Validate the configuration and run the gateway tests
+        run: make -C services/gateway test

@@ -48,6 +48,7 @@ Rules every REST API follows. Specs live in `contracts/openapi/<service>/v1.yaml
 ```
 
 - `code` is stable and machine-readable; clients map it to translated text.
+- Errors the gateway makes itself (bad token, no route, rate limited, service down) use `"type": "about:blank"` and carry `requestId` in place of `traceId`, because Envoy cannot read the trace ID when it builds them. The same ID is in the `X-Request-Id` response header and in the gateway's access log next to the trace ID (proposed).
 - Never put personal data or internal details in errors.
 
 ## Pagination, filtering, sorting
@@ -77,12 +78,18 @@ Rules every REST API follows. Specs live in `contracts/openapi/<service>/v1.yaml
 
 - Clients send `Authorization: Bearer <access token>` (10-minute JWT from `auth`).
 - The gateway validates the token and forwards verified claims; each service validates again (signature, audience, expiry) and checks role and ownership.
+- The tenant is carried in the `tenant_id` claim (decided 2026-12-25). Staff tokens have it; reader tokens do not. The account is the standard `sub` claim.
+- The gateway forwards `sub` as `x-account-id` and `tenant_id` as `x-tenant-id`, and removes those headers when a client sends them (proposed header names).
 - Service-to-service calls use mutual TLS inside the cluster plus a service token with its own audience.
 - Public read-only endpoints (search, book, author and library pages) need no token and are cached.
 
 ## Rate limits
 
-Per account and per tenant at the gateway. Responses include `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. Defaults (proposed): 600 requests a minute per account; desk endpoints 1,200; imports and exports limited per tenant.
+Per account and per tenant at the gateway. Requests without a token are limited per IP address: 600 a minute (decided 2026-12-25).
+
+- Responses include `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`, the names Envoy sends (decided 2026-12-25). A 429 also carries `Retry-After`.
+- If the rate-limit service is down, requests are let through, so the platform stays up (decided 2026-12-25). An alert fires instead.
+- Defaults (proposed): 600 requests a minute per account; desk endpoints 1,200; imports and exports limited per tenant.
 
 ## Deprecation (proposed)
 

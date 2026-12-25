@@ -1,0 +1,53 @@
+# The gateway with its rate-limit service, for `make test` (test/run.sh).
+# `tests` also answers as auth, so Envoy can fetch the key set from it.
+x-go: &go
+  image: golang:1.26-alpine
+  working_dir: /src
+  volumes:
+    - ./test:/src:ro
+    - go-cache:/root/.cache/go-build
+  environment:
+    CGO_ENABLED: "0"
+
+services:
+  redis:
+    image: redis:8.12.2-alpine
+
+  ratelimit:
+    image: envoyproxy/ratelimit:f69b44cd
+    command: /bin/ratelimit
+    depends_on: [redis]
+    environment:
+      USE_STATSD: "false"
+      LOG_LEVEL: WARN
+      REDIS_SOCKET_TYPE: tcp
+      REDIS_URL: redis:6379
+      RUNTIME_ROOT: /data
+      RUNTIME_SUBDIRECTORY: ratelimit
+      RUNTIME_WATCH_ROOT: "false"
+      GRPC_PORT: "8081"
+    volumes:
+      - ./ratelimit:/data/ratelimit/config:ro
+
+  envoy:
+    image: envoyproxy/envoy:v1.40.2
+    command: ["-c", "/etc/envoy/envoy.yaml", "--log-level", "warn"]
+    volumes:
+      - ./envoy.yaml:/etc/envoy/envoy.yaml:ro
+
+  search:
+    <<: *go
+    command: go run ./cmd/stub
+    environment:
+      CGO_ENABLED: "0"
+      SERVICE_NAME: search
+
+  tests:
+    <<: *go
+    profiles: [test]
+    networks:
+      default:
+        aliases: [auth]
+
+volumes:
+  go-cache:

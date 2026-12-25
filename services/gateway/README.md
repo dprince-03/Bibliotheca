@@ -5,22 +5,44 @@ The public entry point: Envoy configuration, not code (ADR 0016, proposed). Ship
 | | |
 | --- | --- |
 | Owns | Routing, rate limits, JWT check, CORS, trace start |
-| Store | Redis (rate limits) |
-| Language | Envoy configuration |
+| Store | Redis (rate-limit counters, through Envoy's rate-limit service) |
+| Language | Envoy configuration; tests in Go |
 
-## What `envoy.yaml` does now
+## What `envoy.yaml` does
 
-- Routes each `/v1/<resource>` to the owning service from [docs/SERVICES.md](../../docs/SERVICES.md), with the 2-second default timeout.
-- Rejects invalid JWTs early using `auth`'s key set; requests without a token pass, because public endpoints need none. Every service checks the token again.
-- Starts the trace and drops `traceparent` from public clients; sends spans to the OpenTelemetry Collector.
-- Answers `/healthz` and `/readyz` itself.
+- **Routing:** each `/v1/<resource>` goes to the service that owns it in [docs/SERVICES.md](../../docs/SERVICES.md), with a 2-second timeout.
+- **Tokens:** a bad, expired or wrongly signed token is refused with 401. A request with no token passes, because public endpoints need none. Every service checks the token again, so the token is passed on.
+- **Verified claims:** `sub` is forwarded as `x-account-id` and `tenant_id` as `x-tenant-id` ([docs/API.md](../../docs/API.md)). Copies sent by a client are removed before anything else runs.
+- **Traces:** `traceparent`, `tracestate` and `baggage` from clients are removed before tracing starts, so the gateway always starts a new trace. Spans go to the OpenTelemetry Collector.
+- **Rate limits:** 600 requests a minute per account, or per IP address without a token. Counted by Envoy's rate-limit service in Redis; the limits are in `ratelimit/config.yaml`. Responses carry `X-RateLimit-*` headers, and a 429 carries `Retry-After`. If the rate-limit service is down, requests are let through.
+- **Errors:** errors the gateway makes itself (400, 401, 404, 413, 429, 502, 503, 504) are RFC 9457 problem details with a stable `code` and the `requestId`. Errors from services pass through unchanged.
+- **Access log:** one JSON line per request with the trace ID, request ID, method, path without the query string, status, time and upstream. No IP address, user agent or query string.
+- **Health:** answers `/healthz` and `/readyz` itself.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `envoy.yaml` | The gateway configuration, copied into the image |
+| `ratelimit/config.yaml` | Limits for the rate-limit service |
+| `compose.test.yml` | Envoy, the rate-limit service, Redis and a stub `search` service, for the tests |
+| `compose.dev.yml` | The same without the stubs, for `make dev` |
+| `test/` | Go tests; the test process also plays `auth` and serves the key set |
+
+## Run it
+
+- `make lint`: validate the configuration with Envoy, and format and vet the test code.
+- `make test`: run the tests in `test/` against a real Envoy, rate-limit service and Redis. Needs only Docker. They check routing, the new trace, forged and verified claim headers, bad tokens, problem details, both rate limits, and that requests still pass with the rate-limit service stopped.
+- `make dev`: run the gateway on port 8080.
 
 ## Not done yet
 
-- Rate limits per account and per tenant (Envoy's rate-limit service with Redis).
-- CORS: the allowed origins depend on the domains, which are not chosen.
-- The `auth` key set path (`/v1/jwks` is a placeholder) and the token audience.
-- The admin gateway: a separate configuration on the admin domain, behind an IP allowlist or VPN.
+- **CORS:** the allowed origins depend on the domains, which are not chosen.
+- **Token issuer and audience:** `auth` sets them in slice 1. The key set path `/v1/jwks` is a placeholder until then.
+- **Trusted proxies:** `xff_num_trusted_hops` is 0. Set it per environment once the load balancer is chosen, or every signed-out visitor shares one rate limit.
+- **Per-tenant limits:** the tenant is sent to the rate-limit service, but no limit is set yet. Imports and exports get theirs when they exist.
+- **Deploying the rate-limit service and Redis** to Kubernetes: the `chore/s0-local-platform` branch.
+- **The admin gateway:** slice 2.
 
 ## Resource names claimed by two services
 
@@ -33,8 +55,3 @@ The public entry point: Envoy configuration, not code (ADR 0016, proposed). Ship
 | `/v1/exports` | users | notes |
 | `/v1/imports` | books | classroom |
 | `/v1/reports` | support | classroom |
-
-## Run it
-
-- `make lint`: validate the configuration with Envoy itself
-- `make dev`: run it locally on port 8080
