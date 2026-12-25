@@ -778,3 +778,41 @@ Choices the scaffold made so it could run. Each can change cheaply now.
 
 - The cloud provider (open question 16) is still not chosen.
 - Resource names claimed by two services (open question 27).
+
+## Build approach (2026-12-25)
+
+### Decisions (chosen by the project owner)
+
+- Services are built in the order of the roadmap's release 1 slices (0 to
+  13), not one whole service at a time.
+- One branch per service per slice. The branch holds only what that slice
+  needs from the service; large services come back in later slices.
+- Slice 0 decisions, as proposed in `docs/BUILD_PLAN.md`:
+  - A: one shared, versioned Java library in `services/platform/` for
+    plumbing only (ADR 0020).
+  - B: the tenant is carried in the token's `tenant_id` claim.
+  - C: rate-limit headers are `X-RateLimit-*`, as Envoy sends them.
+  - D: requests without a token are limited to 600 a minute per IP address.
+  - E: if the rate-limit service is down, requests are let through.
+
+### Proposed (not agreed)
+
+- What each slice builds in each service, branch names
+  (`feat/s<slice>-<service>`) and the order inside a slice: see
+  `docs/BUILD_PLAN.md`.
+- Decisions F to J listed in `docs/BUILD_PLAN.md` (how verification links
+  reach `email`, scheduled work, the home for shelves, object storage
+  locally, a fake payment provider).
+- Publishing the shared Java library to GitHub Packages (ADR 0020).
+- Gateway header names for verified claims: `x-account-id`, `x-tenant-id`.
+- Gateway (`feat/s0-gateway`): Envoy's own rate-limit service
+  (`envoyproxy/ratelimit`) with Redis; the gateway's own errors carry
+  `requestId` in place of `traceId`; its access log leaves out the IP
+  address, user agent and query string; its tests are in Go, in
+  `services/gateway/test/`, and need only Docker.
+
+### Explicitly open questions
+
+- The service that owns shelves (DIS-05) is not named in any doc.
+- The service that runs scheduled work is not named in any doc.
+

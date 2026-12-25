@@ -1,0 +1,16 @@
+# Limits for Envoy's rate-limit service (docs/API.md). The descriptors come
+# from rate_limits in ../envoy.yaml. Counters live in Redis and reset each
+# minute.
+domain: gateway
+descriptors:
+  # Signed in: 600 requests a minute per account (proposed default).
+  - key: account
+    rate_limit: { unit: minute, requests_per_unit: 600 }
+  # Signed out: 600 requests a minute per IP address (decided 2026-12-25).
+  - key: anonymous
+    value: "true"
+    descriptors:
+      - key: remote_address
+        rate_limit: { unit: minute, requests_per_unit: 600 }
+  # Per tenant: sent for staff tokens, but no limit yet. Imports and exports
+  # get theirs when those endpoints exist.
