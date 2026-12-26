@@ -16,8 +16,8 @@ Conventions every service follows, then the main tables of each release 1 servic
 | Audit columns | `created_at`, `updated_at`, and `created_by` where a person acts |
 | Optimistic locking | `version integer` on rows edited by people |
 | Flexible fields | `jsonb`, only for data no rule depends on |
-| Outbox | Every publishing service has `outbox(id, topic, key, payload, traceparent, created_at, published_at)` |
-| Inbox | Every consuming service has `processed_events(event_id primary key, processed_at)` |
+| Outbox | Every publishing service has `platform_outbox(seq, event_id, topic, message_key, payload, created_at, sent_at)`, from the platform library; the trace context travels in the payload's envelope |
+| Inbox | Every consuming service has `platform_processed_events(consumer, event_id, processed_at)`, from the platform library, keyed on both so each listener handles an event once |
 | Migrations | Flyway (Java), forward-only, safe with the previous version still running (expand, then contract) |
 | Personal data | Marked in a `PERSONAL_DATA.md` per service so erasure jobs know what to delete |
 
@@ -25,11 +25,16 @@ Conventions every service follows, then the main tables of each release 1 servic
 
 ```sql
 alter table loans enable row level security;
+-- The service's own role owns its tables, and owners skip policies unless forced.
+alter table loans force row level security;
 create policy tenant_isolation on loans
-  using (tenant_id = current_setting('app.tenant_id')::uuid);
--- set per transaction from the verified token:
--- set local app.tenant_id = '…';
+  using (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)
+  with check (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid);
 ```
+
+- The platform library sets `app.tenant_id` and `app.account_id` at the start of every transaction, from the verified token or the event's envelope (`services/platform`). The settings end with the transaction, so a pooled connection never carries them on.
+- With no tenant set, the setting is empty, `nullif` makes it null, and the policy matches no rows. Work outside a transaction sees nothing.
+- Services connect as an ordinary role, never a superuser: superusers skip row-level security.
 
 Reader requests that span tenants (a reader's own loans in every library) use a separate policy keyed on `app.account_id`, never by turning security off.
 

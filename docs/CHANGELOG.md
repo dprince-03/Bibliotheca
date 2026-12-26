@@ -1,7 +1,20 @@
 # Changelog
 
+## 2026-12-26
+
+- Built the shared Java library `services/platform` (`feat/s0-platform`,
+  ADR 0020): UUIDv7 IDs, the caller context, row-level security per
+  transaction, problem details, the token check, the outbox and its relay,
+  and processed events. Added its CI and release workflow
+  (`library-platform.yml`). Updated the row-level security pattern and the
+  outbox and inbox tables in `docs/DATA_MODEL.md`, listed the library's
+  proposals in `docs/plan.md`, and updated the progress in
+  `docs/BUILD_PLAN.md`.
+
 ## 2026-12-25
 
+- Added a progress section to `docs/BUILD_PLAN.md`: where the build stands
+  and what comes next.
 - Built the slice 0 gateway (`feat/s0-gateway`): trace headers and claim
   headers from clients are removed before tracing starts (the scaffold
   removed trace headers too late, so a client could choose the trace);
