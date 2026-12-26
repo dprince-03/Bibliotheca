@@ -1,0 +1,50 @@
+name: library platform
+
+on:
+  pull_request:
+    paths:
+      - 'services/platform/**'
+      - '.github/workflows/library-platform.yml'
+      - '.github/workflows/_java.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/platform/**'
+      - '.github/workflows/library-platform.yml'
+      - '.github/workflows/_java.yml'
+    tags: ['platform-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/_java.yml
+    with:
+      path: services/platform
+
+  # Only for a release tag (services/platform/README.md). The tag must match the version.
+  publish:
+    if: startsWith(github.ref, 'refs/tags/platform-v')
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: services/platform
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Check the tag matches the version
+        run: |
+          version=$(sed -nE 's/^version = "(.*)"$/\1/p' build.gradle.kts)
+          test "platform-v$version" = "$GITHUB_REF_NAME"
+      - name: Publish to GitHub Packages
+        run: ./gradlew publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

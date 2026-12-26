@@ -810,6 +810,18 @@ Choices the scaffold made so it could run. Each can change cheaply now.
   `requestId` in place of `traceId`; its access log leaves out the IP
   address, user agent and query string; its tests are in Go, in
   `services/gateway/test/`, and need only Docker.
+- Platform library (`feat/s0-platform`, version 0.1.0): each part switches
+  on only with the matching Spring Boot starter; its tables
+  (`platform_outbox`, `platform_processed_events`) have their own Flyway
+  history and run after the service's migrations; the envelope is read
+  from the Protobuf bytes, so the library holds no generated contract code;
+  one replica relays the outbox at a time (an advisory lock) to keep order;
+  sent outbox rows kept 7 days and processed event IDs 35 days; tokens need
+  a configured audience, a UUID `sub` and, if present, a UUID `tenant_id`;
+  unexpected errors are logged by exception class only, because messages
+  can quote personal data.
+- The row-level security pattern in `docs/DATA_MODEL.md` now forces the
+  policy on table owners and treats an unset tenant as no rows.
 
 ### Explicitly open questions
 

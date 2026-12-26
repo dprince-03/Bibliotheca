@@ -4,6 +4,24 @@ What gets built in which service, slice by slice, for release 1. Use it to follo
 
 The slices and their order come from [ROADMAP.md](ROADMAP.md). The requirement IDs (ACC-01, LEN-03…) are in [REQUIREMENTS_FUNCTIONAL.md](REQUIREMENTS_FUNCTIONAL.md). Events and jobs are in [EVENTS_AND_JOBS.md](EVENTS_AND_JOBS.md).
 
+## Progress
+
+Updated 2026-12-26. Tick a row's **Done** box when its branch is merged.
+
+| Branch | State | Notes |
+| --- | --- | --- |
+| `feat/s0-gateway` | Merged (PR #102) | `service gateway` passed in CI. The pull request also brought in this plan, ADR 0020 and the slice 0 decisions |
+| `feat/s0-platform` | Built and tested, not committed | `services/platform`, version 0.1.0. 40 tests pass against real PostgreSQL and Kafka. Once merged, tag `platform-v0.1.0` so CI publishes it; `audit` needs it |
+
+**Next:**
+
+1. The owner commits `feat/s0-platform`, merges it, then tags the merge commit `platform-v0.1.0` to publish the library.
+2. `feat/s0-audit`, the first service to use the library.
+3. `chore/s0-local-platform` deploys the rate-limit service and Redis, and `chore/s0-contracts` adds `buf breaking`.
+4. Decisions F to J below are still open. None blocks slice 0.
+
+**Left open on the gateway** (listed in `services/gateway/README.md`): CORS, the token issuer and audience (slice 1), trusted proxies per environment, per-tenant limits, and the admin gateway (slice 2).
+
 ## How the build works
 
 - **Order (decided, 2026-12-25):** the roadmap's slices, 0 to 13. A slice is one journey someone can use end to end. It is tested before the next slice starts.
@@ -49,8 +67,8 @@ Each one blocks the slice shown. The owner decides. A to E were decided on 2026-
 | Done | Branch | Service | What gets built |
 | --- | --- | --- | --- |
 | [ ] | `chore/s0-local-platform` | `infra/`, `deploy/` | Local kind cluster with PostgreSQL, MongoDB, Redis, Kafka, RabbitMQ, the OpenTelemetry Collector and a trace viewer. The CI deploy check |
-| [ ] | `feat/s0-platform` | shared Java code | If decision A is yes: outbox relay, event consumer with processed events, problem details errors, token check, tenant context for row-level security |
-| [ ] | `feat/s0-gateway` | `gateway` | Trace headers removed before tracing starts. Verified claims passed to services as headers, with client copies removed. Rate limits per account and per IP address (Redis). Problem details for the gateway's own errors. Access log with no personal data. A real `make test` |
+| [ ] | `feat/s0-platform` (built, not merged) | shared Java code | Decided (ADR 0020): outbox relay, event consumer with processed events, problem details errors, token check, tenant context for row-level security |
+| [x] | `feat/s0-gateway` | `gateway` | Trace headers removed before tracing starts. Verified claims passed to services as headers, with client copies removed. Rate limits per account and per IP address (Redis). Problem details for the gateway's own errors. Access log with no personal data. A real `make test` |
 | [ ] | `feat/s0-audit` | `audit` | Append-only table (the database refuses updates and deletes). Listens to `audit.*` and sensitive events. `GET /v1/audit-events` for the staff admin, with filters and cursor pagination. Kept 7 years |
 | [ ] | `chore/s0-contracts` | `contracts/` | `buf breaking` in CI against `main`. The topic and queue naming check |
 

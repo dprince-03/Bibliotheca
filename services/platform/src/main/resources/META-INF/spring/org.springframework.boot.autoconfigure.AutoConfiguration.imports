@@ -1,0 +1,5 @@
+org.bibliotheca.platform.events.PlatformEventsAutoConfiguration
+org.bibliotheca.platform.problem.PlatformProblemAutoConfiguration
+org.bibliotheca.platform.security.PlatformSecurityAutoConfiguration
+org.bibliotheca.platform.tenancy.PlatformJdbcAutoConfiguration
+org.bibliotheca.platform.outbox.PlatformOutboxAutoConfiguration
