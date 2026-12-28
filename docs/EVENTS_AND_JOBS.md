@@ -42,12 +42,20 @@ message Envelope {
 | `users.account.suspended.v1` | users | account_id | auth, every service holding personal data |
 | `users.account.deleted.v1` | users | account_id | every service holding personal data |
 | `users.family.changed.v1` | users | family_id, account_ids | borrow, classroom, notification |
-| `users.role.granted.v1` / `revoked.v1` | users | account_id, tenant_id, role | auth, audit |
-| `library.application.decided.v1` | library | tenant_id, decision | notification, search, audit |
+| `users.role.granted.v1` / `revoked.v1` | users | account_id, tenant_id, role | auth |
+| `library.application.decided.v1` | library | tenant_id, decision | notification, search |
 | `library.plan.changed.v1` / `lapsed.v1` | library | tenant_id, plan, status | borrow, store, membership, notification |
 | `membership.started.v1` / `ended.v1` | membership | membership_id, tenant_id, account_id | borrow, analytics, notification |
 | `membership.active-count.changed.v1` | membership | tenant_id, count | library |
 | `books.book.published.v1` / `withdrawn.v1` / `hidden.v1` | books | book_id, tenant_id | search, store, borrow |
+| `audit.action.recorded.v1` | any service | action, actor (type, account_id), target (type, id), reason_code | audit |
+
+### Audit events (decided 2026-12-26)
+
+- A service records a sensitive action by publishing `audit.action.recorded.v1` through its outbox, in the same transaction as the action. `audit` listens to this one topic only, not to other services' events.
+- The event carries IDs and codes only. `action` is a code such as `library.application.rejected`; `reason_code` is a code such as `DOCUMENTS_UNREADABLE`. A free-text reason stays in the service that owns it (decided 2026-12-26).
+- The tenant, time, producer and trace come from the envelope.
+- `audit` skips an event that breaks a rule, logs where it was and which rule, and counts it in `audit_events_rejected_total` for an alert (proposed). Any other failure is retried until it succeeds, 1 second then doubling to 1 minute, because a record must not be lost (proposed).
 | `authors.identity.verified.v1` / `failed.v1` | authors | author_id | books, notification |
 | `borrow.loan.started.v1` | borrow | loan_id, tenant_id, account_id, copy_id, due_at | notification, analytics |
 | `borrow.book.returned.v1` | borrow | loan_id, copy_id | search, analytics |

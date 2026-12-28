@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package bibliotheca.audit.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Events about the audit log (docs/SECURITY_AND_PRIVACY.md, "Audit"). Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: audit.action.recorded.v1. Producers: any service, through its outbox, when
+// someone does something sensitive (decided 2026-12-26). Listener: audit.
+//
+// IDs and codes only: never names, emails or free text (CLAUDE.md rule 7). A free-text
+// note stays in the service that owns it. Who: actor. What: action and target. Which
+// tenant, when and the trace: the envelope. Why: reason_code.
+message ActionRecorded {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  // Stable and lower case, `<service>.<thing>.<what happened>`, such as
+  // `library.application.rejected` or `auth.staff.signed-in`.
+  string action = 2;
+  Actor actor = 3;
+  Target target = 4;
+  // Optional, UPPER_SNAKE_CASE, such as DOCUMENTS_UNREADABLE.
+  string reason_code = 5;
+}
+
+// Who did it.
+message Actor {
+  ActorType type = 1;
+  // Set when type is ACTOR_TYPE_ACCOUNT. A UUIDv7.
+  string account_id = 2;
+}
+
+// What kind of actor.
+enum ActorType {
+  ACTOR_TYPE_UNSPECIFIED = 0;
+  // A person, signed in.
+  ACTOR_TYPE_ACCOUNT = 1;
+  // A service acting on its own, such as a scheduled job.
+  ACTOR_TYPE_SERVICE = 2;
+}
+
+// What it was done to. Optional for actions with no single target, such as a sign-in.
+message Target {
+  // Lower snake case, such as `library_application` or `role_grant`.
+  string type = 1;
+  // Usually a UUIDv7.
+  string id = 2;
+}

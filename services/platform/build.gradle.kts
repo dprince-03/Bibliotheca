@@ -56,7 +56,16 @@ tasks.test { useJUnitPlatform() }
 
 // Published to GitHub Packages (proposed, ADR 0020). Services pin a version.
 publishing {
-  publications { create<MavenPublication>("library") { from(components["java"]) } }
+  publications {
+    create<MavenPublication>("library") {
+      from(components["java"])
+      // Versions come from the Spring Boot BOM: publish the ones resolved here.
+      versionMapping {
+        usage("java-api") { fromResolutionOf("runtimeClasspath") }
+        usage("java-runtime") { fromResolutionResult() }
+      }
+    }
+  }
   repositories {
     maven {
       name = "GitHubPackages"

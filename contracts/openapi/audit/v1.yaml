@@ -2,15 +2,77 @@ openapi: 3.1.1
 info:
   title: Bibliotheca audit API
   version: 1.0.0
-  description: "Append-only record of sensitive actions. Resources are listed in docs/SERVICES.md; add each path here before building it."
+  description: >-
+    Append-only record of sensitive actions (docs/SECURITY_AND_PRIVACY.md). Records arrive as
+    audit.action.recorded.v1 events; this API only reads them. For the staff admin: every call
+    needs the audit.read role.
 servers:
   - url: /v1
 security:
   - bearer: []
-paths: {}
+paths:
+  /audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: List audit records, newest first
+      description: >-
+        Needs the audit.read role in the token's roles claim. Filters combine with AND. Cursor
+        pagination (docs/API.md); next_cursor is null on the last page.
+      parameters:
+        - { name: tenant_id, in: query, schema: { type: string, format: uuid } }
+        - { name: actor_account_id, in: query, schema: { type: string, format: uuid } }
+        - { name: action, in: query, schema: { type: string }, description: An exact action code }
+        - { name: target_type, in: query, schema: { type: string } }
+        - { name: target_id, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date-time }, description: Occurred at or after }
+        - { name: to, in: query, schema: { type: string, format: date-time }, description: Occurred before }
+        - $ref: '../common/v1.yaml#/components/parameters/Cursor'
+        - $ref: '../common/v1.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of records
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuditEventPage' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
 components:
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  schemas:
+    AuditEventPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AuditEvent' }
+        next_cursor: { type: [string, 'null'] }
+    AuditEvent:
+      type: object
+      required: [id, occurred_at, recorded_at, producer, action, actor]
+      properties:
+        id: { type: string, format: uuid, description: The event ID it was recorded from }
+        occurred_at: { type: string, format: date-time }
+        recorded_at: { type: string, format: date-time }
+        producer: { type: string, description: The service that sent it }
+        action: { type: string, examples: [library.application.rejected] }
+        actor:
+          type: object
+          required: [type]
+          properties:
+            type: { type: string, enum: [account, service] }
+            account_id: { type: [string, 'null'], format: uuid }
+        tenant_id: { type: [string, 'null'], format: uuid }
+        target:
+          type: [object, 'null']
+          required: [type, id]
+          properties:
+            type: { type: string }
+            id: { type: string }
+        reason_code: { type: [string, 'null'], examples: [DOCUMENTS_UNREADABLE] }
+        trace_id: { type: [string, 'null'] }

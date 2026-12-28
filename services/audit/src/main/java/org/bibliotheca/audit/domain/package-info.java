@@ -1,2 +1,2 @@
-/** Entities, value records and business rules. Plain Java: no Spring annotations here. */
+/** Audit records and their rules. Plain Java: no framework code (docs/CODING_STANDARDS.md). */
 package org.bibliotheca.audit.domain;

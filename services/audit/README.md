@@ -1,6 +1,12 @@
 # audit
 
-A runnable shell: it starts, answers `/healthz` and `/readyz`, and has one passing test. No business logic yet.
+Keeps an append-only record of sensitive actions for 7 years (docs/SECURITY_AND_PRIVACY.md). Built in slice 0 (`feat/s0-audit`).
+
+- **In:** `audit.action.recorded.v1`, which any service publishes through its outbox (docs/EVENTS_AND_JOBS.md). IDs and codes only. The event ID is the record's ID, so a repeat adds nothing.
+- **Out:** `GET /v1/audit-events`, newest first, with filters and a cursor. Needs the `audit.read` role.
+- The database refuses updates and truncation, and deletes only records older than 7 years.
+- An invalid event is skipped, logged by position and rule, and counted in `audit_events_rejected_total`. Other failures are retried until they succeed.
+- It uses the platform library (`services/platform`) for the token check, errors and IDs. Run `make publish-local` there before building here on a new machine.
 
 | | |
 | --- | --- |

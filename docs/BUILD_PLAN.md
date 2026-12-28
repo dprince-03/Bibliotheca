@@ -11,12 +11,13 @@ Updated 2026-12-26. Tick a row's **Done** box when its branch is merged.
 | Branch | State | Notes |
 | --- | --- | --- |
 | `feat/s0-gateway` | Merged (PR #102) | `service gateway` passed in CI. The pull request also brought in this plan, ADR 0020 and the slice 0 decisions |
-| `feat/s0-platform` | Built and tested, not committed | `services/platform`, version 0.1.0. 40 tests pass against real PostgreSQL and Kafka. Once merged, tag `platform-v0.1.0` so CI publishes it; `audit` needs it |
+| `feat/s0-platform` | Merged (PR #103) | `services/platform`, version 0.1.0. Not tagged yet: tag `platform-v0.1.0` after `feat/s0-audit` merges, because that branch fixes the publishing step. CI builds services against the library in the same commit, so it does not wait for the tag |
+| `feat/s0-audit` | Built and tested, not committed | 19 tests pass against real PostgreSQL and Kafka. Also adds the `audit.action.recorded.v1` contract and fixes the library's publishing step |
 
 **Next:**
 
-1. The owner commits `feat/s0-platform`, merges it, then tags the merge commit `platform-v0.1.0` to publish the library.
-2. `feat/s0-audit`, the first service to use the library.
+1. The owner commits and merges `feat/s0-audit`, then tags the merge commit `platform-v0.1.0` to publish the library. Container images need the published library; CI does not.
+2. `chore/s0-local-platform`.
 3. `chore/s0-local-platform` deploys the rate-limit service and Redis, and `chore/s0-contracts` adds `buf breaking`.
 4. Decisions F to J below are still open. None blocks slice 0.
 
@@ -38,7 +39,7 @@ These come from the per-service checklist in [SERVICES.md](SERVICES.md). They ar
 - Database migrations, with row-level security on every tenant-owned table.
 - An outbox table if the service publishes, and a processed-events table if it listens.
 - If the service holds personal data: listen to `users.account.deleted.v1` and erase it.
-- If the branch adds a sensitive action: send it to `audit`.
+- If the branch adds a sensitive action: publish `audit.action.recorded.v1` through the outbox (docs/EVENTS_AND_JOBS.md).
 - Tests from [TESTING.md](TESTING.md): unit, integration with Testcontainers, and a contract test per endpoint.
 - Its gateway route, Helm values and runbook, updated if they change.
 
@@ -67,9 +68,9 @@ Each one blocks the slice shown. The owner decides. A to E were decided on 2026-
 | Done | Branch | Service | What gets built |
 | --- | --- | --- | --- |
 | [ ] | `chore/s0-local-platform` | `infra/`, `deploy/` | Local kind cluster with PostgreSQL, MongoDB, Redis, Kafka, RabbitMQ, the OpenTelemetry Collector and a trace viewer. The CI deploy check |
-| [ ] | `feat/s0-platform` (built, not merged) | shared Java code | Decided (ADR 0020): outbox relay, event consumer with processed events, problem details errors, token check, tenant context for row-level security |
+| [x] | `feat/s0-platform` | shared Java code | Decided (ADR 0020): outbox relay, event consumer with processed events, problem details errors, token check, tenant context for row-level security |
 | [x] | `feat/s0-gateway` | `gateway` | Trace headers removed before tracing starts. Verified claims passed to services as headers, with client copies removed. Rate limits per account and per IP address (Redis). Problem details for the gateway's own errors. Access log with no personal data. A real `make test` |
-| [ ] | `feat/s0-audit` | `audit` | Append-only table (the database refuses updates and deletes). Listens to `audit.*` and sensitive events. `GET /v1/audit-events` for the staff admin, with filters and cursor pagination. Kept 7 years |
+| [ ] | `feat/s0-audit` (built, not merged) | `audit` | Append-only table (the database refuses updates and deletes). Listens to `audit.action.recorded.v1`, which any service publishes (decided 2026-12-26). `GET /v1/audit-events` for the staff admin, with filters and cursor pagination. Kept 7 years |
 | [ ] | `chore/s0-contracts` | `contracts/` | `buf breaking` in CI against `main`. The topic and queue naming check |
 
 ## Slice 1: Accounts
@@ -99,7 +100,7 @@ Each one blocks the slice shown. The owner decides. A to E were decided on 2026-
 | [ ] | `feat/s2-files-workers` | `files/workers` (Rust) | `files.scan.requested`: virus scan, type and size checks |
 | [ ] | `feat/s2-users` | `users` | Role grants for library staff. Accepting an invitation after sign-in or sign-up (ACC-09). Publishes `users.role.granted`, `users.role.revoked` |
 | [ ] | `feat/s2-auth` | `auth` | Staff tokens scoped to one library at a time. Two-step sign-in required for staff roles (ACC-03) |
-| [ ] | `feat/s2-audit` | `audit` | Records application decisions and staff role changes |
+| [ ] | `feat/s2-audit` | `audit` | Probably nothing: `library` and `users` publish `audit.action.recorded.v1` for application decisions and role changes on their own branches. Kept until slice 2 confirms it |
 | [ ] | `feat/s2-notification` | `notification` | Messages: application decided, staff invitation |
 | [ ] | `feat/s2-gateway` | `gateway` | The admin gateway: its own domain, behind an IP allowlist or VPN |
 | [ ] | `feat/s2-admin` | `clients/admin` | Staff sign-in. The library application queue (ADM-02). The audit log view (ADM-04) |
@@ -283,7 +284,7 @@ Which slices touch each release 1 service. **Bold** is the slice where the servi
 | Service | Slices |
 | --- | --- |
 | `gateway` | **0**, 1, 2 |
-| `audit` | **0**, 2, then each slice adds its sensitive actions |
+| `audit` | **0**; other services publish their sensitive actions to it |
 | `auth` | **1**, 2, 10 |
 | `users` | **1**, 2, 9, 10, 11 |
 | `email` | **1** |

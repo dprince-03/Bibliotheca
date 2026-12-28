@@ -79,6 +79,7 @@ Rules every REST API follows. Specs live in `contracts/openapi/<service>/v1.yaml
 - Clients send `Authorization: Bearer <access token>` (10-minute JWT from `auth`).
 - The gateway validates the token and forwards verified claims; each service validates again (signature, audience, expiry) and checks role and ownership.
 - The tenant is carried in the `tenant_id` claim (decided 2026-12-25). Staff tokens have it; reader tokens do not. The account is the standard `sub` claim.
+- Roles are a list of strings in the `roles` claim, such as `audit.read` (proposed 2026-12-26; `auth` confirms the claim in slice 1). `GET /v1/audit-events` needs `audit.read`.
 - The gateway forwards `sub` as `x-account-id` and `tenant_id` as `x-tenant-id`, and removes those headers when a client sends them (proposed header names).
 - Service-to-service calls use mutual TLS inside the cluster plus a service token with its own audience.
 - Public read-only endpoints (search, book, author and library pages) need no token and are cached.
