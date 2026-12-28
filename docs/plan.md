@@ -849,6 +849,31 @@ Proposed (not agreed):
 - Monthly partitions for `audit_records` once volume needs them, so old
   records can be removed by dropping a partition.
 
+### Local cluster (2026-12-28)
+
+Decisions (chosen by the project owner):
+
+- The local cluster runs its dependencies as plain manifests from the
+  official images, not operators or third-party charts: lighter on a
+  laptop.
+- Traces are viewed in Grafana with Tempo.
+- Delete the local cluster when work stops (`make -C infra local-down`).
+
+Proposed (not agreed):
+
+- One PostgreSQL server locally, with a database and role per service.
+- Grafana on port 3300, leaving 3000 and up to the web clients' dev
+  servers; Kafka reachable from the host on 9094 for local tools.
+- `auth-dev`, a stand-in serving a local key set at `auth:8080/v1/jwks`,
+  until `auth` is built in slice 1. The signing key stays on the developer's
+  machine.
+- `/v1/audit-events` routed in the public gateway until the admin gateway
+  (slice 2).
+- The collector deletes callers' addresses, user agents and query strings
+  from spans.
+- CI builds the local cluster and runs the smoke test on pull requests that
+  change what it deploys.
+
 ### Explicitly open questions
 
 - The service that owns shelves (DIS-05) is not named in any doc.

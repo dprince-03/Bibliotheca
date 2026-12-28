@@ -12,13 +12,14 @@ Updated 2026-12-26. Tick a row's **Done** box when its branch is merged.
 | --- | --- | --- |
 | `feat/s0-gateway` | Merged (PR #102) | `service gateway` passed in CI. The pull request also brought in this plan, ADR 0020 and the slice 0 decisions |
 | `feat/s0-platform` | Merged (PR #103) | `services/platform`, version 0.1.0. Not tagged yet: tag `platform-v0.1.0` after `feat/s0-audit` merges, because that branch fixes the publishing step. CI builds services against the library in the same commit, so it does not wait for the tag |
-| `feat/s0-audit` | Built and tested, not committed | 19 tests pass against real PostgreSQL and Kafka. Also adds the `audit.action.recorded.v1` contract and fixes the library's publishing step |
+| `feat/s0-audit` | PR #104, waiting to merge | 19 tests pass against real PostgreSQL and Kafka; CI passes. Also adds the `audit.action.recorded.v1` contract and fixes the library's publishing step |
+| `chore/s0-local-platform` | Built and tested, PR after #104 | The local kind cluster, its dependencies, Tempo and Grafana, the gateway and `audit` on it, and the smoke test, which passes: slice 0's "done when" holds. Also fixes the Java Dockerfiles, which could not start the OpenTelemetry agent |
 
 **Next:**
 
-1. The owner commits and merges `feat/s0-audit`, then tags the merge commit `platform-v0.1.0` to publish the library. Container images need the published library; CI does not.
-2. `chore/s0-local-platform`.
-3. `chore/s0-local-platform` deploys the rate-limit service and Redis, and `chore/s0-contracts` adds `buf breaking`.
+1. The owner merges PR #104 (`feat/s0-audit`), then the pull request for `chore/s0-local-platform`. Tag `platform-v0.1.0` after #104 to publish the library.
+2. `chore/s0-contracts`, the last slice 0 branch.
+3. `chore/s0-contracts`: `buf breaking` already runs in CI; what is left is the topic and queue naming check.
 4. Decisions F to J below are still open. None blocks slice 0.
 
 **Left open on the gateway** (listed in `services/gateway/README.md`): CORS, the token issuer and audience (slice 1), trusted proxies per environment, per-tenant limits, and the admin gateway (slice 2).
@@ -67,7 +68,7 @@ Each one blocks the slice shown. The owner decides. A to E were decided on 2026-
 
 | Done | Branch | Service | What gets built |
 | --- | --- | --- | --- |
-| [ ] | `chore/s0-local-platform` | `infra/`, `deploy/` | Local kind cluster with PostgreSQL, MongoDB, Redis, Kafka, RabbitMQ, the OpenTelemetry Collector and a trace viewer. The CI deploy check |
+| [ ] | `chore/s0-local-platform` (built, not merged) | `infra/`, `deploy/` | Local kind cluster with PostgreSQL, MongoDB, Redis, Kafka, RabbitMQ (plain manifests), the OpenTelemetry Collector, Tempo and Grafana (both decided 2026-12-28). The CI deploy check with the slice 0 smoke test |
 | [x] | `feat/s0-platform` | shared Java code | Decided (ADR 0020): outbox relay, event consumer with processed events, problem details errors, token check, tenant context for row-level security |
 | [x] | `feat/s0-gateway` | `gateway` | Trace headers removed before tracing starts. Verified claims passed to services as headers, with client copies removed. Rate limits per account and per IP address (Redis). Problem details for the gateway's own errors. Access log with no personal data. A real `make test` |
 | [ ] | `feat/s0-audit` (built, not merged) | `audit` | Append-only table (the database refuses updates and deletes). Listens to `audit.action.recorded.v1`, which any service publishes (decided 2026-12-26). `GET /v1/audit-events` for the staff admin, with filters and cursor pagination. Kept 7 years |

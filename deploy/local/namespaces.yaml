@@ -1,0 +1,12 @@
+# Local cluster only (deploy/local/README.md).
+apiVersion: v1
+kind: Namespace
+metadata: { name: bibliotheca } # the services
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: platform } # shared dependencies: databases, brokers
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: observability } # collector, Tempo, Grafana

@@ -89,6 +89,10 @@ static_resources:
                           direct_response: { status: 200 }
                         - match: { path: "/readyz" }
                           direct_response: { status: 200 }
+                        # Staff only (audit.read role, checked by audit). Moves to the admin
+                        # gateway in slice 2 (proposed 2026-12-28).
+                        - match: { path_separated_prefix: "/v1/audit-events" }
+                          route: { cluster: audit, timeout: 5s }
                         - match: { path_separated_prefix: "/v1/me/school" }
                           route: { cluster: classroom, timeout: 2s }
                         - match: { path_separated_prefix: "/v1/me" }
@@ -437,6 +441,14 @@ static_resources:
         endpoints:
           - lb_endpoints:
               - endpoint: { address: { socket_address: { address: analytics, port_value: 8080 } } }
+    - name: audit
+      type: STRICT_DNS
+      connect_timeout: 1s
+      load_assignment:
+        cluster_name: audit
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: audit, port_value: 8080 } } }
     - name: auth
       type: STRICT_DNS
       connect_timeout: 1s
