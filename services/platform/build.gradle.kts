@@ -72,7 +72,7 @@ publishing {
       url =
           uri(
               "https://maven.pkg.github.com/" +
-                  (System.getenv("GITHUB_REPOSITORY") ?: "dprince-03/Bibliomania"),
+                  (System.getenv("GITHUB_REPOSITORY") ?: "dprince-03/Bibliotheca"),
           )
       credentials {
         username = System.getenv("GITHUB_ACTOR")
