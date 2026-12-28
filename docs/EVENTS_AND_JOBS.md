@@ -4,9 +4,12 @@ Kafka carries **events** (facts that happened, many listeners). RabbitMQ carries
 
 ## Naming (proposed)
 
-- Events: `service.thing.happened.v1`, such as `borrow.loan.started.v1`. One Kafka topic per event name.
+- Events: `service.thing.happened.v1`, such as `borrow.loan.started.v1`. One Kafka topic per event name. The thing may be left out when it is the service's own record: `invoice.issued.v1`, `membership.started.v1` (proposed 2026-12-28).
 - Jobs: `service.work.requested.v1`, such as `files.scan.requested.v1`. One RabbitMQ queue per job name, plus `.retry` and `.dlq` queues.
+- The first part is the service whose package declares the message, and the version is the package's: `bibliotheca.borrow.v1` declares `borrow.….v1` (proposed 2026-12-28).
+- Lower case; words may hold hyphens (`availability-changed`).
 - Protobuf packages carry the version: `bibliotheca.borrow.v1`.
+- **Checked in CI** (`make -C contracts names`): every name in `contracts/` follows these rules and is declared once, this page's tables list the same names as the contracts, and service code quotes no name that no contract declares.
 
 ## Rules (proposed)
 
@@ -16,7 +19,7 @@ Kafka carries **events** (facts that happened, many listeners). RabbitMQ carries
 4. **Idempotent consumers:** record `event_id` in `processed_events`; skip repeats.
 5. **Ordering:** Kafka key = the aggregate ID (`loan_id`, `order_id`), so one aggregate's events stay in order.
 6. **Breaking changes:** publish `.v2` alongside `.v1` until every listener moves; never reuse a field number; removed fields become `reserved`.
-7. **CI:** `buf lint` and `buf breaking` on every change to `contracts/`.
+7. **CI:** `buf lint`, `buf breaking` against `main`, and the name check on every change to `contracts/`.
 8. **Retention:** Kafka keeps events 7 days (longer for topics analytics replays: 30 days).
 
 ## Envelope
@@ -87,7 +90,7 @@ message Envelope {
 | `classroom.import.requested.v1` | classroom | classroom worker | Classes and students |
 | `search.index.requested.v1` | search | Rust search worker | Batch indexing |
 | `email.send.requested.v1` | notification | email | Separate urgent and bulk queues |
-| `push.send.requested.v1` | notification | notification worker | FCM and APNs |
+| `notification.push.requested.v1` | notification | notification worker | FCM and APNs |
 | `inventory.hold.expire.requested.v1` | scheduler | inventory | Release stock after 15 minutes |
 | `payments.payout.run.requested.v1` | scheduler | payments | Weekly payouts |
 | `users.erasure.requested.v1` | users | each service's erasure worker | After the 30-day wait |

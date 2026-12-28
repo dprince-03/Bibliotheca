@@ -1,12 +1,19 @@
 # Pin actions to commit SHAs before the first production deploy (proposed).
 name: contracts
 
+# The name check also reads the docs' catalogue and service code, so changes there run it too.
 on:
   pull_request:
-    paths: ["contracts/**", ".github/workflows/contracts.yml"]
+    paths: &paths
+      - "contracts/**"
+      - "docs/EVENTS_AND_JOBS.md"
+      - "services/*/src/main/**"
+      - "scripts/cmd/**"
+      - "scripts/internal/contracts/**"
+      - ".github/workflows/contracts.yml"
   push:
     branches: [main]
-    paths: ["contracts/**", ".github/workflows/contracts.yml"]
+    paths: *paths
 
 permissions:
   contents: read
@@ -28,6 +35,10 @@ jobs:
           push: false
           # The check's status is the report; a comment would need write access to pull requests.
           pr_comment: false
+      - uses: actions/setup-go@v7
+        with: { go-version: "1.26", cache-dependency-path: scripts/go.sum }
+      - name: Event and job names
+        run: make -C contracts names
       - uses: actions/setup-node@v7
         with: { node-version: "24" }
       - name: OpenAPI lint

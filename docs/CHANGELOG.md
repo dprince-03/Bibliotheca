@@ -2,6 +2,12 @@
 
 ## 2026-12-28
 
+- Added the event and job name check (`chore/s0-contracts`):
+  `scripts/cmd/contractcheck`, run by `make -C contracts names` and the
+  `contracts` workflow. Renamed `push.send.requested.v1` to
+  `notification.push.requested.v1`. Wrote the naming rules it checks into
+  `docs/EVENTS_AND_JOBS.md` (proposed) and `docs/plan.md`, and updated
+  `contracts/README.md`, `scripts/README.md` and `docs/BUILD_PLAN.md`.
 - Built the local cluster (`chore/s0-local-platform`): dependencies as plain
   manifests, the collector with Tempo and Grafana, stand-ins for `auth` and
   the rate-limit service, the gateway and `audit` on the shared chart, the

@@ -14,10 +14,12 @@ The release 1 events and jobs come from [docs/EVENTS_AND_JOBS.md](../docs/EVENTS
 
 - Add fields; never reuse or renumber one. A breaking change is a new version: `/v2` paths, a `.v2` topic, a `v2` package.
 - CI runs `buf lint` and `buf breaking` on every change (`make test`).
+- Every message with an envelope names its topic or queue in the comment just above it: `// Topic: borrow.loan.started.v1.` in `events.proto`, `// Queue: files.scan.requested.v1.` in `jobs.proto`. The envelope is field 1. `make names` checks this, the naming rules in docs/EVENTS_AND_JOBS.md, that the docs list the same names, and that service code quotes only declared names.
 - No personal data in events or jobs: carry IDs.
 
 ## Run it
 
-- `make lint`: buf lint and Redocly lint
+- `make lint`: buf lint, Redocly lint and `make names`
+- `make names`: the event and job name check (`scripts/cmd/contractcheck`; needs Go and buf)
 - `make breaking`: compare with `main`
 - `make build`: compile the Protobuf files
