@@ -11,7 +11,7 @@ Bibliotheca connects readers, authors, libraries and schools. It is a microservi
 **Scaffolded (2026-12-24).** Every service and client is a runnable shell: it builds, answers its health checks and has one passing test. There is no business logic yet. The owner lifted the planning block on `services/`, `clients/`, `contracts/`, `deploy/`, `infra/` and `scripts/`.
 
 - Build features only when the owner asks, in the order in `docs/ROADMAP.md`.
-- Claude may commit, push, publish branches and open pull requests (decided 2026-12-28). Never add Claude as a co-author or contributor: no `Co-Authored-By` trailer and no attribution line in pull requests. No force-push or other destructive Git commands.
+- Claude may commit, push, publish branches, open pull requests and merge them (decided 2026-12-28). Merge each pull request before starting the next branch. Never add Claude as a co-author or contributor: no `Co-Authored-By` trailer and no attribution line in pull requests. No force-push or other destructive Git commands.
 - Record every decision in `docs/` and add a line to `docs/CHANGELOG.md`.
 
 ## Non-negotiable rules

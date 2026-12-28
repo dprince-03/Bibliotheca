@@ -2,6 +2,10 @@
 
 ## 2026-12-28
 
+- Slice 0 is done: marked its branches merged in `docs/BUILD_PLAN.md`, and
+  recorded the owner's rule that each pull request is merged before the
+  next branch starts. Claude may now merge pull requests
+  (`.claude/settings.json`).
 - Added the event and job name check (`chore/s0-contracts`):
   `scripts/cmd/contractcheck`, run by `make -C contracts names` and the
   `contracts` workflow. Renamed `push.send.requested.v1` to

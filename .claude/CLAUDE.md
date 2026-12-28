@@ -87,8 +87,9 @@ Match the existing documents:
 
 ## Git
 
-Claude may commit, push, publish branches and open pull requests (decided by
-the owner 2026-12-28). Never add Claude as a co-author or contributor: no
+Claude may commit, push, publish branches, open pull requests and merge them
+(decided by the owner 2026-12-28). Merge each pull request before starting
+the next branch. Never add Claude as a co-author or contributor: no
 `Co-Authored-By` trailer, no attribution line in pull requests. No
 force-push, hard reset, clean or branch deletion.
 

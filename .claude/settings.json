@@ -28,7 +28,8 @@
       "Bash(gh pr list *)",
       "Bash(gh pr checks *)",
       "Bash(gh run list *)",
-      "Bash(gh run view *)"
+      "Bash(gh run view *)",
+      "Bash(gh pr merge *)"
     ],
     "deny": [
       "Read(**/.env)",
@@ -44,7 +45,6 @@
       "Bash(git push --delete *)",
       "Bash(git push origin --delete *)",
       "Bash(git push origin :*)",
-      "Bash(gh pr merge *)",
       "Bash(rm -rf *)"
     ]
   }
