@@ -26,6 +26,8 @@ jobs:
           breaking_against: "${{ github.event.repository.clone_url }}#branch=main,subdir=contracts"
           format: false
           push: false
+          # The check's status is the report; a comment would need write access to pull requests.
+          pr_comment: false
       - uses: actions/setup-node@v7
         with: { node-version: "24" }
       - name: OpenAPI lint
