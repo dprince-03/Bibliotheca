@@ -18,6 +18,7 @@ flowchart LR
 - Every image is tagged with the Git commit SHA, signed, and scanned.
 - Deploys are GitOps: CI updates the image tag in `deploy/`; Argo CD applies it.
 - Production promotion needs the owner's approval in release 1.
+- Before staging exists, the local kind cluster is the deploy check: CI builds it, deploys every built service with the same Helm chart, and runs the smoke test (`deploy/local/README.md`, `.github/workflows/local-cluster.yml`).
 
 ## CI checks
 

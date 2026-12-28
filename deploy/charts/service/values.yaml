@@ -10,6 +10,10 @@ image:
 replicas: 2
 port: 8080
 
+service:
+  # Local only: a fixed node port that kind maps to the host (infra/environments/local).
+  nodePort: null
+
 # Non-secret settings. Secrets come from a Secret named <name>-secrets, made by
 # the secrets manager integration (not chosen yet); never put them here.
 env: {}

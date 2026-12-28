@@ -94,3 +94,6 @@ crash.log
 
 # --- Helm: downloaded chart dependencies ---
 **/charts/*.tgz
+
+# Local cluster: the dev signing key and generated settings (deploy/local/README.md).
+deploy/local/.dev/

@@ -11,7 +11,8 @@ RUN ./gradlew --no-daemon bootJar \
 
 FROM eclipse-temurin:21-jre AS runtime
 WORKDIR /app
-RUN useradd --system --uid 10001 app
+# /otel is made first: ADD --chmod would give a folder it creates the file mode, with no x bit.
+RUN useradd --system --uid 10001 app && mkdir /otel
 ADD --chmod=644 https://repo1.maven.org/maven2/io/opentelemetry/javaagent/opentelemetry-javaagent/2.34.0/opentelemetry-javaagent-2.34.0.jar /otel/opentelemetry-javaagent.jar
 COPY --from=build /app/dependencies/ ./
 COPY --from=build /app/spring-boot-loader/ ./

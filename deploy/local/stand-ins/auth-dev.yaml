@@ -1,0 +1,49 @@
+# Stands in for auth until slice 1: serves a local key set at http://auth:8080/v1/jwks, where the
+# gateway and the services look for it. The key set (auth-dev-jwks) is made by up.sh from a key
+# that scripts/cmd/devauth creates on this machine and that never leaves it. Local only.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: auth-dev-nginx, namespace: bibliotheca }
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location = /v1/jwks { default_type application/json; alias /jwks/jwks.json; }
+      location = /healthz { return 200; }
+      location / { return 404; }
+    }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: auth, namespace: bibliotheca }
+spec:
+  selector: { app: auth-dev }
+  ports: [{ name: http, port: 8080 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: auth-dev, namespace: bibliotheca }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: auth-dev } }
+  template:
+    metadata: { labels: { app: auth-dev } }
+    spec:
+      containers:
+        - name: nginx
+          image: nginxinc/nginx-unprivileged:1.29-alpine
+          ports: [{ name: http, containerPort: 8080 }]
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          volumeMounts:
+            - { name: nginx, mountPath: /etc/nginx/conf.d }
+            - { name: jwks, mountPath: /jwks }
+      volumes:
+        - name: nginx
+          configMap: { name: auth-dev-nginx }
+        - name: jwks
+          configMap: { name: auth-dev-jwks }

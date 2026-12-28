@@ -41,7 +41,8 @@ The public entry point: Envoy configuration, not code (ADR 0016, proposed). Ship
 - **Token issuer and audience:** `auth` sets them in slice 1. The key set path `/v1/jwks` is a placeholder until then.
 - **Trusted proxies:** `xff_num_trusted_hops` is 0. Set it per environment once the load balancer is chosen, or every signed-out visitor shares one rate limit.
 - **Per-tenant limits:** the tenant is sent to the rate-limit service, but no limit is set yet. Imports and exports get theirs when they exist.
-- **Deploying the rate-limit service and Redis** to Kubernetes: the `chore/s0-local-platform` branch.
+- **Deploying the rate-limit service and Redis** to staging and production: with the provider. The local cluster runs them (`deploy/local`).
+- **`/v1/audit-events`** is routed here for now, so slice 0 can be checked end to end. It moves to the admin gateway in slice 2 (proposed). `audit` checks the `audit.read` role either way.
 - **The admin gateway:** slice 2.
 
 ## Resource names claimed by two services

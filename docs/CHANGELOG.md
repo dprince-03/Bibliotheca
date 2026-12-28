@@ -2,6 +2,15 @@
 
 ## 2026-12-28
 
+- Built the local cluster (`chore/s0-local-platform`): dependencies as plain
+  manifests, the collector with Tempo and Grafana, stand-ins for `auth` and
+  the rate-limit service, the gateway and `audit` on the shared chart, the
+  smoke test and its CI job. Recorded the owner's two choices and the
+  proposals in `docs/plan.md`, and updated `docs/OBSERVABILITY.md`,
+  `docs/DEPLOYMENT.md`, `docs/BUILD_PLAN.md` and the folder READMEs. The
+  collector now removes callers' addresses, user agents and query strings
+  from spans, and drops the deprecated batch processor. Fixed the 29 Java
+  Dockerfiles, whose OpenTelemetry agent folder could not be read.
 - The owner allowed Claude to commit, push, publish branches and open pull
   requests, never as a co-author or contributor. Updated both `CLAUDE.md`
   files.

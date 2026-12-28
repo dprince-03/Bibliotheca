@@ -1,0 +1,52 @@
+# What the gateway needs beside Envoy (services/gateway/envoy.yaml): the rate-limit service,
+# and the collector under the name Envoy uses. The limits (gateway-ratelimit-config) come from
+# services/gateway/ratelimit/config.yaml through up.sh.
+apiVersion: v1
+kind: Service
+metadata: { name: otel-collector, namespace: bibliotheca }
+spec:
+  type: ExternalName
+  externalName: otel-collector.observability.svc.cluster.local
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ratelimit, namespace: bibliotheca }
+spec:
+  selector: { app: ratelimit }
+  ports: [{ name: grpc, port: 8081 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ratelimit, namespace: bibliotheca }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ratelimit } }
+  template:
+    metadata: { labels: { app: ratelimit } }
+    spec:
+      enableServiceLinks: false
+      containers:
+        - name: ratelimit
+          image: envoyproxy/ratelimit:f69b44cd
+          command: [/bin/ratelimit]
+          env:
+            - { name: USE_STATSD, value: "false" }
+            - { name: LOG_LEVEL, value: WARN }
+            - { name: REDIS_SOCKET_TYPE, value: tcp }
+            - { name: REDIS_URL, value: "redis.platform:6379" }
+            - { name: RUNTIME_ROOT, value: /data }
+            - { name: RUNTIME_SUBDIRECTORY, value: ratelimit }
+            - { name: RUNTIME_WATCH_ROOT, value: "false" }
+            - { name: GRPC_PORT, value: "8081" }
+          ports: [{ name: grpc, containerPort: 8081 }]
+          readinessProbe:
+            tcpSocket: { port: grpc }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: 20m, memory: 32Mi }
+            limits: { memory: 128Mi }
+          volumeMounts:
+            - { name: config, mountPath: /data/ratelimit/config }
+      volumes:
+        - name: config
+          configMap: { name: gateway-ratelimit-config }

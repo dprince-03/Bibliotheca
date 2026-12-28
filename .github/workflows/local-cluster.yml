@@ -1,0 +1,59 @@
+# The deploy check: build the local cluster, deploy every built service, and run the slice 0
+# smoke test (deploy/local/README.md). Slow (about 15 minutes), so it runs only when something
+# it deploys changes.
+name: local cluster
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/**'
+      - 'infra/environments/local/**'
+      - 'services/gateway/**'
+      - 'services/audit/**'
+      - 'services/platform/**'
+      - 'contracts/proto/**'
+      - 'scripts/**'
+      - '.github/workflows/local-cluster.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/**'
+      - 'infra/environments/local/**'
+      - 'services/gateway/**'
+      - 'services/audit/**'
+      - 'services/platform/**'
+      - 'contracts/proto/**'
+      - 'scripts/**'
+      - '.github/workflows/local-cluster.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with: { go-version: "1.26", cache-dependency-path: scripts/go.sum }
+      - uses: opentofu/setup-opentofu@v2
+        with: { tofu_wrapper: false }
+      - uses: azure/setup-helm@v5
+      - name: Install kind
+        run: go install sigs.k8s.io/kind@v0.30.0
+      - name: Create the cluster
+        run: make -C infra local APPROVE=yes
+      - name: Deploy the platform and the services
+        run: make -C deploy local-up
+      - name: Smoke test
+        run: make -C deploy local-smoke
+      - name: Show what went wrong
+        if: failure()
+        run: |
+          kubectl --context kind-bibliotheca get pods -A
+          for ns in bibliotheca platform observability; do
+            for p in $(kubectl --context kind-bibliotheca -n $ns get pods -o name); do
+              echo "== $ns $p"; kubectl --context kind-bibliotheca -n $ns logs $p --tail=60 --all-containers || true
+            done
+          done
