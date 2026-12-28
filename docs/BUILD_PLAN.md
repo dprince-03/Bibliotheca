@@ -6,20 +6,21 @@ The slices and their order come from [ROADMAP.md](ROADMAP.md). The requirement I
 
 ## Progress
 
-Updated 2026-12-26. Tick a row's **Done** box when its branch is merged.
+Updated 2026-12-28. Tick a row's **Done** box when its branch is merged.
 
 | Branch | State | Notes |
 | --- | --- | --- |
 | `feat/s0-gateway` | Merged (PR #102) | `service gateway` passed in CI. The pull request also brought in this plan, ADR 0020 and the slice 0 decisions |
 | `feat/s0-platform` | Merged (PR #103) | `services/platform`, version 0.1.0. Not tagged yet: tag `platform-v0.1.0` after `feat/s0-audit` merges, because that branch fixes the publishing step. CI builds services against the library in the same commit, so it does not wait for the tag |
-| `feat/s0-audit` | PR #104, waiting to merge | 19 tests pass against real PostgreSQL and Kafka; CI passes. Also adds the `audit.action.recorded.v1` contract and fixes the library's publishing step |
-| `chore/s0-local-platform` | Built and tested, PR after #104 | The local kind cluster, its dependencies, Tempo and Grafana, the gateway and `audit` on it, and the smoke test, which passes: slice 0's "done when" holds. Also fixes the Java Dockerfiles, which could not start the OpenTelemetry agent |
+| `feat/s0-audit` | Merged (PR #104) | 19 tests pass against real PostgreSQL and Kafka; CI passes. Also adds the `audit.action.recorded.v1` contract and fixes the library's publishing step |
+| `chore/s0-local-platform` | PR #105 merged into `feat/s0-audit` by mistake; PR #106 brings it to `main` | The local kind cluster, its dependencies, Tempo and Grafana, the gateway and `audit` on it, and the smoke test, which passes: slice 0's "done when" holds. Also fixes the Java Dockerfiles, which could not start the OpenTelemetry agent |
+| `chore/s0-contracts` | Built and tested, PR after #106 | The name check (`make -C contracts names`, in CI). It found one bad name, `push.send.requested.v1`, now `notification.push.requested.v1` |
 
 **Next:**
 
-1. The owner merges PR #104 (`feat/s0-audit`), then the pull request for `chore/s0-local-platform`. Tag `platform-v0.1.0` after #104 to publish the library.
-2. `chore/s0-contracts`, the last slice 0 branch.
-3. `chore/s0-contracts`: `buf breaking` already runs in CI; what is left is the topic and queue naming check.
+1. The owner merges PR #106 (the local cluster), then the pull request for `chore/s0-contracts`. Slice 0 is then done.
+2. Tag `platform-v0.1.0` to publish the library.
+3. Slice 1 (accounts), starting with `feat/s1-auth`.
 4. Decisions F to J below are still open. None blocks slice 0.
 
 **Left open on the gateway** (listed in `services/gateway/README.md`): CORS, the token issuer and audience (slice 1), trusted proxies per environment, per-tenant limits, and the admin gateway (slice 2).
@@ -71,8 +72,8 @@ Each one blocks the slice shown. The owner decides. A to E were decided on 2026-
 | [ ] | `chore/s0-local-platform` (built, not merged) | `infra/`, `deploy/` | Local kind cluster with PostgreSQL, MongoDB, Redis, Kafka, RabbitMQ (plain manifests), the OpenTelemetry Collector, Tempo and Grafana (both decided 2026-12-28). The CI deploy check with the slice 0 smoke test |
 | [x] | `feat/s0-platform` | shared Java code | Decided (ADR 0020): outbox relay, event consumer with processed events, problem details errors, token check, tenant context for row-level security |
 | [x] | `feat/s0-gateway` | `gateway` | Trace headers removed before tracing starts. Verified claims passed to services as headers, with client copies removed. Rate limits per account and per IP address (Redis). Problem details for the gateway's own errors. Access log with no personal data. A real `make test` |
-| [ ] | `feat/s0-audit` (built, not merged) | `audit` | Append-only table (the database refuses updates and deletes). Listens to `audit.action.recorded.v1`, which any service publishes (decided 2026-12-26). `GET /v1/audit-events` for the staff admin, with filters and cursor pagination. Kept 7 years |
-| [ ] | `chore/s0-contracts` | `contracts/` | `buf breaking` in CI against `main`. The topic and queue naming check |
+| [x] | `feat/s0-audit` | `audit` | Append-only table (the database refuses updates and deletes). Listens to `audit.action.recorded.v1`, which any service publishes (decided 2026-12-26). `GET /v1/audit-events` for the staff admin, with filters and cursor pagination. Kept 7 years |
+| [ ] | `chore/s0-contracts` (built, not merged) | `contracts/` | `buf breaking` in CI against `main` (already there). The topic and queue naming check, also against the docs and service code |
 
 ## Slice 1: Accounts
 

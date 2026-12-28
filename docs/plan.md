@@ -874,6 +874,18 @@ Proposed (not agreed):
 - CI builds the local cluster and runs the smoke test on pull requests that
   change what it deploys.
 
+### Contracts (2026-12-28)
+
+Proposed (not agreed):
+
+- A topic or queue name starts with the service whose package declares it,
+  and carries that package's version. `push.send.requested.v1` became
+  `notification.push.requested.v1`.
+- An event name may leave out the thing when it is the service's own
+  record: `invoice.issued.v1`, `membership.started.v1`.
+- CI checks names in the contracts, the catalogue in
+  `docs/EVENTS_AND_JOBS.md` and service code (`make -C contracts names`).
+
 ### Explicitly open questions
 
 - The service that owns shelves (DIS-05) is not named in any doc.
