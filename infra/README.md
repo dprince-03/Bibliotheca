@@ -12,7 +12,8 @@ Infrastructure as code with OpenTofu (Terraform works too). Provider-neutral for
 
 Needs OpenTofu 1.8+ (or set `TF=terraform`) and Docker.
 
-- `make local`: create the local cluster; `make local-down` removes it
+- `make local`: create the local cluster; `make local-down` removes it. `APPROVE=yes` skips the prompt; `TF=terraform` uses Terraform
+- What runs on it, and its ports on this machine (8080, 3300, 9094): `deploy/local/README.md`
 - `make lint`: `fmt -check` and `validate` everywhere
 
 ## Rules

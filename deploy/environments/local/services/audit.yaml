@@ -1,0 +1,10 @@
+# audit on the local cluster. The database password comes from the audit-secrets Secret that
+# deploy/local/up.sh makes; nothing secret is written here.
+env:
+  DATABASE_URL: jdbc:postgresql://postgres.platform:5432/audit
+  DATABASE_USER: audit
+  KAFKA_BOOTSTRAP_SERVERS: kafka.platform:9092
+  TOKEN_JWKS_URI: http://auth:8080/v1/jwks
+  TOKEN_AUDIENCE: bibliotheca
+image:
+  repository: bibliotheca/audit # built by make -C deploy local-images

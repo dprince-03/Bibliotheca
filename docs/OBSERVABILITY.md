@@ -11,6 +11,8 @@ How we see what the system is doing. Decided: OpenTelemetry in every service fro
 - No personal data in spans, span attributes, baggage, logs or metric labels.
 - Sentry handles errors only, tagged with the trace ID.
 - Local environments sample every trace; production samples fewer (rate open).
+- The collector is a safety net for personal data in spans: it deletes the caller's address (`client.address`, Envoy's `peer.address`), the user agent, `url.query`, and the query string of `http.url` and `url.full` (proposed 2026-12-28). The OpenTelemetry Java agent and Envoy record these by default; the local smoke test fails if one gets through.
+- Locally, traces go to Tempo and are viewed in Grafana at http://localhost:3300 (decided 2026-12-28; `deploy/local/README.md`).
 
 ## Signals
 

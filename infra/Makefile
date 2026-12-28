@@ -11,8 +11,8 @@ test: lint
 
 build: lint
 
-local: ## Create the local kind cluster
-	cd environments/local && $(TF) init -input=false && $(TF) apply
+local: ## Create the local kind cluster (APPROVE=yes skips the prompt)
+	cd environments/local && $(TF) init -input=false && $(TF) apply $(if $(APPROVE),-auto-approve)
 
-local-down:
-	cd environments/local && $(TF) destroy
+local-down: ## Delete the local cluster and everything in it (APPROVE=yes skips the prompt)
+	cd environments/local && $(TF) destroy $(if $(APPROVE),-auto-approve)

@@ -1,0 +1,12 @@
+# Local cluster additions to collector.yaml (deploy/local/up.sh): traces also go to Tempo. The collector merges the
+# two files; lists are replaced, so the traces exporters are listed whole.
+exporters:
+  otlp_grpc/tempo:
+    endpoint: tempo.observability:4317
+    tls: { insecure: true }
+    sending_queue: { batch: {} }
+
+service:
+  pipelines:
+    traces:
+      exporters: [debug, otlp_grpc/tempo]
