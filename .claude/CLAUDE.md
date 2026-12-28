@@ -87,8 +87,10 @@ Match the existing documents:
 
 ## Git
 
-Claude does not stage, commit or force-push; `settings.json` blocks these.
-The owner commits. Read-only Git commands are allowed.
+Claude may commit, push, publish branches and open pull requests (decided by
+the owner 2026-12-28). Never add Claude as a co-author or contributor: no
+`Co-Authored-By` trailer, no attribution line in pull requests. No
+force-push, hard reset, clean or branch deletion.
 
 ## Skills
 
