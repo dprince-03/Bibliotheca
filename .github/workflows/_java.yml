@@ -24,5 +24,13 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v6
+      # A service that uses the platform library builds against the library in the same commit,
+      # so a change to both is checked together and CI never waits for a release.
+      - name: Install the platform library from this commit
+        if: inputs.path != 'services/platform'
+        run: |
+          if grep -q '"org.bibliotheca:platform:' build.gradle.kts; then
+            "$GITHUB_WORKSPACE/services/platform/gradlew" -p "$GITHUB_WORKSPACE/services/platform" publishToMavenLocal
+          fi
       - name: Lint, test (Testcontainers uses the runner's Docker) and package
         run: ./gradlew spotlessCheck build

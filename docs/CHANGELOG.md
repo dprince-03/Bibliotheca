@@ -1,7 +1,20 @@
 # Changelog
 
+## 2026-12-28
+
+- The owner allowed Claude to commit, push, publish branches and open pull
+  requests, never as a co-author or contributor. Updated both `CLAUDE.md`
+  files.
+
 ## 2026-12-26
 
+- Built `audit` (`feat/s0-audit`): the `audit.action.recorded.v1` contract,
+  an append-only table, its listener and `GET /v1/audit-events`. Recorded
+  the owner's three audit decisions and the proposals in `docs/plan.md`,
+  `docs/EVENTS_AND_JOBS.md`, `docs/SECURITY_AND_PRIVACY.md`,
+  `docs/SERVICES.md`, `docs/API.md` and `docs/BUILD_PLAN.md`. Fixed the
+  platform library's publishing step, which Gradle refused because the
+  versions come from the Spring Boot BOM.
 - Built the shared Java library `services/platform` (`feat/s0-platform`,
   ADR 0020): UUIDv7 IDs, the caller context, row-level security per
   transaction, problem details, the token check, the outbox and its relay,

@@ -823,6 +823,32 @@ Choices the scaffold made so it could run. Each can change cheaply now.
 - The row-level security pattern in `docs/DATA_MODEL.md` now forces the
   policy on table owners and treats an unset tenant as no rows.
 
+### Audit (2026-12-26)
+
+Decisions (chosen by the project owner):
+
+- Services send sensitive actions as one shared event,
+  `audit.action.recorded.v1`, through their outbox. `audit` does not listen
+  to other services' domain events.
+- Audit records hold reason codes only. A free-text reason stays in the
+  service that owns it.
+- `GET /v1/audit-events` is built in slice 0 and needs a role in the token.
+
+Proposed (not agreed):
+
+- The role is `audit.read`, in a `roles` claim that lists strings.
+- Audit records have no row-level security: they belong to the platform,
+  and staff read them across tenants.
+- The database refuses updates and truncation, and deletes only records
+  older than 7 years.
+- An invalid event is skipped, logged by position and rule, and counted for
+  an alert. Other failures are retried until they succeed, 1 second
+  doubling to 1 minute.
+- An account ID in an audit record is kept for 7 years after the account is
+  erased. Needs legal advice before launch.
+- Monthly partitions for `audit_records` once volume needs them, so old
+  records can be removed by dropping a partition.
+
 ### Explicitly open questions
 
 - The service that owns shelves (DIS-05) is not named in any doc.

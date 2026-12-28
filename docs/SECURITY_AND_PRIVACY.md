@@ -91,6 +91,12 @@ When a school creates children's accounts, the school may become responsible for
 
 Append-only records of: sign-ins to staff accounts, role changes, approvals and rejections, refunds, payouts, support access to tenant data, content takedowns, transfers and graduations, data exports and deletions. Each record: who, what, which tenant, when, why, trace ID. Kept 7 years.
 
+- Services send records as `audit.action.recorded.v1` events (decided 2026-12-26; docs/EVENTS_AND_JOBS.md).
+- Records hold IDs and codes only: the "why" is a reason code, and free text stays in the owning service (decided 2026-12-26).
+- The database refuses updates and truncation, and deletes only records older than 7 years (proposed).
+- An account ID in a record is kept for the 7 years even after the account is erased, as a record of what staff did; the record holds no name or contact detail (proposed; confirm with legal advice before launch).
+- Reading needs the `audit.read` role (proposed role name).
+
 ## Threat model (top risks)
 
 | Threat | Example | Main controls |

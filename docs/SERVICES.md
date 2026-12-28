@@ -67,7 +67,7 @@ For each service: main REST resources (all under `/v1`), events it publishes, an
 | `notification` | `inbox`, `preferences`, `devices` | – | most domain events |
 | `email` | internal only | `email.delivery.failed` | job `email.send` |
 | `support` | `tickets`, `reports`, `actions`, `appeals` | `support.content.actioned`, `support.report.created` | – |
-| `audit` | `audit-events` (staff admin only) | – | `audit.*` and sensitive events |
+| `audit` | `audit-events` (read only, `audit.read` role) | – | `audit.action.recorded.v1` |
 | `classroom` | `levels`, `classes`, `enrolments`, `imports`, `assignments`, `materials`, `rules`, `transfers`, `reports`, `me/school` | `classroom.enrolment.activated`, `classroom.assignment.created`, `classroom.student.graduated`, `classroom.student.transferred` | `users.account.deleted`, `store.order.completed` (class licences) |
 | `analytics` | `dashboards/*` (read only) | – | all domain events |
 
