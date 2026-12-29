@@ -959,6 +959,22 @@ Proposed (not agreed):
   them.
 - `PATCH /v1/me` and `PATCH /v1/me/preferences` take JSON Merge Patch and
   refuse unknown fields.
+- Account deletion is `/v1/me/deletion` (`POST` to ask, `GET`, `DELETE` to
+  cancel). An hourly sweep erases accounts whose wait is over and
+  publishes `users.account.deleted.v1`. Audit actions
+  `users.account.deletion-requested`, `users.account.deletion-cancelled`
+  and `users.account.erased`.
+- Role grants wait for `feat/s2-users`, as the build plan has them: nothing
+  in slice 1 grants a role, and `auth`'s `GET /v1/me/roles` already serves
+  the account switcher from its copy.
+
+Explicitly open questions:
+
+- Erasure is announced twice in the contracts: the event
+  `users.account.deleted.v1` and the job `users.erasure.requested.v1`. A
+  job on a queue reaches one worker, not every service, and the platform
+  library has no outbox for RabbitMQ yet. Proposed: keep the event only,
+  and remove the job from the contracts.
 
 ### Contracts (2026-12-28)
 

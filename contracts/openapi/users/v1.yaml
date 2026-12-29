@@ -89,6 +89,52 @@ paths:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
         '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /me/deletion:
+    get:
+      operationId: getDeletion
+      summary: The pending deletion of the person's account, if any
+      responses:
+        '200':
+          description: A deletion is pending
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deletion' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: NO_DELETION_PENDING or ACCOUNT_DELETED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+    post:
+      operationId: requestDeletion
+      summary: Ask for the account to be deleted
+      description: >-
+        ACC-07. The account is erased 30 days later unless the person cancels, and can be used
+        until then. Asking again changes nothing and gives the same dates. When the wait ends,
+        users erases the profile and preferences and publishes users.account.deleted.v1, so
+        every other service erases its personal data.
+      responses:
+        '202':
+          description: The wait has started
+          headers:
+            Location: { schema: { type: string }, description: /v1/me/deletion }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Deletion' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    delete:
+      operationId: cancelDeletion
+      summary: Cancel a pending deletion
+      description: The account goes back to the status it had before the request.
+      responses:
+        '204': { description: Cancelled }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: NO_DELETION_PENDING or ACCOUNT_DELETED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
 components:
   securitySchemes:
     bearer:
@@ -96,6 +142,12 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    Deletion:
+      type: object
+      required: [requested_at, erase_at]
+      properties:
+        requested_at: { type: string, format: date-time }
+        erase_at: { type: string, format: date-time, description: 30 days after the request }
     Me:
       type: object
       required: [account_id, status]

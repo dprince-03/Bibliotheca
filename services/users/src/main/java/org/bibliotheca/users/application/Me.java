@@ -89,7 +89,12 @@ public class Me {
     });
   }
 
-  private People.Person current(UUID accountId) {
+  /**
+   * The person, made if missing, inside the caller's transaction.
+   *
+   * @throws ProfileRefused {@code ACCOUNT_DELETED}
+   */
+  People.Person current(UUID accountId) {
     people.create(accountId);
     People.Person person = people.lock(accountId).orElseThrow();
     if (person.status() == AccountStatus.DELETED) {

@@ -59,7 +59,7 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 
 | Table | Key columns |
 | --- | --- |
-| `accounts` | `id`, `status` (invited, active, suspended, being_deleted, deleted), `created_at`, `status_changed_at`. No email address: it is kept only in `auth` (ADR 0023) |
+| `accounts` | `id`, `status` (invited, active, suspended, being_deleted, deleted), `created_at`, `status_changed_at`, `deletion_requested_at`, `erase_at`, `status_before_deletion`. No email address: it is kept only in `auth` (ADR 0023) |
 | `profiles` | `account_id`, `display_name`, `language` (BCP 47), `country` (ISO 3166-1 alpha-2), `birth_year` (children only, for age rules; with families) |
 | `families` | `id`; `family_members(family_id, account_id, role: parent \| child)` |
 | `child_settings` | `child_account_id`, `age_range`, `daily_goal_minutes`, `approve_purchases`, `approve_clubs` |

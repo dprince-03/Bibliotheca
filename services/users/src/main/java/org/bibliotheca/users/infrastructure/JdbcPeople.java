@@ -1,5 +1,8 @@
 package org.bibliotheca.users.infrastructure;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.bibliotheca.users.application.People;
@@ -69,6 +72,61 @@ class JdbcPeople implements People {
         profile.displayName(),
         profile.language(),
         profile.country(),
+        accountId);
+  }
+
+  @Override
+  public Optional<Deletion> deletion(UUID accountId) {
+    return jdbc
+        .query(
+            "select deletion_requested_at, erase_at from accounts"
+                + " where id = ? and status = 'being_deleted'",
+            (rs, n) ->
+                new Deletion(
+                    rs.getTimestamp("deletion_requested_at").toInstant(),
+                    rs.getTimestamp("erase_at").toInstant()),
+            accountId)
+        .stream()
+        .findFirst();
+  }
+
+  @Override
+  public void startDeletion(UUID accountId, Instant requestedAt, Instant eraseAt) {
+    jdbc.update(
+        "update accounts set status_before_deletion = status, status = 'being_deleted',"
+            + " deletion_requested_at = ?, erase_at = ?, status_changed_at = ? where id = ?",
+        Timestamp.from(requestedAt),
+        Timestamp.from(eraseAt),
+        Timestamp.from(requestedAt),
+        accountId);
+  }
+
+  @Override
+  public void cancelDeletion(UUID accountId) {
+    jdbc.update(
+        "update accounts set status = status_before_deletion, status_before_deletion = null,"
+            + " deletion_requested_at = null, erase_at = null, status_changed_at = now()"
+            + " where id = ? and status = 'being_deleted'",
+        accountId);
+  }
+
+  @Override
+  public List<UUID> lockDueForErasure(Instant now, int limit) {
+    return jdbc.queryForList(
+        "select id from accounts where status = 'being_deleted' and erase_at <= ?"
+            + " order by erase_at limit ? for update skip locked",
+        UUID.class,
+        Timestamp.from(now),
+        limit);
+  }
+
+  @Override
+  public void erase(UUID accountId) {
+    jdbc.update("delete from profiles where account_id = ?", accountId);
+    jdbc.update("delete from preferences where account_id = ?", accountId);
+    jdbc.update(
+        "update accounts set status = 'deleted', status_before_deletion = null, erase_at = null,"
+            + " status_changed_at = now() where id = ?",
         accountId);
   }
 
