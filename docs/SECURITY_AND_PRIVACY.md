@@ -44,6 +44,7 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 | Purchases | The reader, the seller (order details, not reading), finance staff |
 | Which reader bought or read a book | Never the author: authors see totals only (D) |
 | Private messages (B2) | The people in the conversation; moderators only when reported (P) |
+| A person's email address | The person; `auth`, which keeps the only copy, and `notification` when it sends (ADR 0023, D) |
 | Identity documents | Verification staff only; we store the provider's result, not the ID images (P) |
 | Library registration documents | Verification staff only; encrypted, malware-scanned (P) |
 

@@ -2,6 +2,10 @@
 
 ## 2026-12-29
 
+- `feat/s1-users`, piece 1: people, profile and preferences. ADR 0023: a
+  person's email address is kept only in `auth` (decided by the owner).
+  Updated the `users` contract, `DATA_MODEL.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md` and the `users` README and `PERSONAL_DATA.md`.
 - `docs/BUILD_PLAN.md`: `feat/s1-auth` merged (PR #109); `feat/s1-users` is next.
 - Cross-check before the `feat/s1-auth` pull request. The gateway now
   routes `auth`'s paths, and `/v1/devices` goes to `notification`.

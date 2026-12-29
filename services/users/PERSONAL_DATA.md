@@ -4,4 +4,8 @@ Every personal field this service stores, and how the erasure worker removes it 
 
 | Table or collection | Field | Why it is needed | On erasure |
 | --- | --- | --- | --- |
-| – | – | No personal data yet | – |
+| `profiles` | `display_name`, `language`, `country` | What the person tells us, shown to them and, for the name, to others | Deleted with the account (piece 3) |
+| `preferences` | Reading and data settings | So settings follow the person to every device | Deleted with the account (piece 3) |
+| `accounts` | ID, status and dates only | So a deleted account is never made again | Kept: holds nothing personal |
+
+The email address is not here: it is kept only in `auth` (ADR 0023).

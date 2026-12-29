@@ -7,10 +7,126 @@ servers:
   - url: /v1
 security:
   - bearer: []
-paths: {}
+paths:
+  /me:
+    get:
+      operationId: getMe
+      summary: The signed-in person's account and profile
+      description: >-
+        Made on the first call if auth.account.registered.v1 has not arrived yet. No email
+        address: auth keeps it (ADR 0023).
+      responses:
+        '200':
+          description: The person
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: ACCOUNT_DELETED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+    patch:
+      operationId: changeMe
+      summary: Change the profile
+      description: >-
+        JSON Merge Patch (RFC 7396): a field left out is kept, null clears it. Unknown fields
+        are refused.
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/ProfilePatch' }
+      responses:
+        '200':
+          description: The changed person
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400':
+          description: >-
+            DISPLAY_NAME_INVALID, LANGUAGE_INVALID, COUNTRY_INVALID, FIELD_UNKNOWN,
+            FIELD_INVALID or PATCH_INVALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /me/preferences:
+    get:
+      operationId: getPreferences
+      summary: Settings that follow the person to every device
+      responses:
+        '200':
+          description: Preferences
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Preferences' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    patch:
+      operationId: changePreferences
+      summary: Change preferences
+      description: JSON Merge Patch. A preference cannot be cleared, only set.
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema: { $ref: '#/components/schemas/PreferencesPatch' }
+      responses:
+        '200':
+          description: The changed preferences
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Preferences' }
+        '400':
+          description: >-
+            THEME_INVALID, TEXT_SIZE_INVALID, PREFERENCE_REQUIRED, FIELD_UNKNOWN, FIELD_INVALID
+            or PATCH_INVALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
 components:
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  schemas:
+    Me:
+      type: object
+      required: [account_id, status]
+      properties:
+        account_id: { type: string, format: uuid }
+        status: { type: string, enum: [invited, active, suspended, being_deleted, deleted] }
+        display_name: { type: [string, 'null'], minLength: 1, maxLength: 80 }
+        language: { type: [string, 'null'], description: 'A BCP 47 tag, such as en or pt-BR' }
+        country: { type: [string, 'null'], pattern: '^[A-Z]{2}$', description: ISO 3166-1 alpha-2 }
+    ProfilePatch:
+      type: object
+      additionalProperties: false
+      properties:
+        display_name: { type: [string, 'null'], maxLength: 80 }
+        language: { type: [string, 'null'] }
+        country: { type: [string, 'null'], pattern: '^[A-Z]{2}$' }
+    Preferences:
+      type: object
+      required: [low_data_mode, theme, text_size, dyslexia_font, reduce_motion]
+      properties:
+        low_data_mode: { type: boolean, description: 'RD-10: text only, covers off, downloads on Wi-Fi only' }
+        theme: { type: string, enum: [system, light, dark, sepia] }
+        text_size: { type: string, enum: [small, medium, large, extra_large] }
+        dyslexia_font: { type: boolean }
+        reduce_motion: { type: boolean }
+    PreferencesPatch:
+      type: object
+      additionalProperties: false
+      properties:
+        low_data_mode: { type: boolean }
+        theme: { type: string, enum: [system, light, dark, sepia] }
+        text_size: { type: string, enum: [small, medium, large, extra_large] }
+        dyslexia_font: { type: boolean }
+        reduce_motion: { type: boolean }

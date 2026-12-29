@@ -937,10 +937,28 @@ Explicitly open questions:
 - How a suspension ends: `users` has no event for lifting one, so `auth`
   keeps a suspended account locked out. An event such as
   `users.account.reinstated.v1` is needed with appeals (slice 11).
-- How `users` and `notification` learn a person's email address, since
-  events carry only IDs: a call to an internal `auth` endpoint, or the
-  address given to `users` at sign-up by the client. To decide in
-  `feat/s1-users`.
+
+### users, slice 1 (2026-12-29)
+
+Decisions (chosen by the project owner):
+
+- A person's email address is kept only in `auth`. `notification` asks
+  `auth` for it when it sends; `users` does not keep it (ADR 0023).
+
+Proposed (not agreed):
+
+- `feat/s1-users` is written and pushed one piece at a time, as `auth` was.
+- `users` makes the person on `auth.account.registered.v1`, or on the
+  first call to `/v1/me` if the event is late. A deleted account keeps its
+  `accounts` row (IDs, status and dates only), so it is never made again.
+- The profile is `display_name` (1 to 80 characters), `language` (a BCP 47
+  tag) and `country` (ISO 3166-1 alpha-2), all optional.
+- Preferences that follow the person to every device: `low_data_mode`
+  (RD-10), and `theme`, `text_size`, `dyslexia_font` and `reduce_motion`
+  for the reader (RD-03). Privacy settings wait until a requirement names
+  them.
+- `PATCH /v1/me` and `PATCH /v1/me/preferences` take JSON Merge Patch and
+  refuse unknown fields.
 
 ### Contracts (2026-12-28)
 
