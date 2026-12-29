@@ -104,32 +104,32 @@ Later batches add `chat`, `room`, `awards`, `marketing`, `integrations`, `media`
 
 ## Tenancy
 
-| Concept | Where it lives | Rule |
-| --- | --- | --- |
-| Account (person) | `auth` (credentials), `users` (profile, family links) | One per person, never tenant-owned |
-| Tenant | `library` owns tenants of type `library` and `school`; `authors` owns tenants of type `author` | Every tenant-owned row carries `tenant_id` |
-| Role in a tenant | `users` (staff and school roles), `membership` (readers), `classroom` (class roles) | A person can hold roles in many tenants |
-| Isolation | PostgreSQL row-level security on `tenant_id`, set per request from the token | Staff tokens are scoped to one tenant at a time; reader tokens are not, so a reader sees their own records across tenants |
+| Concept          | Where it lives                                                                                           | Rule                                                                                                                      |
+| ---------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Account (person) | `auth` (credentials), `users` (profile, family links)                                                | One per person, never tenant-owned                                                                                        |
+| Tenant           | `library` owns tenants of type `library` and `school`; `authors` owns tenants of type `author` | Every tenant-owned row carries `tenant_id`                                                                              |
+| Role in a tenant | `users` (staff and school roles), `membership` (readers), `classroom` (class roles)                | A person can hold roles in many tenants                                                                                   |
+| Isolation        | PostgreSQL row-level security on `tenant_id`, set per request from the token                           | Staff tokens are scoped to one tenant at a time; reader tokens are not, so a reader sees their own records across tenants |
 
 ## Data stores
 
-| Store | Used by | Why |
-| --- | --- | --- |
-| PostgreSQL | Most services (`library` with PostGIS for "near me") | Strict rules, transactions, row-level security |
-| MongoDB | `chat`, `notes`, `reading`, `notification`, `recommendations` | Flexible documents, high write volume |
-| Redis | `gateway` rate limits, caches, desk sessions | Fast counters and short-lived data |
-| Tantivy index | `search` | Full-text search, built by a Rust worker |
-| Object storage (S3-compatible) | `files`, `media` | Books, covers, documents, audio, video |
-| Kafka | Events between services | Durable facts many services listen to |
-| RabbitMQ | Jobs | One job for one worker, with retries and dead-letter queues |
+| Store                          | Used by                                                                 | Why                                                         |
+| ------------------------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------- |
+| PostgreSQL                     | Most services (`library` with PostGIS for "near me")                  | Strict rules, transactions, row-level security              |
+| MongoDB                        | `chat`, `notes`, `reading`, `notification`, `recommendations` | Flexible documents, high write volume                       |
+| Redis                          | `gateway` rate limits, caches, desk sessions                          | Fast counters and short-lived data                          |
+| Tantivy index                  | `search`                                                              | Full-text search, built by a Rust worker                    |
+| Object storage (S3-compatible) | `files`, `media`                                                    | Books, covers, documents, audio, video                      |
+| Kafka                          | Events between services                                                 | Durable facts many services listen to                       |
+| RabbitMQ                       | Jobs                                                                    | One job for one worker, with retries and dead-letter queues |
 
 ## Communication rules
 
-| Need | Use | Example |
-| --- | --- | --- |
-| Caller needs an answer now | REST over HTTP (JSON), via service-to-service authentication | `borrow` asks `membership` if a member is active |
-| Something happened that others may care about | Kafka event, published through an outbox | `borrow.loan.started.v1` |
-| A unit of work for one worker | RabbitMQ job | `files.scan.requested.v1` |
+| Need                                          | Use                                                          | Example                                              |
+| --------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------- |
+| Caller needs an answer now                    | REST over HTTP (JSON), via service-to-service authentication | `borrow` asks `membership` if a member is active |
+| Something happened that others may care about | Kafka event, published through an outbox                     | `borrow.loan.started.v1`                           |
+| A unit of work for one worker                 | RabbitMQ job                                                 | `files.scan.requested.v1`                          |
 
 Timeouts default to 2 seconds; retries only on idempotent calls, with backoff and jitter; circuit breakers around every downstream call.
 
@@ -137,13 +137,13 @@ Timeouts default to 2 seconds; retries only on idempotent calls, with backoff an
 
 One Bibliotheca app per platform shows the interface for the active account type. See [CLIENTS.md](CLIENTS.md).
 
-| Client | Talks to | Notes |
-| --- | --- | --- |
-| Marketing website | Public read-only APIs through the gateway | Server-rendered for search engines |
-| Web app | Gateway | Account types as feature modules |
-| Desktop app | Gateway | Tauri shell around the web app; scanner and offline helpers |
-| Mobile app | Gateway | Kotlin; offline database for downloads, notes and desk queue display |
-| Staff admin | Admin gateway | Separate domain, two-step sign-in, IP allowlist |
+| Client            | Talks to                                  | Notes                                                                |
+| ----------------- | ----------------------------------------- | -------------------------------------------------------------------- |
+| Marketing website | Public read-only APIs through the gateway | Server-rendered for search engines                                   |
+| Web app           | Gateway                                   | Account types as feature modules                                     |
+| Desktop app       | Gateway                                   | Tauri shell around the web app; scanner and offline helpers          |
+| Mobile app        | Gateway                                   | Kotlin; offline database for downloads, notes and desk queue display |
+| Staff admin       | Admin gateway                             | Separate domain, two-step sign-in, IP allowlist                      |
 
 ## Cross-cutting
 

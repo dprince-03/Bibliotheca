@@ -48,7 +48,7 @@ For each service: main REST resources (all under `/v1`), events it publishes, an
 
 | Service | Main resources | Publishes | Listens to |
 | --- | --- | --- | --- |
-| `auth` | `sessions`, `mfa`, `passwords`, `pupil-sessions`, `devices` | `auth.account.registered`, `auth.session.started` | `users.account.deleted` |
+| `auth` | `accounts`, `email-verifications`, `email-verification-links`, `password-reset-links`, `password-resets`, `jwks`, `sessions`, `tokens`, `mfa`, `me/roles`, `pupil-sessions` | `auth.account.registered`, `auth.session.started` | `users.account.deleted`, `users.account.suspended`, `users.role.granted`, `users.role.revoked` |
 | `users` | `me`, `people`, `families`, `children`, `consents`, `role-grants`, `deletions`, `exports` | `users.account.suspended`, `users.account.deleted`, `users.family.changed`, `users.role.granted` | `auth.account.registered` |
 | `library` | `tenants`, `applications`, `branches`, `plans`, `loan-rules`, `staff-invitations` | `library.application.decided`, `library.plan.lapsed`, `library.plan.changed` | `payments.subscription.*`, `membership.active-count.changed` |
 | `membership` | `membership-plans`, `memberships`, `cards` | `membership.started`, `membership.ended`, `membership.active-count.changed` | `payments.payment.succeeded`, `library.plan.lapsed` |

@@ -4,7 +4,9 @@
 //   - each name is <service>.<thing>.<what happened>.v<N>, starts with its package's service,
 //     carries its package's version, and is used once; jobs end in .requested;
 //   - the contracts and the docs' catalogue list the same names;
-//   - service code quotes no topic or queue that no contract declares.
+//   - service code quotes no topic or queue that no contract declares;
+//   - the gateway routes every public path of each OpenAPI contract to the service that owns it,
+//     and no /internal path at all (services/gateway/envoy.yaml).
 //
 // Run from scripts/: go run ./cmd/contractcheck (or make -C contracts names). Needs buf.
 package main
@@ -78,13 +80,54 @@ func main() {
 		}
 	}
 
+	routeProblems, paths := checkRoutes(*root)
+	problems = append(problems, routeProblems...)
+
 	if len(problems) > 0 {
 		for _, p := range problems {
 			fmt.Fprintln(os.Stderr, p)
 		}
-		fail(fmt.Sprintf("%d naming problems", len(problems)))
+		fail(fmt.Sprintf("%d problems", len(problems)))
 	}
 	fmt.Printf("ok: %d topics and queues, named as docs/EVENTS_AND_JOBS.md says\n", len(names))
+	fmt.Printf("ok: %d API paths, each routed by the gateway to its owner\n", paths)
+}
+
+// Resource names that two services claim until docs/plan.md open question 27 is settled. The
+// gateway sends each to one of them; the other's paths are not checked.
+var sharedPaths = map[string]bool{
+	"/v1/sessions": true, // auth and reading
+	"/v1/exports":  true, // users and notes
+	"/v1/imports":  true, // books and classroom
+}
+
+func checkRoutes(root string) ([]string, int) {
+	envoy, err := os.ReadFile(filepath.Join(root, "services", "gateway", "envoy.yaml"))
+	if err != nil {
+		fail(err.Error())
+	}
+	routes := contracts.GatewayRoutes(string(envoy))
+	files, err := filepath.Glob(filepath.Join(root, "contracts", "openapi", "*", "v1.yaml"))
+	if err != nil {
+		fail(err.Error())
+	}
+	var problems []string
+	count := 0
+	for _, f := range files {
+		service := filepath.Base(filepath.Dir(f))
+		if service == "common" {
+			continue
+		}
+		doc, err := os.ReadFile(f)
+		if err != nil {
+			fail(err.Error())
+		}
+		paths := contracts.OpenAPIPaths(string(doc))
+		count += len(paths)
+		rel, _ := filepath.Rel(root, f)
+		problems = append(problems, contracts.CheckRoutes(service, rel, paths, routes, sharedPaths)...)
+	}
+	return problems, count
 }
 
 func fail(msg string) {

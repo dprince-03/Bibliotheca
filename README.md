@@ -60,6 +60,6 @@ See [Project structure](docs/PROJECT_STRUCTURE.md) for the full map.
 
 ## Contributing and security
 
-- How to contribute: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)
+- How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md)
 - How to report a vulnerability: [SECURITY.md](SECURITY.md)
 - What changed: [docs/CHANGELOG.md](docs/CHANGELOG.md)

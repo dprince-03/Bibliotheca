@@ -874,6 +874,74 @@ Proposed (not agreed):
 - CI builds the local cluster and runs the smoke test on pull requests that
   change what it deploys.
 
+### auth, slice 1 (2026-12-29)
+
+Decisions (chosen by the project owner):
+
+- `feat/s1-auth` is one branch, written and pushed one piece at a time.
+- Decision F: verification and reset links reach the person through a
+  direct call from `auth` to `notification`; events carry only IDs.
+- The breached-password check uses the Have I Been Pwned range API.
+- Signing keys and authenticator secrets are stored in `auth`'s database,
+  encrypted under a master key from a Secret (ADR 0021).
+
+Proposed (not agreed):
+
+- Keys are RS256, 2048 bits. A new key is published a day before it signs;
+  the old one stays published a day after it stops. The key set is cached
+  for 5 minutes.
+- If the breached-password API is down, sign-up goes on without the check.
+- Sign-up and link requests answer 202 whether or not the address has an
+  account; the owner of a taken address is told by email.
+- Passwords are 10 to 128 characters, normalised with NFKC; Argon2id with
+  OWASP's first settings. Verification links last 24 hours and work once.
+- `notification`'s internal API for secret links:
+  `POST /v1/internal/account-messages` (ADR 0022 records the decision).
+
+- Sign-in throttling: 10 failures for one address in 15 minutes lock it for
+  15 minutes, counted per address whether or not it has an account.
+- Sessions end after 30 days unused or 90 days in all; a reused refresh
+  token ends its session. Token claims `sid`, `email_verified` and `amr`.
+- `auth.session.started.v1` (account and session IDs) for the "new
+  sign-in" message.
+- The gateway routes `auth`'s paths (it had none for sign-up, links,
+  resets, tokens or the key set). `/v1/devices` goes to `notification`
+  (push devices), since `auth` lists sign-in devices under `/v1/sessions`:
+  one of the five shared names in open question 27 is settled.
+- `make -C contracts names` also checks that the gateway routes every
+  public path in the OpenAPI contracts to the service that owns it, and no
+  `/internal` path at all.
+- Two-step sign-in: sign-in answers 202 with a 5-minute challenge, and
+  `POST /v1/sessions/two-step` finishes it. Ten backup codes. Audit actions
+  `auth.mfa.enabled`, `auth.mfa.disabled`, `auth.backup-codes.replaced`.
+- Password reset: a 30-minute link, working once. A reset ends every
+  session and lifts a sign-in lock, but leaves two-step sign-in on.
+  notification gets two more message types, `reset_password` and
+  `password_changed`. Audit action `auth.password.reset`.
+- Sessions and devices: the client app names its device at sign-in
+  (`device_name`, at most 60 characters). auth keeps no IP address or raw
+  user agent. A person can sign out one session or every other one.
+- Account switcher: `auth` keeps a copy of role grants from `users`'
+  events. `PUT /v1/sessions/current/tenant` makes the session act for a
+  tenant; its tokens carry `tenant_id` and `roles`, read again at each
+  refresh. Every tenant role needs two-step sign-in (this goes further
+  than ACC-03, which is only proposed for school admins and teachers).
+  Audit action `auth.staff.signed-in`.
+
+Explicitly open questions:
+
+- Where platform staff roles (such as `audit.read`) come from: role
+  events carry a tenant, and staff roles have none. To decide with the
+  staff admin.
+
+- How a suspension ends: `users` has no event for lifting one, so `auth`
+  keeps a suspended account locked out. An event such as
+  `users.account.reinstated.v1` is needed with appeals (slice 11).
+- How `users` and `notification` learn a person's email address, since
+  events carry only IDs: a call to an internal `auth` endpoint, or the
+  address given to `users` at sign-up by the client. To decide in
+  `feat/s1-users`.
+
 ### Contracts (2026-12-28)
 
 Proposed (not agreed):

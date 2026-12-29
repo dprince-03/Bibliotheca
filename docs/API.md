@@ -20,6 +20,7 @@ Rules every REST API follows. Specs live in `contracts/openapi/<service>/v1.yaml
 | Change some fields | PATCH (JSON Merge Patch) | 200 |
 | Remove or cancel | DELETE | 204 |
 | Accepted for background work | POST | 202 with a status URL |
+| A request whose answer must not show whether an account exists (sign-up, verification and reset links) | POST | 202 with no body; an email tells the person the outcome (proposed 2026-12-29) |
 
 | Error | Code |
 | --- | --- |
@@ -77,9 +78,12 @@ Rules every REST API follows. Specs live in `contracts/openapi/<service>/v1.yaml
 ## Authentication
 
 - Clients send `Authorization: Bearer <access token>` (10-minute JWT from `auth`).
+- The key set that checks tokens is `GET /v1/jwks` on `auth`: public, cached for 5 minutes (proposed 2026-12-29).
+- Access tokens also carry `sid` (the session), `email_verified`, and `amr` (how the person proved who they are: `pwd`, plus `otp` and `mfa` after two-step sign-in, RFC 8176), plus `iss`, `aud`, `iat`, `exp` and `jti` (proposed 2026-12-29).
+- Sign-in is `POST /v1/sessions`, a refresh is `POST /v1/tokens`, and sign-out is `DELETE /v1/sessions/current`, all on `auth` (proposed 2026-12-29).
 - The gateway validates the token and forwards verified claims; each service validates again (signature, audience, expiry) and checks role and ownership.
 - The tenant is carried in the `tenant_id` claim (decided 2026-12-25). Staff tokens have it; reader tokens do not. The account is the standard `sub` claim.
-- Roles are a list of strings in the `roles` claim, such as `audit.read` (proposed 2026-12-26; `auth` confirms the claim in slice 1). `GET /v1/audit-events` needs `audit.read`.
+- Roles are a list of strings in the `roles` claim, such as `audit.read` (proposed 2026-12-26). `auth` issues it from slice 1: the person's roles in the token's `tenant_id`, and an empty list for a reader. A session switches tenant with `PUT /v1/sessions/current/tenant`, and each refresh reads the roles again (proposed 2026-12-29). `GET /v1/audit-events` needs `audit.read`.
 - The gateway forwards `sub` as `x-account-id` and `tenant_id` as `x-tenant-id`, and removes those headers when a client sends them (proposed header names).
 - Service-to-service calls use mutual TLS inside the cluster plus a service token with its own audience.
 - Public read-only endpoints (search, book, author and library pages) need no token and are cached.

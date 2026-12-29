@@ -10,6 +10,7 @@ on:
       - "services/*/src/main/**"
       - "scripts/cmd/**"
       - "scripts/internal/contracts/**"
+      - "services/gateway/envoy.yaml"
       - ".github/workflows/contracts.yml"
   push:
     branches: [main]
@@ -37,7 +38,7 @@ jobs:
           pr_comment: false
       - uses: actions/setup-go@v7
         with: { go-version: "1.26", cache-dependency-path: scripts/go.sum }
-      - name: Event and job names
+      - name: Event and job names, and gateway routes
         run: make -C contracts names
       - uses: actions/setup-node@v7
         with: { node-version: "24" }

@@ -7,10 +7,519 @@ servers:
   - url: /v1
 security:
   - bearer: []
-paths: {}
+paths:
+  /accounts:
+    post:
+      operationId: signUp
+      summary: Sign up with an email address and a password (ACC-01)
+      description: >-
+        Public. Answers 202 whether the address is new or already has an account, so sign-up
+        never shows which addresses have accounts. An email tells the person which: a
+        verification link, or a note that they already have an account. auth publishes
+        auth.account.registered.v1 for a new account.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SignUp' }
+      responses:
+        '202': { description: Accepted; see the email }
+        '400':
+          description: >-
+            EMAIL_INVALID, PASSWORD_TOO_SHORT (under 10 characters), PASSWORD_TOO_LONG (over 128)
+            or PASSWORD_BREACHED (in a known breach)
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /email-verification-links:
+    post:
+      operationId: sendEmailVerificationLink
+      summary: Send a new verification link
+      description: >-
+        Public. Sends a new link if the address has an account that is not verified yet; the
+        earlier link stops working. Answers 202 whatever the address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, maxLength: 254 }
+      responses:
+        '202': { description: Accepted }
+  /email-verifications:
+    post:
+      operationId: verifyEmail
+      summary: Verify an email address with the token from its link
+      description: >-
+        Public. The link is {web}/verify-email#token=...; the web app sends the token here. A
+        link works once and for 24 hours.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, maxLength: 100 }
+      responses:
+        '204': { description: Verified }
+        '400':
+          description: VERIFICATION_LINK_INVALID, for an unknown, used, expired or replaced link
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /password-reset-links:
+    post:
+      operationId: sendPasswordResetLink
+      summary: Email a link that sets a new password
+      description: >-
+        Public. Sends a link if the address has an account that is not suspended; any earlier
+        link stops working. Answers 202 whatever the address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, maxLength: 254 }
+      responses:
+        '202': { description: Accepted }
+  /password-resets:
+    post:
+      operationId: resetPassword
+      summary: Set a new password with the token from a reset link
+      description: >-
+        Public. The link is {web}/reset-password#token=...; it works once and for 30 minutes.
+        The password is checked first, so a refused one leaves the link working. A reset ends
+        every session and lifts a sign-in lock; access tokens already issued work until they
+        expire. Two-step sign-in stays on.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string, maxLength: 100 }
+                password: { type: string, writeOnly: true }
+      responses:
+        '204': { description: Password changed; every session ended }
+        '400':
+          description: >-
+            RESET_LINK_INVALID (unknown, used, expired or replaced), or PASSWORD_TOO_SHORT,
+            PASSWORD_TOO_LONG or PASSWORD_BREACHED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /sessions:
+    get:
+      operationId: listSessions
+      summary: The signed-in person's sessions that still work
+      description: >-
+        Needs a token, though the path is public for sign-in. Ended sessions, and sessions past
+        30 days unused or 90 days in all, are left out. At most 100, most recently used first.
+        Never cached.
+      responses:
+        '200':
+          description: Sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    post:
+      operationId: signIn
+      summary: Sign in with an email address and a password
+      description: >-
+        Public. Starts a session and publishes auth.session.started.v1. Ten failed sign-ins for
+        one address within 15 minutes lock it for 15 minutes, even against the right password,
+        whether or not the address has an account; the owner is told by email. Responses are
+        never cached (Cache-Control: no-store).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, maxLength: 254 }
+                password: { type: string, writeOnly: true }
+                device_name: { $ref: '#/components/schemas/DeviceName' }
+      responses:
+        '201':
+          description: Signed in
+          headers:
+            Location: { schema: { type: string }, description: '/v1/sessions/{session_id}' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenPair' }
+        '401':
+          description: SIGN_IN_FAILED, for a wrong address or password alike
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '202':
+          description: >-
+            The password was right and two-step sign-in is on. Send an app or backup code with
+            the challenge to /sessions/two-step within expires_in seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TwoStepChallenge' }
+        '403':
+          description: ACCOUNT_SUSPENDED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '429':
+          description: SIGN_IN_LOCKED
+          headers:
+            Retry-After: { schema: { type: integer }, description: Seconds until the lock ends }
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /sessions/two-step:
+    post:
+      operationId: completeTwoStep
+      summary: Finish signing in with an app code or a backup code
+      description: >-
+        Public: the challenge proves the password. A challenge lasts 5 minutes and allows 5
+        wrong codes; then the person signs in again. An app code's 30-second step, and each
+        backup code, works once.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge, code]
+              properties:
+                challenge: { type: string, maxLength: 100 }
+                code: { type: string, description: '6 digits from the app, or a backup code' }
+                device_name: { $ref: '#/components/schemas/DeviceName' }
+      responses:
+        '201':
+          description: Signed in; amr holds otp and mfa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenPair' }
+        '401':
+          description: MFA_CODE_INVALID (try again) or MFA_CHALLENGE_INVALID (sign in again)
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /mfa:
+    get:
+      operationId: getTwoStepStatus
+      summary: Whether the signed-in person has two-step sign-in on
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [totp, backup_codes_left]
+                properties:
+                  totp: { type: boolean }
+                  backup_codes_left: { type: integer }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /mfa/totp:
+    post:
+      operationId: startTotp
+      summary: Start setting up an authenticator app
+      description: A new secret, shown once. It works only after a code confirms it.
+      responses:
+        '201':
+          description: The secret, and the link a QR code shows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [secret, otpauth_uri]
+                properties:
+                  secret: { type: string, description: Base32 }
+                  otpauth_uri: { type: string }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /mfa/totp/confirmations:
+    post:
+      operationId: confirmTotp
+      summary: Turn two-step sign-in on with a first code from the app
+      requestBody: { $ref: '#/components/requestBodies/Code' }
+      responses:
+        '200': { $ref: '#/components/responses/BackupCodes' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /mfa/totp/removals:
+    post:
+      operationId: removeTotp
+      summary: Turn two-step sign-in off, with an app or backup code
+      requestBody: { $ref: '#/components/requestBodies/Code' }
+      responses:
+        '204': { description: Off; the backup codes are gone too }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /mfa/backup-codes:
+    post:
+      operationId: replaceBackupCodes
+      summary: New backup codes, with an app or backup code; the old ones stop working
+      requestBody: { $ref: '#/components/requestBodies/Code' }
+      responses:
+        '200': { $ref: '#/components/responses/BackupCodes' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /sessions/{session_id}:
+    delete:
+      operationId: endSession
+      summary: Sign out one of the person's own sessions
+      description: >-
+        204 even when the session is not the person's or has already ended, so the answer says
+        nothing about other people's sessions.
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Signed out }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /sessions/others/removals:
+    post:
+      operationId: endOtherSessions
+      summary: Sign out everywhere else
+      description: Ends every session of the person but the one this token belongs to.
+      responses:
+        '204': { description: Signed out elsewhere }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /sessions/current/tenant:
+    put:
+      operationId: switchTenant
+      summary: The account switcher - act for a tenant, or as a reader
+      description: >-
+        The session acts for the tenant with the person's roles there, or as a reader with
+        tenant_id null. The answer is a new access token; the refresh token keeps working and
+        keeps the choice, and each refresh reads the roles again, so a revoked role is gone
+        within 10 minutes. Every tenant role is a staff role, so the session must have passed
+        two-step sign-in. Never cached.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tenant_id]
+              properties:
+                tenant_id: { type: [string, 'null'], format: uuid }
+      responses:
+        '200':
+          description: A new access token for the choice
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, token_type, expires_in, roles]
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string, const: Bearer }
+                  expires_in: { type: integer }
+                  tenant_id: { type: [string, 'null'], format: uuid }
+                  roles: { type: array, items: { type: string } }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401':
+          description: SESSION_ENDED, or no token
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '403':
+          description: NO_ROLE_IN_TENANT or TWO_STEP_REQUIRED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /me/roles:
+    get:
+      operationId: listMyRoles
+      summary: The tenants the person holds roles in, for the account switcher
+      responses:
+        '200':
+          description: Tenants and roles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [tenant_id, roles]
+                      properties:
+                        tenant_id: { type: string, format: uuid }
+                        roles: { type: array, items: { type: string } }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /sessions/current:
+    delete:
+      operationId: signOut
+      summary: Sign out of the session this token belongs to
+      description: >-
+        The refresh token stops working at once. Access tokens already issued work until they
+        expire, at most 10 minutes.
+      responses:
+        '204': { description: Signed out }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /tokens:
+    post:
+      operationId: refreshTokens
+      summary: Swap a refresh token for a new access token and refresh token
+      description: >-
+        Public: the refresh token is the proof. It works once. A second use of the same refresh
+        token ends the whole session, because it means someone else has a copy. A session also
+        ends after 30 days unused or 90 days in all. Clients must not refresh twice at once.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string, maxLength: 100, writeOnly: true }
+      responses:
+        '200':
+          description: New tokens
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenPair' }
+        '401':
+          description: REFRESH_TOKEN_INVALID; sign in again
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /jwks:
+    get:
+      operationId: getJwks
+      summary: The public keys that check access tokens
+      description: >-
+        A JSON Web Key Set (RFC 7517). Public: the gateway and every service fetch it. Cached for
+        5 minutes. A new key appears a day before it signs, and an old one stays a day after it
+        stops (docs/SECURITY_AND_PRIVACY.md).
+      security: []
+      responses:
+        '200':
+          description: The key set
+          headers:
+            Cache-Control: { schema: { type: string }, description: 'max-age=300, public' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JwkSet' }
 components:
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  requestBodies:
+    Code:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code]
+            properties:
+              code: { type: string, description: '6 digits from the app, or a backup code' }
+  responses:
+    BackupCodes:
+      description: Ten one-time backup codes, shown once (Cache-Control no-store)
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [backup_codes]
+            properties:
+              backup_codes:
+                type: array
+                items: { type: string, pattern: '^[2-9A-HJKMNP-Z]{5}-[2-9A-HJKMNP-Z]{5}$' }
+  schemas:
+    DeviceName:
+      type: string
+      maxLength: 60
+      description: >-
+        Optional. The client app's name for the device, such as Firefox on Linux, shown in the
+        person's list of sessions. Control characters are removed. No IP address or user agent
+        is kept.
+    Session:
+      type: object
+      required: [id, signed_in_at, last_used_at, two_step, current]
+      properties:
+        id: { type: string, format: uuid }
+        device_name: { type: string, maxLength: 60 }
+        signed_in_at: { type: string, format: date-time }
+        last_used_at: { type: string, format: date-time }
+        two_step: { type: boolean, description: Whether sign-in passed two-step sign-in }
+        current: { type: boolean, description: Whether this token belongs to it }
+    TwoStepChallenge:
+      type: object
+      required: [mfa_required, challenge, expires_in]
+      properties:
+        mfa_required: { type: boolean, const: true }
+        challenge: { type: string }
+        expires_in: { type: integer }
+    SignUp:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 10, maxLength: 128, writeOnly: true }
+    TokenPair:
+      type: object
+      required: [session_id, access_token, token_type, expires_in, refresh_token]
+      properties:
+        session_id: { type: string, format: uuid }
+        access_token:
+          type: string
+          description: >-
+            A JWT for 10 minutes. Claims: sub (the account), sid (the session), email_verified,
+            amr (how the person proved who they are: pwd, and otp and mfa after two-step sign-in), roles (the person's roles in tenant_id; empty for a reader), tenant_id (only once the session switched to a tenant), iss, aud, iat, exp, jti
+        token_type: { type: string, const: Bearer }
+        expires_in: { type: integer, description: Seconds the access token lasts }
+        refresh_token: { type: string, description: Opaque; works once }
+    JwkSet:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            required: [kty, kid, use, alg, n, e]
+            properties:
+              kty: { type: string, const: RSA }
+              kid: { type: string, format: uuid }
+              use: { type: string, const: sig }
+              alg: { type: string, const: RS256 }
+              n: { type: string, description: 'The modulus, base64url' }
+              e: { type: string, description: 'The exponent, base64url' }

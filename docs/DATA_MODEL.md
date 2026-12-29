@@ -42,11 +42,18 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 
 | Table | Key columns |
 | --- | --- |
-| `credentials` | `account_id`, `email` (unique, case-insensitive), `password_hash` (Argon2id), `email_verified_at` |
-| `mfa_factors` | `account_id`, `type` (totp, backup_codes), `secret_encrypted`, `confirmed_at` |
-| `sessions` | `id`, `account_id`, `device_id`, `refresh_token_hash`, `expires_at`, `revoked_at` |
+| `credentials` | `account_id`, `email` (unique, case-insensitive), `password_hash` (Argon2id), `email_verified_at`, `suspended_at` |
+| `mfa_factors` | `account_id`, `secret_sealed` (ADR 0021), `confirmed_at`, `last_used_step` |
+| `backup_codes` | `code_hash`, `account_id`, `used_at` |
+| `mfa_challenges` | `token_hash`, `account_id`, `expires_at`, `attempts`, `used_at` |
+| `role_grants` | `account_id`, `tenant_id`, `role`: auth's copy, kept from `users.role.granted.v1` and `revoked.v1`, to put roles in tokens. No row-level security: it is read across tenants for one person (proposed 2026-12-29) |
+| `sessions` | `id`, `account_id`, `device_name` (from the client app), `two_step`, `tenant_id` (chosen with the account switcher), `created_at`, `last_used_at`, `ended_at`, `end_reason` |
+| `refresh_tokens` | `token_hash`, `session_id`, `issued_at`, `used_at` (a second use ends the session) |
+| `sign_in_failures` | `address_hash` (SHA-256 of the address), `failures`, `first_failed_at`, `locked_until` |
 | `pupil_credentials` | `account_id`, `tenant_id`, `school_code`, `qr_token_hash`, `picture_password_hash`, `revoked_at` |
 | `password_resets` | `token_hash`, `account_id`, `expires_at`, `used_at` |
+| `email_verifications` | `token_hash` (SHA-256 of the link's token), `account_id`, `expires_at`, `used_at` |
+| `signing_keys` | `kid`, `public_jwk`, `private_jwk_sealed` (ADR 0021), `publish_from`, `sign_from`, `sign_until`, `publish_until` |
 
 ## `users`
 

@@ -7,10 +7,50 @@ servers:
   - url: /v1
 security:
   - bearer: []
-paths: {}
+paths:
+  /internal/account-messages:
+    post:
+      operationId: sendAccountMessage
+      summary: A message to one person that carries a secret link (internal)
+      description: >-
+        Proposed (2026-12-29); built in feat/s1-notification. Called by auth only, never through
+        the gateway, with a service token (docs/API.md). Secret links cannot travel in events
+        (ADR 0022). notification picks the template and language, and queues the email as
+        urgent. Until it exists, auth uses a stand-in that logs the account ID only.
+      security:
+        - service: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccountMessage' }
+      responses:
+        '202': { description: Queued }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
 components:
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    service:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: A service token with notification's audience (not built yet)
+  schemas:
+    AccountMessage:
+      type: object
+      required: [account_id, type, email]
+      properties:
+        account_id: { type: string, format: uuid }
+        type: { type: string, enum: [verify_email, already_registered, sign_in_locked, reset_password, password_changed] }
+        email:
+          type: string
+          format: email
+          description: The address to write to, which may not be verified yet
+        link:
+          type: string
+          format: uri
+          description: Required for verify_email and reset_password. Secret; never logged or stored after sending

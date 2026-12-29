@@ -7,7 +7,7 @@ description: Review code, diffs, and pull requests for correctness, readability,
 
 ## In Bibliotheca
 
-Also check every change against these project rules (`CLAUDE.md`, `docs/CONTRIBUTING.md`):
+Also check every change against these project rules (`CLAUDE.md`, `CONTRIBUTING.md`):
 
 - No TypeScript files. No service reading another service's database or importing its code.
 - Contract in `contracts/` changed first and versioned; no breaking change without a new version.

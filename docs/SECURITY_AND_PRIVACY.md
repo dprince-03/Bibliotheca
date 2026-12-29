@@ -6,12 +6,23 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 
 | Rule | Label |
 | --- | --- |
-| Passwords hashed with Argon2id; minimum 10 characters; checked against known breached passwords | P |
+| Passwords hashed with Argon2id; minimum 10 characters; checked against known breached passwords | P (the breached-password check: D) |
+| The breached-password check uses the Have I Been Pwned range API: only the first 5 characters of the password's SHA-1 leave `auth`. If the API is down, sign-up goes on without the check, and the miss is counted | D (2026-12-29; what happens when it is down: P) |
 | Two-step sign-in required for library staff, authors, school admins, teachers and platform staff; optional for readers | D (schools P) |
 | TOTP authenticator apps with backup codes in R1; passkeys later | P |
 | Access tokens: JWT, 10 minutes, signed with keys rotated every 90 days (JWKS endpoint) | P |
+| Signing keys and authenticator secrets are stored in `auth`'s database, encrypted with AES-256-GCM under a master key from a Secret (ADR 0021) | D (2026-12-29) |
+| Sign-up, verification links and reset links answer the same whether or not the address has an account, and take about as long, so they do not reveal who has one. The owner of a taken address is told by email | P (2026-12-29) |
+| Passwords: 10 to 128 characters, counted as people count them, normalised with Unicode NFKC before checking and hashing. No rules about digits or symbols (NIST SP 800-63B). Argon2id with 19 MiB, 2 passes, 1 thread | P (2026-12-29) |
+| Emailed links: the token is 32 random bytes, sent after `#` in the link so it never reaches a web server's logs, and stored only as its SHA-256. A verification link works once, for 24 hours; a new one replaces the old | P (2026-12-29) |
+| Key rotation: RS256, 2048 bits. A new key is in the key set (`GET /v1/jwks`, cached 5 minutes) a day before it signs, and the old key stays a day after it stops | P (2026-12-29) |
 | Refresh tokens: opaque, rotate on every use; reuse of an old one revokes the whole session family | P |
 | Sign-in throttling per account and per IP; lockout notices by email | P |
+| Throttling in `auth`: 10 failed sign-ins for one address within 15 minutes lock it for 15 minutes, even against the right password. Counted per address whether or not it has an account (stored as a SHA-256 of the address), so a lock shows nothing. The owner gets one notice per lock. The gateway limits each IP address | P (2026-12-29) |
+| Two-step sign-in: RFC 6238 codes (SHA-1, 6 digits, 30 seconds, one step of drift either way); no step works twice. Ten backup codes of 10 characters, stored as salted hashes, each working once. After a right password, a challenge lasts 5 minutes and allows 5 wrong codes. Turning it off or replacing backup codes needs a code. Turning it on or off and replacing codes are sent to audit | P (2026-12-29) |
+| Password reset: the link lasts 30 minutes and works once; a newer link replaces it. A reset ends every session, removes open two-step challenges, lifts a sign-in lock and tells the owner by email. It does not turn two-step sign-in off. Sent to audit as `auth.password.reset` | P (2026-12-29) |
+| A person sees their working sessions with the device name the app gave, and can sign out one or all others (ACC-06). auth keeps no IP address or raw user agent for this | P (2026-12-29) |
+| Sessions end after 30 days unused or 90 days in all. Signing out ends the refresh token at once; access tokens already issued last until they expire (at most 10 minutes) | P (2026-12-29) |
 | Pupil sign-in: school code plus a signed QR token or picture password; session bound to one device; revocable by the school | D (mechanics P) |
 | Staff admin: separate domain, two-step sign-in, IP allowlist or VPN, shorter sessions (8 hours) | D (details P) |
 
@@ -20,7 +31,7 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 - **Deny by default** in every service; the gateway check is never the only one (P).
 - Role-based access per tenant (roles in [DATA_MODEL.md](DATA_MODEL.md), `role_grants`), plus ownership checks on every resource ("is this loan yours, or in your tenant?").
 - PostgreSQL row-level security on `tenant_id` as a second line of defence (P).
-- Staff tokens are scoped to one tenant at a time; switching tenants issues a new token (P).
+- Staff tokens are scoped to one tenant at a time; switching tenants issues a new token (P). Switching to a tenant needs a session that passed two-step sign-in, and is sent to audit as `auth.staff.signed-in` (P, 2026-12-29).
 - Platform staff access by team (verification, moderation, support, finance, growth, system admins) (P).
 - Support access to a tenant's data needs approval, lasts a set time, and is logged (P).
 

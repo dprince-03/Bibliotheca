@@ -1,5 +1,49 @@
 # Changelog
 
+## 2026-12-29
+
+- Cross-check before the `feat/s1-auth` pull request. The gateway now
+  routes `auth`'s paths, and `/v1/devices` goes to `notification`.
+  `contractcheck` checks the gateway's routes against the OpenAPI
+  contracts. `auth`'s CI also runs on platform and Protobuf changes.
+  Updated `SERVICES.md` and `docs/plan.md`.
+- `feat/s1-auth`, piece 7: the account switcher, with roles in tokens.
+  Updated the `auth` contract, `API.md`, `DATA_MODEL.md`,
+  `SECURITY_AND_PRIVACY.md`, `docs/plan.md` (with an open question on
+  platform staff roles), `docs/BUILD_PLAN.md` and the `auth` README and
+  `PERSONAL_DATA.md`.
+- `feat/s1-auth`, piece 6: sessions and devices. Updated the `auth`
+  contract, `DATA_MODEL.md`, `SECURITY_AND_PRIVACY.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md` and the `auth` README and `PERSONAL_DATA.md`.
+  Corrected the requirement for password reset to ACC-05.
+- `feat/s1-auth`, piece 5: password reset. Updated the `auth` and
+  `notification` contracts, `SECURITY_AND_PRIVACY.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md` and the `auth` README and `PERSONAL_DATA.md`.
+- `feat/s1-auth`, piece 4: two-step sign-in with an authenticator app and
+  backup codes. Updated the `auth` contract, `API.md`,
+  `SECURITY_AND_PRIVACY.md`, `DATA_MODEL.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md` and `services/auth/PERSONAL_DATA.md`. Fixed the
+  links to `CONTRIBUTING.md`, which moved to the repository root.
+- `feat/s1-auth`, piece 3: sign-in, token refresh, sign-out, throttling,
+  and suspended and deleted accounts. Added `auth.session.started.v1` to
+  the contracts and `docs/EVENTS_AND_JOBS.md`; the paths to the `auth`
+  contract; `sign_in_locked` to `notification`'s internal API; updated
+  `API.md`, `SECURITY_AND_PRIVACY.md`, `DATA_MODEL.md`, `docs/plan.md`
+  (with an open question on lifting a suspension), `docs/BUILD_PLAN.md`
+  and `services/auth/PERSONAL_DATA.md`.
+- `feat/s1-auth`, piece 2: sign-up and email verification, with the
+  breached-password check and a stand-in for `notification`. Wrote ADR 0022
+  (secret links by a direct call) and `notification`'s internal API in its
+  contract; added the paths to the `auth` contract; updated
+  `SECURITY_AND_PRIVACY.md`, `API.md`, `DATA_MODEL.md`, `SERVICES.md`,
+  `docs/plan.md` (with an open question on how other services learn the
+  email address), `docs/BUILD_PLAN.md`, and `services/auth/PERSONAL_DATA.md`.
+- `feat/s1-auth`, piece 1: signing keys, rotation and `GET /v1/jwks`. Wrote
+  ADR 0021 (keys and secrets encrypted in `auth`'s database), and recorded
+  the owner's slice 1 decisions (decision F, the breached-password check,
+  key storage, pushing the branch piece by piece) in `docs/plan.md`,
+  `docs/BUILD_PLAN.md`, `docs/SECURITY_AND_PRIVACY.md` and `docs/API.md`.
+
 ## 2026-12-28
 
 - Slice 0 is done: marked its branches merged in `docs/BUILD_PLAN.md`, and
