@@ -26,6 +26,8 @@ public interface Credentials {
 
   void markVerified(UUID accountId, Instant at);
 
+  void changePassword(UUID accountId, String passwordHash);
+
   void markSuspended(UUID accountId, Instant at);
 
   /** Erases the account's credentials and its verification links; the address is free again. */

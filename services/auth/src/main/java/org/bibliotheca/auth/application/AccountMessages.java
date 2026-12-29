@@ -21,4 +21,10 @@ public interface AccountMessages {
 
   /** Too many failed sign-ins locked the address for a while (a lockout notice). */
   void signInLocked(UUID accountId, EmailAddress to);
+
+  /** The link that sets a new password. */
+  void resetPassword(UUID accountId, EmailAddress to, String link);
+
+  /** The password was changed: so the owner knows if it was not them. */
+  void passwordChanged(UUID accountId, EmailAddress to);
 }

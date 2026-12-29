@@ -6,6 +6,8 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import org.bibliotheca.auth.application.BreachedPasswords;
 import org.bibliotheca.auth.application.Links;
+import org.bibliotheca.auth.application.NewPasswords;
+import org.bibliotheca.auth.application.PasswordHasher;
 import org.bibliotheca.auth.infrastructure.PwnedPasswords;
 import org.bibliotheca.auth.infrastructure.StandInAccountMessages;
 import org.springframework.context.annotation.Bean;
@@ -30,6 +32,11 @@ class AccountsConfig {
             .build();
     return new PwnedPasswords(
         http, URI.create(properties.breachedPasswordsUrl()), Duration.ofSeconds(2), meters);
+  }
+
+  @Bean
+  NewPasswords newPasswords(PasswordHasher hasher, BreachedPasswords breached) {
+    return new NewPasswords(hasher, breached);
   }
 
   /** Until notification exists (decision F): see StandInAccountMessages. */

@@ -1,6 +1,8 @@
 package org.bibliotheca.auth.api;
 
 import org.bibliotheca.auth.application.Accounts;
+import org.bibliotheca.auth.application.PasswordRefused;
+import org.bibliotheca.auth.application.PasswordResets;
 import org.bibliotheca.auth.application.SignUpRefused;
 import org.bibliotheca.platform.problem.ProblemException;
 import org.springframework.http.HttpStatus;
@@ -22,10 +24,14 @@ class AccountsController {
 
   record Verification(String token) {}
 
-  private final Accounts accounts;
+  record Reset(String token, String password) {}
 
-  AccountsController(Accounts accounts) {
+  private final Accounts accounts;
+  private final PasswordResets resets;
+
+  AccountsController(Accounts accounts, PasswordResets resets) {
     this.accounts = accounts;
+    this.resets = resets;
   }
 
   /** 202 whether the address is new or taken; an email tells the person which. */
@@ -55,6 +61,32 @@ class AccountsController {
           400,
           "VERIFICATION_LINK_INVALID",
           "Verification link not valid",
+          "This link has expired or was already used. Ask for a new one.");
+    }
+  }
+
+  /** Emails a reset link if the address has an account; 202 either way (ACC-02). */
+  @PostMapping("/v1/password-reset-links")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  void sendResetLink(@RequestBody LinkRequest body) {
+    resets.sendLink(body.email());
+  }
+
+  /** Sets a new password and signs out every session. */
+  @PostMapping("/v1/password-resets")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void reset(@RequestBody Reset body) {
+    boolean done;
+    try {
+      done = resets.reset(body.token(), body.password());
+    } catch (PasswordRefused e) {
+      throw new ProblemException(400, e.code(), "Password refused", e.getMessage());
+    }
+    if (!done) {
+      throw new ProblemException(
+          400,
+          "RESET_LINK_INVALID",
+          "Reset link not valid",
           "This link has expired or was already used. Ask for a new one.");
     }
   }

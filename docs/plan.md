@@ -907,6 +907,10 @@ Proposed (not agreed):
 - Two-step sign-in: sign-in answers 202 with a 5-minute challenge, and
   `POST /v1/sessions/two-step` finishes it. Ten backup codes. Audit actions
   `auth.mfa.enabled`, `auth.mfa.disabled`, `auth.backup-codes.replaced`.
+- Password reset: a 30-minute link, working once. A reset ends every
+  session and lifts a sign-in lock, but leaves two-step sign-in on.
+  notification gets two more message types, `reset_password` and
+  `password_changed`. Audit action `auth.password.reset`.
 
 Explicitly open questions:
 

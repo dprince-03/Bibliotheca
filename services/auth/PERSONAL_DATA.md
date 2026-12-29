@@ -9,6 +9,7 @@ Every personal field this service stores, and how the erasure worker removes it 
 | `sessions` | `account_id`, when it signed in and was last used | To keep the person signed in, and to list their sessions | Deleted on `users.account.deleted.v1`, with their refresh tokens |
 | `sign_in_failures` | The SHA-256 of an address, and failure counts | To slow down password guessing | Deleted when sign-in succeeds; not linked to an account |
 | `mfa_factors`, `backup_codes`, `mfa_challenges` | The authenticator secret (sealed, ADR 0021) and hashes | Two-step sign-in | Deleted with the credentials (foreign key cascade) |
+| `password_resets` | Hashes of reset tokens | Password reset | Deleted with the credentials (foreign key cascade) |
 | `email_verifications` | `account_id` and the token's hash | To verify the address; the hash opens nothing on its own | Deleted with the account's credentials (foreign key cascade) |
 
 Not stored: passwords, link tokens, IP addresses. The notification stand-in logs the account ID only. Its dev mailbox keeps the last link per address in memory, and only where `AUTH_DEV_MAILBOX=true` (a developer's machine).

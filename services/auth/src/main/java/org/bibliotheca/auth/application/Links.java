@@ -18,4 +18,8 @@ public final class Links {
   public String verifyEmail(String token) {
     return webUrl + "/verify-email#token=" + token;
   }
+
+  public String resetPassword(String token) {
+    return webUrl + "/reset-password#token=" + token;
+  }
 }

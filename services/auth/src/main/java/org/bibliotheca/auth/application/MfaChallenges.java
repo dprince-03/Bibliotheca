@@ -17,4 +17,7 @@ public interface MfaChallenges {
   void recordFailure(byte[] tokenHash);
 
   void markUsed(byte[] tokenHash, Instant at);
+
+  /** Removes the account's unused challenges, after a password reset. */
+  void endAll(UUID accountId);
 }

@@ -45,7 +45,7 @@ components:
       required: [account_id, type, email]
       properties:
         account_id: { type: string, format: uuid }
-        type: { type: string, enum: [verify_email, already_registered, sign_in_locked] }
+        type: { type: string, enum: [verify_email, already_registered, sign_in_locked, reset_password, password_changed] }
         email:
           type: string
           format: email
@@ -53,4 +53,4 @@ components:
         link:
           type: string
           format: uri
-          description: Required for verify_email. Secret; never logged or stored after sending
+          description: Required for verify_email and reset_password. Secret; never logged or stored after sending

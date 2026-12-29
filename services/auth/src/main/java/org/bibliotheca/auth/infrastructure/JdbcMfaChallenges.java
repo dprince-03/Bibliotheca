@@ -58,4 +58,9 @@ class JdbcMfaChallenges implements MfaChallenges {
         Timestamp.from(at),
         tokenHash);
   }
+
+  @Override
+  public void endAll(UUID accountId) {
+    jdbc.update("delete from mfa_challenges where account_id = ? and used_at is null", accountId);
+  }
 }

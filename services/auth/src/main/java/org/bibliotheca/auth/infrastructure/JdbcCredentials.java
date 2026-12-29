@@ -78,6 +78,12 @@ class JdbcCredentials implements Credentials {
   }
 
   @Override
+  public void changePassword(UUID accountId, String passwordHash) {
+    jdbc.update(
+        "update credentials set password_hash = ? where account_id = ?", passwordHash, accountId);
+  }
+
+  @Override
   public void delete(UUID accountId) {
     jdbc.update("delete from credentials where account_id = ?", accountId); // links cascade
   }

@@ -12,7 +12,8 @@ public interface SessionStore {
     SIGNED_OUT,
     REFRESH_REUSED,
     SUSPENDED,
-    DELETED
+    DELETED,
+    PASSWORD_RESET
   }
 
   /**

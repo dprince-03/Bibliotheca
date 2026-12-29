@@ -5,7 +5,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import org.bibliotheca.auth.domain.EmailAddress;
-import org.bibliotheca.auth.domain.PasswordPolicy;
 import org.bibliotheca.auth.domain.SecretToken;
 import org.bibliotheca.platform.ids.Ids;
 import org.springframework.stereotype.Service;
@@ -20,8 +19,7 @@ public class Accounts {
 
   private final Credentials credentials;
   private final EmailVerifications verifications;
-  private final PasswordHasher hasher;
-  private final BreachedPasswords breached;
+  private final NewPasswords passwords;
   private final AccountMessages messages;
   private final AccountEvents events;
   private final Links links;
@@ -31,8 +29,7 @@ public class Accounts {
   public Accounts(
       Credentials credentials,
       EmailVerifications verifications,
-      PasswordHasher hasher,
-      BreachedPasswords breached,
+      NewPasswords passwords,
       AccountMessages messages,
       AccountEvents events,
       Links links,
@@ -40,8 +37,7 @@ public class Accounts {
       Clock clock) {
     this.credentials = credentials;
     this.verifications = verifications;
-    this.hasher = hasher;
-    this.breached = breached;
+    this.passwords = passwords;
     this.messages = messages;
     this.events = events;
     this.links = links;
@@ -60,21 +56,12 @@ public class Accounts {
     EmailAddress email =
         EmailAddress.parse(rawEmail)
             .orElseThrow(() -> new SignUpRefused("EMAIL_INVALID", "Enter a valid email address."));
-    PasswordPolicy.check(rawPassword)
-        .ifPresent(problem -> {
-          throw new SignUpRefused(
-              problem.name(),
-              problem == PasswordPolicy.Problem.PASSWORD_TOO_SHORT
-                  ? "Use at least " + PasswordPolicy.MIN_LENGTH + " characters."
-                  : "Use at most " + PasswordPolicy.MAX_LENGTH + " characters.");
-        });
-    String password = PasswordPolicy.normalise(rawPassword);
-    if (breached.check(password) == BreachedPasswords.Result.BREACHED) {
-      throw new SignUpRefused(
-          "PASSWORD_BREACHED",
-          "This password has appeared in a data breach. Choose a different one.");
+    String hash;
+    try {
+      hash = passwords.hash(rawPassword);
+    } catch (PasswordRefused e) {
+      throw new SignUpRefused(e.code(), e.getMessage());
     }
-    String hash = hasher.hash(password);
 
     UUID accountId = Ids.newId();
     transactions.executeWithoutResult(status -> {

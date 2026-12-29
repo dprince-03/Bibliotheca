@@ -75,6 +75,54 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /password-reset-links:
+    post:
+      operationId: sendPasswordResetLink
+      summary: Email a link that sets a new password
+      description: >-
+        Public. Sends a link if the address has an account that is not suspended; any earlier
+        link stops working. Answers 202 whatever the address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, maxLength: 254 }
+      responses:
+        '202': { description: Accepted }
+  /password-resets:
+    post:
+      operationId: resetPassword
+      summary: Set a new password with the token from a reset link
+      description: >-
+        Public. The link is {web}/reset-password#token=...; it works once and for 30 minutes.
+        The password is checked first, so a refused one leaves the link working. A reset ends
+        every session and lifts a sign-in lock; access tokens already issued work until they
+        expire. Two-step sign-in stays on.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string, maxLength: 100 }
+                password: { type: string, writeOnly: true }
+      responses:
+        '204': { description: Password changed; every session ended }
+        '400':
+          description: >-
+            RESET_LINK_INVALID (unknown, used, expired or replaced), or PASSWORD_TOO_SHORT,
+            PASSWORD_TOO_LONG or PASSWORD_BREACHED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
   /sessions:
     post:
       operationId: signIn

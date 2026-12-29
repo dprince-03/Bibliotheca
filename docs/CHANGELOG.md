@@ -2,6 +2,9 @@
 
 ## 2026-12-29
 
+- `feat/s1-auth`, piece 5: password reset. Updated the `auth` and
+  `notification` contracts, `SECURITY_AND_PRIVACY.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md` and the `auth` README and `PERSONAL_DATA.md`.
 - `feat/s1-auth`, piece 4: two-step sign-in with an authenticator app and
   backup codes. Updated the `auth` contract, `API.md`,
   `SECURITY_AND_PRIVACY.md`, `DATA_MODEL.md`, `docs/plan.md`,
