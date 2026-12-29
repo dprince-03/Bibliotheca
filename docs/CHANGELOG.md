@@ -2,6 +2,13 @@
 
 ## 2026-12-29
 
+- `feat/s1-auth`, piece 2: sign-up and email verification, with the
+  breached-password check and a stand-in for `notification`. Wrote ADR 0022
+  (secret links by a direct call) and `notification`'s internal API in its
+  contract; added the paths to the `auth` contract; updated
+  `SECURITY_AND_PRIVACY.md`, `API.md`, `DATA_MODEL.md`, `SERVICES.md`,
+  `docs/plan.md` (with an open question on how other services learn the
+  email address), `docs/BUILD_PLAN.md`, and `services/auth/PERSONAL_DATA.md`.
 - `feat/s1-auth`, piece 1: signing keys, rotation and `GET /v1/jwks`. Wrote
   ADR 0021 (keys and secrets encrypted in `auth`'s database), and recorded
   the owner's slice 1 decisions (decision F, the breached-password check,

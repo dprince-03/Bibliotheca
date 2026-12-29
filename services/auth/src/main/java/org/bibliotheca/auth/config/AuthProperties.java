@@ -9,9 +9,18 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param issuer the {@code iss} of every token auth signs
  * @param masterKey encrypts the secrets auth stores (ADR 0021); from a Secret, never from Git
  * @param keys signing key rotation
+ * @param webUrl the web app, for the links in emails
+ * @param breachedPasswordsUrl the Have I Been Pwned range API, ending in {@code /range/}
+ * @param devMailbox keep the stand-in's messages for {@code GET /v1/dev/mailbox}; local only
  */
 @ConfigurationProperties("bibliotheca.auth")
-public record AuthProperties(String issuer, String masterKey, Keys keys) {
+public record AuthProperties(
+    String issuer,
+    String masterKey,
+    Keys keys,
+    String webUrl,
+    String breachedPasswordsUrl,
+    boolean devMailbox) {
 
   /**
    * @param signingPeriod how long one key signs

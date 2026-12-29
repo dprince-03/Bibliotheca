@@ -43,15 +43,16 @@ public class SigningKeys {
     this.clock = clock;
   }
 
-  /** Creates and deletes keys as the policy says, then reloads them. Safe on every replica. */
+  /**
+   * Creates and deletes keys as the policy says, then reloads them. Safe on every replica: the time
+   * is read only once the lock is held, so a replica that waited sees the key the other just made
+   * as already signing, not as one that starts later.
+   */
   public void rotate() {
-    rotate(clock.instant());
-  }
-
-  void rotate(Instant now) {
     KeyRotation.Plan plan =
         transactions.execute(status -> {
           store.lockForRotation();
+          Instant now = clock.instant();
           KeyRotation.Plan p = KeyRotation.plan(store.schedules(), now, policy, Ids::newId);
           p.create().forEach(schedule -> store.add(schedule, generate(schedule)));
           p.delete().forEach(store::delete);

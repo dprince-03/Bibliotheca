@@ -1,0 +1,61 @@
+package org.bibliotheca.auth.api;
+
+import org.bibliotheca.auth.application.Accounts;
+import org.bibliotheca.auth.application.SignUpRefused;
+import org.bibliotheca.platform.problem.ProblemException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Sign-up and email verification (ACC-01). All public: the person has no token yet. Answers never
+ * say whether an address has an account.
+ */
+@RestController
+class AccountsController {
+
+  record SignUp(String email, String password) {}
+
+  record LinkRequest(String email) {}
+
+  record Verification(String token) {}
+
+  private final Accounts accounts;
+
+  AccountsController(Accounts accounts) {
+    this.accounts = accounts;
+  }
+
+  /** 202 whether the address is new or taken; an email tells the person which. */
+  @PostMapping("/v1/accounts")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  void signUp(@RequestBody SignUp body) {
+    try {
+      accounts.register(body.email(), body.password());
+    } catch (SignUpRefused e) {
+      throw new ProblemException(400, e.code(), "Sign-up refused", e.getMessage());
+    }
+  }
+
+  /** Sends a new link if the address has an unverified account; 202 either way. */
+  @PostMapping("/v1/email-verification-links")
+  @ResponseStatus(HttpStatus.ACCEPTED)
+  void sendLink(@RequestBody LinkRequest body) {
+    accounts.resendVerification(body.email());
+  }
+
+  @PostMapping("/v1/email-verifications")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void verify(@RequestBody Verification body) {
+    if (!accounts.verifyEmail(body.token())) {
+      // One answer for unknown, used, expired and replaced links: none helps a guesser.
+      throw new ProblemException(
+          400,
+          "VERIFICATION_LINK_INVALID",
+          "Verification link not valid",
+          "This link has expired or was already used. Ask for a new one.");
+    }
+  }
+}

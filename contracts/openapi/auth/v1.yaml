@@ -8,6 +8,73 @@ servers:
 security:
   - bearer: []
 paths:
+  /accounts:
+    post:
+      operationId: signUp
+      summary: Sign up with an email address and a password (ACC-01)
+      description: >-
+        Public. Answers 202 whether the address is new or already has an account, so sign-up
+        never shows which addresses have accounts. An email tells the person which: a
+        verification link, or a note that they already have an account. auth publishes
+        auth.account.registered.v1 for a new account.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SignUp' }
+      responses:
+        '202': { description: Accepted; see the email }
+        '400':
+          description: >-
+            EMAIL_INVALID, PASSWORD_TOO_SHORT (under 10 characters), PASSWORD_TOO_LONG (over 128)
+            or PASSWORD_BREACHED (in a known breach)
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /email-verification-links:
+    post:
+      operationId: sendEmailVerificationLink
+      summary: Send a new verification link
+      description: >-
+        Public. Sends a new link if the address has an account that is not verified yet; the
+        earlier link stops working. Answers 202 whatever the address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, maxLength: 254 }
+      responses:
+        '202': { description: Accepted }
+  /email-verifications:
+    post:
+      operationId: verifyEmail
+      summary: Verify an email address with the token from its link
+      description: >-
+        Public. The link is {web}/verify-email#token=...; the web app sends the token here. A
+        link works once and for 24 hours.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string, maxLength: 100 }
+      responses:
+        '204': { description: Verified }
+        '400':
+          description: VERIFICATION_LINK_INVALID, for an unknown, used, expired or replaced link
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
   /jwks:
     get:
       operationId: getJwks
@@ -32,6 +99,12 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    SignUp:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 10, maxLength: 128, writeOnly: true }
     JwkSet:
       type: object
       required: [keys]

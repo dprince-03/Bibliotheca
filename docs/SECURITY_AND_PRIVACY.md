@@ -12,6 +12,9 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 | TOTP authenticator apps with backup codes in R1; passkeys later | P |
 | Access tokens: JWT, 10 minutes, signed with keys rotated every 90 days (JWKS endpoint) | P |
 | Signing keys and authenticator secrets are stored in `auth`'s database, encrypted with AES-256-GCM under a master key from a Secret (ADR 0021) | D (2026-12-29) |
+| Sign-up, verification links and reset links answer the same whether or not the address has an account, and take about as long, so they do not reveal who has one. The owner of a taken address is told by email | P (2026-12-29) |
+| Passwords: 10 to 128 characters, counted as people count them, normalised with Unicode NFKC before checking and hashing. No rules about digits or symbols (NIST SP 800-63B). Argon2id with 19 MiB, 2 passes, 1 thread | P (2026-12-29) |
+| Emailed links: the token is 32 random bytes, sent after `#` in the link so it never reaches a web server's logs, and stored only as its SHA-256. A verification link works once, for 24 hours; a new one replaces the old | P (2026-12-29) |
 | Key rotation: RS256, 2048 bits. A new key is in the key set (`GET /v1/jwks`, cached 5 minutes) a day before it signs, and the old key stays a day after it stops | P (2026-12-29) |
 | Refresh tokens: opaque, rotate on every use; reuse of an old one revokes the whole session family | P |
 | Sign-in throttling per account and per IP; lockout notices by email | P |

@@ -25,6 +25,7 @@ One file per significant decision: the context, the choice, its consequences and
 | [0019](0019-pricing-model.md) | Pricing: fee by plan, no fee on donations, licence types | Accepted |
 | [0020](0020-shared-java-platform-library.md) | A shared Java platform library | Accepted (publishing proposed) |
 | [0021](0021-auth-secrets-encrypted-in-its-database.md) | auth keeps its keys and secrets encrypted in its own database | Accepted |
+| [0022](0022-secret-links-by-direct-call.md) | Secret links reach notification by a direct call, not an event | Accepted |
 
 ## Template
 

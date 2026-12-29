@@ -20,6 +20,7 @@ Rules every REST API follows. Specs live in `contracts/openapi/<service>/v1.yaml
 | Change some fields | PATCH (JSON Merge Patch) | 200 |
 | Remove or cancel | DELETE | 204 |
 | Accepted for background work | POST | 202 with a status URL |
+| A request whose answer must not show whether an account exists (sign-up, verification and reset links) | POST | 202 with no body; an email tells the person the outcome (proposed 2026-12-29) |
 
 | Error | Code |
 | --- | --- |

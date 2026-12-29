@@ -6,6 +6,9 @@ Proves who a person is: credentials, sessions, tokens and two-step sign-in. Slic
 
 - **Signing keys** (ADR 0021): RS256 keys that sign access tokens. Each signs for 90 days. A new key is in the key set a day before it signs, and the old one stays a day after. Every replica checks hourly; a PostgreSQL advisory lock lets only one change keys at a time. Private keys are stored sealed with AES-256-GCM under `AUTH_MASTER_KEY`.
 - **`GET /v1/jwks`**: the public keys, for the gateway and every service. Public, cached 5 minutes.
+- **Sign-up** (`POST /v1/accounts`, ACC-01): checks the address and the password (10 to 128 characters, not in a known breach), stores an Argon2id hash, publishes `auth.account.registered.v1`, and sends a verification link. A taken address gets the same 202 and its owner an email.
+- **Email verification** (`POST /v1/email-verifications`, `POST /v1/email-verification-links`): a link works once, for 24 hours; a new one replaces the old.
+- **Messages with links** go to `notification` (ADR 0022). Until it is built, a stand-in logs the account ID only; with `AUTH_DEV_MAILBOX=true`, `GET /v1/dev/mailbox?email=` shows the last link.
 - **Its own token check**: `auth` checks tokens against its keys in memory, with the platform library's rules and its own issuer.
 
 ## Settings
@@ -16,6 +19,10 @@ Proves who a person is: credentials, sessions, tokens and two-step sign-in. Slic
 | `AUTH_MASTER_KEY` | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts the keys and secrets `auth` stores. Required: the service won't start without it. Keep it apart from database backups, and back it up: losing it loses every stored secret |
 | `TOKEN_ISSUER` | The `iss` of every token it signs |
 | `TOKEN_AUDIENCE` | The audience of the tokens it signs and accepts |
+| `KAFKA_BOOTSTRAP_SERVERS` | Kafka, for the outbox |
+| `WEB_URL` | The web app, for the links in emails |
+| `BREACHED_PASSWORDS_URL` | Have I Been Pwned's range API (the default) |
+| `AUTH_DEV_MAILBOX` | `true` only on a developer's machine |
 
 | | |
 | --- | --- |

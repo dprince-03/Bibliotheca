@@ -4,3 +4,5 @@ bibliotheca:
   auth:
     issuer: https://auth.test
     master-key: dGVzdC1vbmx5LW1hc3Rlci1rZXktbm90LXNlY3JldCE= # "test-only-master-key-not-secret!"
+    web-url: https://app.test
+    dev-mailbox: true

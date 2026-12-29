@@ -11,13 +11,18 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/auth}
     username: ${DATABASE_USER:auth}
     password: ${DATABASE_PASSWORD:}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
 
 bibliotheca:
   security: # the platform library (services/platform/README.md)
     audience: ${TOKEN_AUDIENCE:bibliotheca}
-    public-paths: ["/v1/jwks"]
-  outbox:
-    enabled: false # until auth publishes its first event
+    public-paths: # no token yet: signing up, verifying, and the key set
+      - /v1/jwks
+      - /v1/accounts
+      - /v1/email-verification-links
+      - /v1/email-verifications
+      - /v1/dev/** # exists only with dev-mailbox on
   auth:
     issuer: ${TOKEN_ISSUER:https://auth.bibliotheca.local}
     master-key: ${AUTH_MASTER_KEY:} # 32 random bytes, base64; the service won't start without it
@@ -25,6 +30,9 @@ bibliotheca:
       signing-period: 90d
       publish-lead: 1d
       publish-grace: 1d
+    web-url: ${WEB_URL:http://localhost:3000}
+    breached-passwords-url: ${BREACHED_PASSWORDS_URL:https://api.pwnedpasswords.com/range/}
+    dev-mailbox: ${AUTH_DEV_MAILBOX:false} # true only on a developer's machine
 
 server:
   port: ${PORT:8080}

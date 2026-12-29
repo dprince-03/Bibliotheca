@@ -47,6 +47,8 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 | `sessions` | `id`, `account_id`, `device_id`, `refresh_token_hash`, `expires_at`, `revoked_at` |
 | `pupil_credentials` | `account_id`, `tenant_id`, `school_code`, `qr_token_hash`, `picture_password_hash`, `revoked_at` |
 | `password_resets` | `token_hash`, `account_id`, `expires_at`, `used_at` |
+| `email_verifications` | `token_hash` (SHA-256 of the link's token), `account_id`, `expires_at`, `used_at` |
+| `signing_keys` | `kid`, `public_jwk`, `private_jwk_sealed` (ADR 0021), `publish_from`, `sign_from`, `sign_until`, `publish_until` |
 
 ## `users`
 

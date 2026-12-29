@@ -41,8 +41,11 @@ dependencies {
   implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
   implementation("org.springframework.boot:spring-boot-starter-jdbc")
   implementation("org.springframework.boot:spring-boot-starter-flyway")
+  implementation("org.springframework.boot:spring-boot-starter-kafka")
   implementation("org.flywaydb:flyway-database-postgresql")
   implementation("com.google.protobuf:protobuf-java")
+  // Argon2id for Spring Security's Argon2PasswordEncoder.
+  implementation("org.bouncycastle:bcprov-jdk18on:1.87")
   runtimeOnly("org.postgresql:postgresql")
   runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 
@@ -50,6 +53,8 @@ dependencies {
   testImplementation("org.springframework.boot:spring-boot-testcontainers")
   testImplementation("org.testcontainers:testcontainers-junit-jupiter")
   testImplementation("org.testcontainers:testcontainers-postgresql")
+  testImplementation("org.testcontainers:testcontainers-kafka")
+  testImplementation("org.awaitility:awaitility")
   testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
@@ -71,6 +76,9 @@ sourceSets { main { proto { srcDir(contractProtos) } } }
 tasks.test { useJUnitPlatform() }
 
 spotless {
-  java { googleJavaFormat() }
+  java {
+    target("src/**/*.java") // not the classes generated from contracts/
+    googleJavaFormat()
+  }
   kotlinGradle { ktfmt() }
 }

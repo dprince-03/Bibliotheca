@@ -891,6 +891,19 @@ Proposed (not agreed):
   the old one stays published a day after it stops. The key set is cached
   for 5 minutes.
 - If the breached-password API is down, sign-up goes on without the check.
+- Sign-up and link requests answer 202 whether or not the address has an
+  account; the owner of a taken address is told by email.
+- Passwords are 10 to 128 characters, normalised with NFKC; Argon2id with
+  OWASP's first settings. Verification links last 24 hours and work once.
+- `notification`'s internal API for secret links:
+  `POST /v1/internal/account-messages` (ADR 0022 records the decision).
+
+Explicitly open questions:
+
+- How `users` and `notification` learn a person's email address, since
+  events carry only IDs: a call to an internal `auth` endpoint, or the
+  address given to `users` at sign-up by the client. To decide in
+  `feat/s1-users`.
 
 ### Contracts (2026-12-28)
 

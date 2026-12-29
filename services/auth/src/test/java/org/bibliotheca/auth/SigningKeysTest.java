@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 import org.bibliotheca.auth.application.SigningKeys;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -94,15 +95,19 @@ class SigningKeysTest extends IntegrationTest {
 
   @Test
   void replicasRotatingTogetherMakeOneKey() {
-    jdbc.update("delete from signing_keys");
+    for (int round = 0; round < 5; round++) {
+      jdbc.update("delete from signing_keys");
 
-    CompletableFuture.allOf(
-            CompletableFuture.runAsync(keys::rotate),
-            CompletableFuture.runAsync(keys::rotate),
-            CompletableFuture.runAsync(keys::rotate))
-        .join();
+      CompletableFuture.allOf(
+              IntStream.range(0, 6)
+                  .mapToObj(i -> CompletableFuture.runAsync(keys::rotate))
+                  .toArray(CompletableFuture[]::new))
+          .join();
 
-    assertThat(jdbc.queryForObject("select count(*) from signing_keys", Long.class)).isEqualTo(1);
+      assertThat(jdbc.queryForObject("select count(*) from signing_keys", Long.class))
+          .as("round %d", round)
+          .isEqualTo(1);
+    }
   }
 
   @Test
