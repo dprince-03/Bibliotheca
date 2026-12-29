@@ -898,8 +898,18 @@ Proposed (not agreed):
 - `notification`'s internal API for secret links:
   `POST /v1/internal/account-messages` (ADR 0022 records the decision).
 
+- Sign-in throttling: 10 failures for one address in 15 minutes lock it for
+  15 minutes, counted per address whether or not it has an account.
+- Sessions end after 30 days unused or 90 days in all; a reused refresh
+  token ends its session. Token claims `sid`, `email_verified` and `amr`.
+- `auth.session.started.v1` (account and session IDs) for the "new
+  sign-in" message.
+
 Explicitly open questions:
 
+- How a suspension ends: `users` has no event for lifting one, so `auth`
+  keeps a suspended account locked out. An event such as
+  `users.account.reinstated.v1` is needed with appeals (slice 11).
 - How `users` and `notification` learn a person's email address, since
   events carry only IDs: a call to an internal `auth` endpoint, or the
   address given to `users` at sign-up by the client. To decide in

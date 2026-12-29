@@ -14,7 +14,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcCredentials implements Credentials {
 
-  private static final String COLUMNS = "account_id, email, password_hash, email_verified_at";
+  private static final String COLUMNS =
+      "account_id, email, password_hash, email_verified_at, suspended_at";
 
   private final JdbcTemplate jdbc;
 
@@ -66,12 +67,32 @@ class JdbcCredentials implements Credentials {
         accountId);
   }
 
+  @Override
+  public void markSuspended(UUID accountId, Instant at) {
+    jdbc.update(
+        "update credentials set suspended_at = coalesce(suspended_at, ?), updated_at = ?"
+            + " where account_id = ?",
+        Timestamp.from(at),
+        Timestamp.from(at),
+        accountId);
+  }
+
+  @Override
+  public void delete(UUID accountId) {
+    jdbc.update("delete from credentials where account_id = ?", accountId); // links cascade
+  }
+
   private static Credential credential(ResultSet rs) throws SQLException {
-    Timestamp verified = rs.getTimestamp("email_verified_at");
     return new Credential(
         rs.getObject("account_id", UUID.class),
         new EmailAddress(rs.getString("email")),
         rs.getString("password_hash"),
-        verified == null ? null : verified.toInstant());
+        instant(rs, "email_verified_at"),
+        instant(rs, "suspended_at"));
+  }
+
+  private static Instant instant(ResultSet rs, String column) throws SQLException {
+    Timestamp value = rs.getTimestamp(column);
+    return value == null ? null : value.toInstant();
   }
 }

@@ -42,6 +42,7 @@ message Envelope {
 | Event | Producer | Payload (IDs and facts) | Main listeners |
 | --- | --- | --- | --- |
 | `auth.account.registered.v1` | auth | account_id | users, notification |
+| `auth.session.started.v1` | auth | account_id, session_id | notification (the "new sign-in" message) |
 | `users.account.suspended.v1` | users | account_id | auth, every service holding personal data |
 | `users.account.deleted.v1` | users | account_id | every service holding personal data |
 | `users.family.changed.v1` | users | family_id, account_ids | borrow, classroom, notification |

@@ -40,6 +40,11 @@ public final class StandInAccountMessages implements AccountMessages {
     send(to, new Sent("already_registered", accountId, null));
   }
 
+  @Override
+  public void signInLocked(UUID accountId, EmailAddress to) {
+    send(to, new Sent("sign_in_locked", accountId, null));
+  }
+
   /** Empty unless the dev mailbox is on. */
   public Optional<Sent> last(EmailAddress to) {
     return Optional.ofNullable(mailbox.get(to.key()));

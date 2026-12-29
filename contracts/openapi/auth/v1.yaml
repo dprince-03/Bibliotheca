@@ -75,6 +75,90 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /sessions:
+    post:
+      operationId: signIn
+      summary: Sign in with an email address and a password
+      description: >-
+        Public. Starts a session and publishes auth.session.started.v1. Ten failed sign-ins for
+        one address within 15 minutes lock it for 15 minutes, even against the right password,
+        whether or not the address has an account; the owner is told by email. Responses are
+        never cached (Cache-Control: no-store).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, maxLength: 254 }
+                password: { type: string, writeOnly: true }
+      responses:
+        '201':
+          description: Signed in
+          headers:
+            Location: { schema: { type: string }, description: '/v1/sessions/{session_id}' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenPair' }
+        '401':
+          description: SIGN_IN_FAILED, for a wrong address or password alike
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '403':
+          description: ACCOUNT_SUSPENDED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '429':
+          description: SIGN_IN_LOCKED
+          headers:
+            Retry-After: { schema: { type: integer }, description: Seconds until the lock ends }
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /sessions/current:
+    delete:
+      operationId: signOut
+      summary: Sign out of the session this token belongs to
+      description: >-
+        The refresh token stops working at once. Access tokens already issued work until they
+        expire, at most 10 minutes.
+      responses:
+        '204': { description: Signed out }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /tokens:
+    post:
+      operationId: refreshTokens
+      summary: Swap a refresh token for a new access token and refresh token
+      description: >-
+        Public: the refresh token is the proof. It works once. A second use of the same refresh
+        token ends the whole session, because it means someone else has a copy. A session also
+        ends after 30 days unused or 90 days in all. Clients must not refresh twice at once.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string, maxLength: 100, writeOnly: true }
+      responses:
+        '200':
+          description: New tokens
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenPair' }
+        '401':
+          description: REFRESH_TOKEN_INVALID; sign in again
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
   /jwks:
     get:
       operationId: getJwks
@@ -105,6 +189,19 @@ components:
       properties:
         email: { type: string, format: email, maxLength: 254 }
         password: { type: string, minLength: 10, maxLength: 128, writeOnly: true }
+    TokenPair:
+      type: object
+      required: [session_id, access_token, token_type, expires_in, refresh_token]
+      properties:
+        session_id: { type: string, format: uuid }
+        access_token:
+          type: string
+          description: >-
+            A JWT for 10 minutes. Claims: sub (the account), sid (the session), email_verified,
+            amr (how the person proved who they are: pwd), iss, aud, iat, exp, jti
+        token_type: { type: string, const: Bearer }
+        expires_in: { type: integer, description: Seconds the access token lasts }
+        refresh_token: { type: string, description: Opaque; works once }
     JwkSet:
       type: object
       required: [keys]

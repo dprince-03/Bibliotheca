@@ -2,6 +2,13 @@
 
 ## 2026-12-29
 
+- `feat/s1-auth`, piece 3: sign-in, token refresh, sign-out, throttling,
+  and suspended and deleted accounts. Added `auth.session.started.v1` to
+  the contracts and `docs/EVENTS_AND_JOBS.md`; the paths to the `auth`
+  contract; `sign_in_locked` to `notification`'s internal API; updated
+  `API.md`, `SECURITY_AND_PRIVACY.md`, `DATA_MODEL.md`, `docs/plan.md`
+  (with an open question on lifting a suspension), `docs/BUILD_PLAN.md`
+  and `services/auth/PERSONAL_DATA.md`.
 - `feat/s1-auth`, piece 2: sign-up and email verification, with the
   breached-password check and a stand-in for `notification`. Wrote ADR 0022
   (secret links by a direct call) and `notification`'s internal API in its

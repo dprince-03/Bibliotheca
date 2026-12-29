@@ -13,6 +13,11 @@ spring:
     password: ${DATABASE_PASSWORD:}
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+    consumer:
+      group-id: auth
+      auto-offset-reset: earliest # a new consumer group starts from the oldest kept event
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
 
 bibliotheca:
   security: # the platform library (services/platform/README.md)
@@ -22,6 +27,8 @@ bibliotheca:
       - /v1/accounts
       - /v1/email-verification-links
       - /v1/email-verifications
+      - /v1/sessions # sign-in; signing out needs a token (SessionsController)
+      - /v1/tokens
       - /v1/dev/** # exists only with dev-mailbox on
   auth:
     issuer: ${TOKEN_ISSUER:https://auth.bibliotheca.local}

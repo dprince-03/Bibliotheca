@@ -66,7 +66,11 @@ protobuf { protoc { artifact = "com.google.protobuf:protoc:4.36.2" } }
 val contractProtos =
     tasks.register<Sync>("contractProtos") {
       from("../../contracts/proto") {
-        include("bibliotheca/common/v1/**", "bibliotheca/auth/v1/**")
+        include(
+            "bibliotheca/common/v1/**",
+            "bibliotheca/auth/v1/**",
+            "bibliotheca/users/v1/**",
+        )
       }
       into(layout.buildDirectory.dir("contract-protos"))
     }

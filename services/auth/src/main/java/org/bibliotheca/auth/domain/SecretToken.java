@@ -7,15 +7,15 @@ import java.security.SecureRandom;
 import java.util.Base64;
 
 /**
- * The secret in an emailed link (verify email, reset password). Only its SHA-256 hash is stored, so
- * a copy of the database opens no link. 32 random bytes are too many to guess, so a plain hash
- * (with no salt or slow hashing) is enough.
+ * A secret auth hands out: the token in an emailed link, or a refresh token. Only its SHA-256 hash
+ * is stored, so a copy of the database opens nothing. 32 random bytes are too many to guess, so a
+ * plain hash (with no salt or slow hashing) is enough.
  */
-public final class LinkToken {
+public final class SecretToken {
 
   private static final SecureRandom RANDOM = new SecureRandom();
 
-  private LinkToken() {}
+  private SecretToken() {}
 
   /** URL-safe, 43 characters. */
   public static String create() {

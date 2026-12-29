@@ -12,3 +12,11 @@ message AccountRegistered {
   bibliotheca.common.v1.Envelope envelope = 1;
   string account_id = 2; // UUIDv7
 }
+
+// Topic: auth.session.started.v1. Listeners: notification.
+// A person signed in: a new session, on a new or known device.
+message SessionStarted {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string account_id = 2; // UUIDv7
+  string session_id = 3; // UUIDv7
+}

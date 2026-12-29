@@ -42,9 +42,11 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 
 | Table | Key columns |
 | --- | --- |
-| `credentials` | `account_id`, `email` (unique, case-insensitive), `password_hash` (Argon2id), `email_verified_at` |
+| `credentials` | `account_id`, `email` (unique, case-insensitive), `password_hash` (Argon2id), `email_verified_at`, `suspended_at` |
 | `mfa_factors` | `account_id`, `type` (totp, backup_codes), `secret_encrypted`, `confirmed_at` |
-| `sessions` | `id`, `account_id`, `device_id`, `refresh_token_hash`, `expires_at`, `revoked_at` |
+| `sessions` | `id`, `account_id`, `device_id` (piece 6), `created_at`, `last_used_at`, `ended_at`, `end_reason` |
+| `refresh_tokens` | `token_hash`, `session_id`, `issued_at`, `used_at` (a second use ends the session) |
+| `sign_in_failures` | `address_hash` (SHA-256 of the address), `failures`, `first_failed_at`, `locked_until` |
 | `pupil_credentials` | `account_id`, `tenant_id`, `school_code`, `qr_token_hash`, `picture_password_hash`, `revoked_at` |
 | `password_resets` | `token_hash`, `account_id`, `expires_at`, `used_at` |
 | `email_verifications` | `token_hash` (SHA-256 of the link's token), `account_id`, `expires_at`, `used_at` |

@@ -1,0 +1,75 @@
+package org.bibliotheca.auth.application;
+
+import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JOSEObjectType;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.crypto.RSASSASigner;
+import com.nimbusds.jose.jwk.RSAKey;
+import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.SignedJWT;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Date;
+import java.util.List;
+import java.util.UUID;
+import org.bibliotheca.auth.domain.SessionPolicy;
+import org.bibliotheca.platform.ids.Ids;
+
+/**
+ * Signs access tokens (docs/API.md, "Authentication"). Claims: {@code sub} the account, {@code sid}
+ * the session, {@code email_verified}, and {@code amr} how the person proved who they are. Roles
+ * and {@code tenant_id} come with role switching (ACC-10).
+ */
+public final class TokenIssuer {
+
+  private final SigningKeys keys;
+  private final SessionPolicy policy;
+  private final String issuer;
+  private final String audience;
+  private final Clock clock;
+
+  public TokenIssuer(
+      SigningKeys keys, SessionPolicy policy, String issuer, String audience, Clock clock) {
+    this.keys = keys;
+    this.policy = policy;
+    this.issuer = issuer;
+    this.audience = audience;
+    this.clock = clock;
+  }
+
+  public long lifetimeSeconds() {
+    return policy.accessToken().toSeconds();
+  }
+
+  public String issue(UUID accountId, UUID sessionId, boolean emailVerified) {
+    RSAKey key =
+        keys.signingKey().orElseThrow(() -> new IllegalStateException("no signing key yet"));
+    Instant now = clock.instant();
+    JWTClaimsSet claims =
+        new JWTClaimsSet.Builder()
+            .issuer(issuer)
+            .subject(accountId.toString())
+            .audience(audience)
+            .issueTime(Date.from(now))
+            .expirationTime(Date.from(now.plus(policy.accessToken())))
+            .jwtID(Ids.newId().toString())
+            .claim("sid", sessionId.toString())
+            .claim("email_verified", emailVerified)
+            .claim("amr", List.of("pwd"))
+            .build();
+    SignedJWT jwt =
+        new SignedJWT(
+            new JWSHeader.Builder(JWSAlgorithm.RS256)
+                .keyID(key.getKeyID())
+                .type(JOSEObjectType.JWT)
+                .build(),
+            claims);
+    try {
+      jwt.sign(new RSASSASigner(key));
+    } catch (JOSEException e) {
+      throw new IllegalStateException("could not sign a token", e);
+    }
+    return jwt.serialize();
+  }
+}

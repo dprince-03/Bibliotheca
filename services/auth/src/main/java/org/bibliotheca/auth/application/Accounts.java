@@ -5,12 +5,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import org.bibliotheca.auth.domain.EmailAddress;
-import org.bibliotheca.auth.domain.LinkToken;
 import org.bibliotheca.auth.domain.PasswordPolicy;
+import org.bibliotheca.auth.domain.SecretToken;
 import org.bibliotheca.platform.ids.Ids;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /** Sign-up and email verification (ACC-01). */
@@ -82,12 +80,12 @@ public class Accounts {
     transactions.executeWithoutResult(status -> {
       if (!credentials.add(accountId, email, hash)) {
         UUID owner = credentials.byEmail(email).orElseThrow().accountId();
-        afterCommit(() -> messages.alreadyRegistered(owner, email));
+        AfterCommit.run(() -> messages.alreadyRegistered(owner, email));
         return;
       }
       events.registered(accountId);
       String link = issueVerification(accountId);
-      afterCommit(() -> messages.verifyEmail(accountId, email, link));
+      AfterCommit.run(() -> messages.verifyEmail(accountId, email, link));
     });
   }
 
@@ -104,7 +102,7 @@ public class Accounts {
                     .filter(c -> c.verifiedAt() == null)
                     .ifPresent(c -> {
                       String link = issueVerification(c.accountId());
-                      afterCommit(() -> messages.verifyEmail(c.accountId(), c.email(), link));
+                      AfterCommit.run(() -> messages.verifyEmail(c.accountId(), c.email(), link));
                     })));
   }
 
@@ -121,7 +119,7 @@ public class Accounts {
     return Boolean.TRUE.equals(
         transactions.execute(status ->
             verifications
-                .use(LinkToken.hash(token), now)
+                .use(SecretToken.hash(token), now)
                 .map(account -> {
                   credentials.markVerified(account, now);
                   return true;
@@ -130,20 +128,9 @@ public class Accounts {
   }
 
   private String issueVerification(UUID accountId) {
-    String token = LinkToken.create();
+    String token = SecretToken.create();
     verifications.replace(
-        accountId, LinkToken.hash(token), clock.instant().plus(VERIFICATION_LINK_LIFETIME));
+        accountId, SecretToken.hash(token), clock.instant().plus(VERIFICATION_LINK_LIFETIME));
     return links.verifyEmail(token);
-  }
-
-  /** Messages go out only for work that committed: never a link to an account that isn't there. */
-  private static void afterCommit(Runnable send) {
-    TransactionSynchronizationManager.registerSynchronization(
-        new TransactionSynchronization() {
-          @Override
-          public void afterCommit() {
-            send.run();
-          }
-        });
   }
 }

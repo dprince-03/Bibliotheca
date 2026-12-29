@@ -45,7 +45,7 @@ components:
       required: [account_id, type, email]
       properties:
         account_id: { type: string, format: uuid }
-        type: { type: string, enum: [verify_email, already_registered] }
+        type: { type: string, enum: [verify_email, already_registered, sign_in_locked] }
         email:
           type: string
           format: email

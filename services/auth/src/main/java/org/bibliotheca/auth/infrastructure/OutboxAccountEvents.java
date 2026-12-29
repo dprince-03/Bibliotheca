@@ -1,6 +1,7 @@
 package org.bibliotheca.auth.infrastructure;
 
 import bibliotheca.auth.v1.Events.AccountRegistered;
+import bibliotheca.auth.v1.Events.SessionStarted;
 import bibliotheca.common.v1.EnvelopeOuterClass.Envelope;
 import java.util.UUID;
 import org.bibliotheca.auth.application.AccountEvents;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Component;
 class OutboxAccountEvents implements AccountEvents {
 
   static final String REGISTERED = "auth.account.registered.v1";
+  static final String SESSION_STARTED = "auth.session.started.v1";
 
   private final Outbox outbox;
   private final EventEnvelopes envelopes;
@@ -31,6 +33,17 @@ class OutboxAccountEvents implements AccountEvents {
             .setAccountId(accountId.toString())
             .build();
     outbox.add(REGISTERED, accountId.toString(), event.toByteArray());
+  }
+
+  @Override
+  public void sessionStarted(UUID accountId, UUID sessionId) {
+    SessionStarted event =
+        SessionStarted.newBuilder()
+            .setEnvelope(envelope())
+            .setAccountId(accountId.toString())
+            .setSessionId(sessionId.toString())
+            .build();
+    outbox.add(SESSION_STARTED, accountId.toString(), event.toByteArray());
   }
 
   private Envelope envelope() {

@@ -14,7 +14,7 @@ Updated 2026-12-29. Tick a row's **Done** box when its branch is merged.
 | `feat/s0-platform` | Merged (PR #103) | `services/platform`, version 0.1.0. Not tagged yet: tag `platform-v0.1.0` after `feat/s0-audit` merges, because that branch fixes the publishing step. CI builds services against the library in the same commit, so it does not wait for the tag |
 | `feat/s0-audit` | Merged (PR #104) | 19 tests pass against real PostgreSQL and Kafka; CI passes. Also adds the `audit.action.recorded.v1` contract and fixes the library's publishing step |
 | `chore/s0-local-platform` | Merged (PR #106; #105 went to `feat/s0-audit` first) | The local kind cluster, its dependencies, Tempo and Grafana, the gateway and `audit` on it, and the smoke test, which passes: slice 0's "done when" holds. Also fixes the Java Dockerfiles, which could not start the OpenTelemetry agent |
-| `feat/s1-auth` | In progress, pushed piece by piece (the owner's rule, 2026-12-29) | 1. Signing keys and `GET /v1/jwks`: done. 2. Sign-up and email verification: done. Next: 3. sign-in, tokens, sign-out; 4. two-step sign-in; 5. password reset; 6. sessions and devices; 7. role switching |
+| `feat/s1-auth` | In progress, pushed piece by piece (the owner's rule, 2026-12-29) | 1. Signing keys and `GET /v1/jwks`: done. 2. Sign-up and email verification: done. 3. Sign-in, tokens, sign-out: done. Next: 4. two-step sign-in; 5. password reset; 6. sessions and devices; 7. role switching |
 | `chore/s0-contracts` | Merged (PR #107) | The name check (`make -C contracts names`, in CI). It found one bad name, `push.send.requested.v1`, now `notification.push.requested.v1` |
 
 **Next:**

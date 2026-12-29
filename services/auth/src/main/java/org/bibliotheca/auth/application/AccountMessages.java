@@ -18,4 +18,7 @@ public interface AccountMessages {
    * sign-up never shows a stranger which addresses have accounts.
    */
   void alreadyRegistered(UUID accountId, EmailAddress to);
+
+  /** Too many failed sign-ins locked the address for a while (a lockout notice). */
+  void signInLocked(UUID accountId, EmailAddress to);
 }
