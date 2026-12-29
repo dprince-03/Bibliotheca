@@ -2,6 +2,7 @@
 
 ## 2026-12-29
 
+- `docs/BUILD_PLAN.md`: `feat/s1-auth` merged (PR #109); `feat/s1-users` is next.
 - Cross-check before the `feat/s1-auth` pull request. The gateway now
   routes `auth`'s paths, and `/v1/devices` goes to `notification`.
   `contractcheck` checks the gateway's routes against the OpenAPI
