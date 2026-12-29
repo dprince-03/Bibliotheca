@@ -9,6 +9,7 @@ Proves who a person is: credentials, sessions, tokens and two-step sign-in. Slic
 - **Sign-up** (`POST /v1/accounts`, ACC-01): checks the address and the password (10 to 128 characters, not in a known breach), stores an Argon2id hash, publishes `auth.account.registered.v1`, and sends a verification link. A taken address gets the same 202 and its owner an email.
 - **Email verification** (`POST /v1/email-verifications`, `POST /v1/email-verification-links`): a link works once, for 24 hours; a new one replaces the old.
 - **Sign-in** (`POST /v1/sessions`): a 10-minute access token (`sub`, `sid`, `email_verified`, `amr`) and a refresh token, and `auth.session.started.v1`. A wrong password and an unknown address get the same 401. Ten failures for one address in 15 minutes lock it for 15 minutes; the owner is told.
+- **Two-step sign-in** (`/v1/mfa`, ACC-03, ACC-04): an authenticator app (RFC 6238) and ten backup codes. With it on, sign-in answers 202 with a 5-minute challenge, finished at `POST /v1/sessions/two-step`; tokens then carry `amr: [pwd, otp, mfa]`. Changes go to audit.
 - **Refresh** (`POST /v1/tokens`): a refresh token works once; a second use ends the session. Sessions end after 30 days unused or 90 days in all.
 - **Sign-out** (`DELETE /v1/sessions/current`).
 - **Account status** from `users`: `users.account.suspended.v1` ends every session and refuses sign-in; `users.account.deleted.v1` erases the credentials and sessions, so the address can sign up again.

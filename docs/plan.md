@@ -904,6 +904,9 @@ Proposed (not agreed):
   token ends its session. Token claims `sid`, `email_verified` and `amr`.
 - `auth.session.started.v1` (account and session IDs) for the "new
   sign-in" message.
+- Two-step sign-in: sign-in answers 202 with a 5-minute challenge, and
+  `POST /v1/sessions/two-step` finishes it. Ten backup codes. Audit actions
+  `auth.mfa.enabled`, `auth.mfa.disabled`, `auth.backup-codes.replaced`.
 
 Explicitly open questions:
 

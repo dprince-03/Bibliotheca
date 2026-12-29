@@ -12,7 +12,11 @@ public final class SignInRefused extends RuntimeException {
     SIGN_IN_LOCKED,
     ACCOUNT_SUSPENDED,
     /** Unknown, used, ended or expired refresh token: sign in again. */
-    REFRESH_TOKEN_INVALID
+    REFRESH_TOKEN_INVALID,
+    /** The two-step challenge expired, was used, or had too many wrong codes: sign in again. */
+    MFA_CHALLENGE_INVALID,
+    /** A wrong app or backup code; the challenge can be tried again. */
+    MFA_CODE_INVALID
   }
 
   private final Reason reason;

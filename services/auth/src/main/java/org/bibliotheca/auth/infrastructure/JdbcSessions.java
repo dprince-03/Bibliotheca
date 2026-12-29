@@ -23,11 +23,13 @@ class JdbcSessions implements SessionStore {
   @Override
   public void create(Session session, byte[] refreshTokenHash) {
     jdbc.update(
-        "insert into sessions (id, account_id, created_at, last_used_at) values (?, ?, ?, ?)",
+        "insert into sessions (id, account_id, created_at, last_used_at, two_step)"
+            + " values (?, ?, ?, ?, ?)",
         session.id(),
         session.accountId(),
         Timestamp.from(session.createdAt()),
-        Timestamp.from(session.lastUsedAt()));
+        Timestamp.from(session.lastUsedAt()),
+        session.twoStep());
     jdbc.update(
         "insert into refresh_tokens (token_hash, session_id, issued_at) values (?, ?, ?)",
         refreshTokenHash,
@@ -41,7 +43,8 @@ class JdbcSessions implements SessionStore {
     // second always sees the first's use.
     return jdbc
         .query(
-            "select s.id, s.account_id, s.created_at, s.last_used_at, s.ended_at, t.used_at"
+            "select s.id, s.account_id, s.created_at, s.last_used_at, s.ended_at, s.two_step,"
+                + " t.used_at"
                 + " from refresh_tokens t join sessions s on s.id = t.session_id"
                 + " where t.token_hash = ? for update of s",
             (rs, n) -> new RefreshToken(session(rs), instant(rs, "used_at")),
@@ -106,7 +109,8 @@ class JdbcSessions implements SessionStore {
         rs.getObject("account_id", UUID.class),
         instant(rs, "created_at"),
         instant(rs, "last_used_at"),
-        instant(rs, "ended_at"));
+        instant(rs, "ended_at"),
+        rs.getBoolean("two_step"));
   }
 
   private static Instant instant(ResultSet rs, String column) throws SQLException {

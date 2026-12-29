@@ -15,7 +15,16 @@ public interface SessionStore {
     DELETED
   }
 
-  record Session(UUID id, UUID accountId, Instant createdAt, Instant lastUsedAt, Instant endedAt) {
+  /**
+   * @param twoStep whether sign-in passed two-step sign-in
+   */
+  record Session(
+      UUID id,
+      UUID accountId,
+      Instant createdAt,
+      Instant lastUsedAt,
+      Instant endedAt,
+      boolean twoStep) {
 
     public boolean active() {
       return endedAt == null;

@@ -108,6 +108,13 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '202':
+          description: >-
+            The password was right and two-step sign-in is on. Send an app or backup code with
+            the challenge to /sessions/two-step within expires_in seconds.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TwoStepChallenge' }
         '403':
           description: ACCOUNT_SUSPENDED
           content:
@@ -120,6 +127,100 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /sessions/two-step:
+    post:
+      operationId: completeTwoStep
+      summary: Finish signing in with an app code or a backup code
+      description: >-
+        Public: the challenge proves the password. A challenge lasts 5 minutes and allows 5
+        wrong codes; then the person signs in again. An app code's 30-second step, and each
+        backup code, works once.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge, code]
+              properties:
+                challenge: { type: string, maxLength: 100 }
+                code: { type: string, description: '6 digits from the app, or a backup code' }
+      responses:
+        '201':
+          description: Signed in; amr holds otp and mfa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenPair' }
+        '401':
+          description: MFA_CODE_INVALID (try again) or MFA_CHALLENGE_INVALID (sign in again)
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /mfa:
+    get:
+      operationId: getTwoStepStatus
+      summary: Whether the signed-in person has two-step sign-in on
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [totp, backup_codes_left]
+                properties:
+                  totp: { type: boolean }
+                  backup_codes_left: { type: integer }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /mfa/totp:
+    post:
+      operationId: startTotp
+      summary: Start setting up an authenticator app
+      description: A new secret, shown once. It works only after a code confirms it.
+      responses:
+        '201':
+          description: The secret, and the link a QR code shows
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [secret, otpauth_uri]
+                properties:
+                  secret: { type: string, description: Base32 }
+                  otpauth_uri: { type: string }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /mfa/totp/confirmations:
+    post:
+      operationId: confirmTotp
+      summary: Turn two-step sign-in on with a first code from the app
+      requestBody: { $ref: '#/components/requestBodies/Code' }
+      responses:
+        '200': { $ref: '#/components/responses/BackupCodes' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /mfa/totp/removals:
+    post:
+      operationId: removeTotp
+      summary: Turn two-step sign-in off, with an app or backup code
+      requestBody: { $ref: '#/components/requestBodies/Code' }
+      responses:
+        '204': { description: Off; the backup codes are gone too }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /mfa/backup-codes:
+    post:
+      operationId: replaceBackupCodes
+      summary: New backup codes, with an app or backup code; the old ones stop working
+      requestBody: { $ref: '#/components/requestBodies/Code' }
+      responses:
+        '200': { $ref: '#/components/responses/BackupCodes' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409': { $ref: '../common/v1.yaml#/components/responses/Problem' }
   /sessions/current:
     delete:
       operationId: signOut
@@ -182,7 +283,36 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  requestBodies:
+    Code:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [code]
+            properties:
+              code: { type: string, description: '6 digits from the app, or a backup code' }
+  responses:
+    BackupCodes:
+      description: Ten one-time backup codes, shown once (Cache-Control no-store)
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [backup_codes]
+            properties:
+              backup_codes:
+                type: array
+                items: { type: string, pattern: '^[2-9A-HJKMNP-Z]{5}-[2-9A-HJKMNP-Z]{5}$' }
   schemas:
+    TwoStepChallenge:
+      type: object
+      required: [mfa_required, challenge, expires_in]
+      properties:
+        mfa_required: { type: boolean, const: true }
+        challenge: { type: string }
+        expires_in: { type: integer }
     SignUp:
       type: object
       required: [email, password]
@@ -198,7 +328,7 @@ components:
           type: string
           description: >-
             A JWT for 10 minutes. Claims: sub (the account), sid (the session), email_verified,
-            amr (how the person proved who they are: pwd), iss, aud, iat, exp, jti
+            amr (how the person proved who they are: pwd, and otp and mfa after two-step sign-in), iss, aud, iat, exp, jti
         token_type: { type: string, const: Bearer }
         expires_in: { type: integer, description: Seconds the access token lasts }
         refresh_token: { type: string, description: Opaque; works once }

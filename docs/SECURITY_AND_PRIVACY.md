@@ -19,6 +19,7 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 | Refresh tokens: opaque, rotate on every use; reuse of an old one revokes the whole session family | P |
 | Sign-in throttling per account and per IP; lockout notices by email | P |
 | Throttling in `auth`: 10 failed sign-ins for one address within 15 minutes lock it for 15 minutes, even against the right password. Counted per address whether or not it has an account (stored as a SHA-256 of the address), so a lock shows nothing. The owner gets one notice per lock. The gateway limits each IP address | P (2026-12-29) |
+| Two-step sign-in: RFC 6238 codes (SHA-1, 6 digits, 30 seconds, one step of drift either way); no step works twice. Ten backup codes of 10 characters, stored as salted hashes, each working once. After a right password, a challenge lasts 5 minutes and allows 5 wrong codes. Turning it off or replacing backup codes needs a code. Turning it on or off and replacing codes are sent to audit | P (2026-12-29) |
 | Sessions end after 30 days unused or 90 days in all. Signing out ends the refresh token at once; access tokens already issued last until they expire (at most 10 minutes) | P (2026-12-29) |
 | Pupil sign-in: school code plus a signed QR token or picture password; session bound to one device; revocable by the school | D (mechanics P) |
 | Staff admin: separate domain, two-step sign-in, IP allowlist or VPN, shorter sessions (8 hours) | D (details P) |

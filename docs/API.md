@@ -79,7 +79,7 @@ Rules every REST API follows. Specs live in `contracts/openapi/<service>/v1.yaml
 
 - Clients send `Authorization: Bearer <access token>` (10-minute JWT from `auth`).
 - The key set that checks tokens is `GET /v1/jwks` on `auth`: public, cached for 5 minutes (proposed 2026-12-29).
-- Access tokens also carry `sid` (the session), `email_verified`, and `amr` (how the person proved who they are: `pwd` now, `mfa` with two-step sign-in), plus `iss`, `aud`, `iat`, `exp` and `jti` (proposed 2026-12-29).
+- Access tokens also carry `sid` (the session), `email_verified`, and `amr` (how the person proved who they are: `pwd`, plus `otp` and `mfa` after two-step sign-in, RFC 8176), plus `iss`, `aud`, `iat`, `exp` and `jti` (proposed 2026-12-29).
 - Sign-in is `POST /v1/sessions`, a refresh is `POST /v1/tokens`, and sign-out is `DELETE /v1/sessions/current`, all on `auth` (proposed 2026-12-29).
 - The gateway validates the token and forwards verified claims; each service validates again (signature, audience, expiry) and checks role and ownership.
 - The tenant is carried in the `tenant_id` claim (decided 2026-12-25). Staff tokens have it; reader tokens do not. The account is the standard `sub` claim.

@@ -42,7 +42,11 @@ public final class TokenIssuer {
     return policy.accessToken().toSeconds();
   }
 
-  public String issue(UUID accountId, UUID sessionId, boolean emailVerified) {
+  /**
+   * @param twoStep whether the session passed two-step sign-in; {@code amr} then holds {@code otp}
+   *     and {@code mfa} (RFC 8176), which staff roles need
+   */
+  public String issue(UUID accountId, UUID sessionId, boolean emailVerified, boolean twoStep) {
     RSAKey key =
         keys.signingKey().orElseThrow(() -> new IllegalStateException("no signing key yet"));
     Instant now = clock.instant();
@@ -56,7 +60,7 @@ public final class TokenIssuer {
             .jwtID(Ids.newId().toString())
             .claim("sid", sessionId.toString())
             .claim("email_verified", emailVerified)
-            .claim("amr", List.of("pwd"))
+            .claim("amr", twoStep ? List.of("pwd", "otp", "mfa") : List.of("pwd"))
             .build();
     SignedJWT jwt =
         new SignedJWT(

@@ -5,7 +5,7 @@ description: Git and GitHub workflow conventions — Conventional Commit message
 
 # Git workflow
 
-**Authority:** `docs/GIT_WORKFLOW.md` and `docs/CONTRIBUTING.md` win over this skill.
+**Authority:** `docs/GIT_WORKFLOW.md` and `CONTRIBUTING.md` win over this skill.
 
 **Claude does not stage, commit, push or run destructive Git commands in this repository** (`.claude/settings.json` blocks them; the owner commits). Claude writes commit messages, branch names, pull request text and changelog lines for the owner to use, and may run read-only Git commands.
 

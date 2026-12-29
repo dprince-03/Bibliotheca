@@ -69,6 +69,7 @@ val contractProtos =
         include(
             "bibliotheca/common/v1/**",
             "bibliotheca/auth/v1/**",
+            "bibliotheca/audit/v1/**",
             "bibliotheca/users/v1/**",
         )
       }

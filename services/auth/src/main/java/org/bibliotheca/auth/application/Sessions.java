@@ -24,12 +24,27 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class Sessions {
 
-  /** What a client gets: a short access token and a refresh token for the next one. */
-  public record Tokens(UUID sessionId, String accessToken, long expiresIn, String refreshToken) {}
+  /** What a right password gets: tokens, or a challenge when two-step sign-in is on. */
+  public sealed interface SignInResult {}
+
+  /** A short access token and a refresh token for the next one. */
+  public record Tokens(UUID sessionId, String accessToken, long expiresIn, String refreshToken)
+      implements SignInResult {}
+
+  /** The token to send with the app or backup code, to {@code POST /v1/sessions/two-step}. */
+  public record Challenge(String token, long expiresIn) implements SignInResult {}
+
+  /** How long the person has to enter a code (proposed 2026-12-29). */
+  public static final Duration CHALLENGE_LIFETIME = Duration.ofMinutes(5);
+
+  /** Wrong codes before a challenge stops working and the password is needed again. */
+  public static final int CHALLENGE_ATTEMPTS = 5;
 
   private final Credentials credentials;
   private final SessionStore sessions;
   private final SignInFailures failures;
+  private final TwoStep twoStep;
+  private final MfaChallenges challenges;
   private final PasswordHasher hasher;
   private final TokenIssuer tokens;
   private final AccountEvents events;
@@ -46,6 +61,8 @@ public class Sessions {
       Credentials credentials,
       SessionStore sessions,
       SignInFailures failures,
+      TwoStep twoStep,
+      MfaChallenges challenges,
       PasswordHasher hasher,
       TokenIssuer tokens,
       AccountEvents events,
@@ -57,6 +74,8 @@ public class Sessions {
     this.credentials = credentials;
     this.sessions = sessions;
     this.failures = failures;
+    this.twoStep = twoStep;
+    this.challenges = challenges;
     this.hasher = hasher;
     this.tokens = tokens;
     this.events = events;
@@ -70,15 +89,16 @@ public class Sessions {
 
   private sealed interface Outcome {}
 
-  private record Started(Tokens tokens) implements Outcome {}
+  private record Started(SignInResult result) implements Outcome {}
 
   private record Refused(SignInRefused refusal) implements Outcome {}
 
   /**
+   * @return tokens, or a challenge when the account has two-step sign-in on
    * @throws SignInRefused {@code SIGN_IN_FAILED}, {@code SIGN_IN_LOCKED} or {@code
    *     ACCOUNT_SUSPENDED}
    */
-  public Tokens signIn(String rawEmail, String rawPassword) {
+  public SignInResult signIn(String rawEmail, String rawPassword) {
     Optional<EmailAddress> parsed = EmailAddress.parse(rawEmail);
     if (parsed.isEmpty()
         || rawPassword == null
@@ -117,10 +137,59 @@ public class Sessions {
           if (credential.suspendedAt() != null) {
             return new Refused(new SignInRefused(Reason.ACCOUNT_SUSPENDED));
           }
-          return new Started(start(credential, now));
+          if (twoStep.on(credential.accountId())) {
+            String token = SecretToken.create();
+            challenges.create(
+                SecretToken.hash(token), credential.accountId(), now.plus(CHALLENGE_LIFETIME));
+            return new Started(new Challenge(token, CHALLENGE_LIFETIME.toSeconds()));
+          }
+          return new Started(start(credential, now, false));
         });
     return switch (outcome) {
-      case Started started -> started.tokens();
+      case Started started -> started.result();
+      case Refused refused -> throw refused.refusal();
+    };
+  }
+
+  /**
+   * The second step: an app code or a backup code for a challenge from {@link #signIn}.
+   *
+   * @throws SignInRefused {@code MFA_CODE_INVALID} (try again) or {@code MFA_CHALLENGE_INVALID}
+   *     (sign in again)
+   */
+  public Tokens completeTwoStep(String challengeToken, String code) {
+    if (challengeToken == null || challengeToken.length() > 100) {
+      throw new SignInRefused(Reason.MFA_CHALLENGE_INVALID);
+    }
+    byte[] hash = SecretToken.hash(challengeToken);
+    Outcome outcome =
+        transactions.execute(status -> {
+          Instant now = clock.instant();
+          Optional<MfaChallenges.Challenge> found = challenges.lock(hash);
+          if (found.isEmpty()
+              || found.get().usedAt() != null
+              || !now.isBefore(found.get().expiresAt())
+              || found.get().attempts() >= CHALLENGE_ATTEMPTS) {
+            return new Refused(new SignInRefused(Reason.MFA_CHALLENGE_INVALID));
+          }
+          UUID accountId = found.get().accountId();
+          Optional<Credentials.Credential> credential = credentials.byAccount(accountId);
+          if (credential.isEmpty() || credential.get().suspendedAt() != null) {
+            return new Refused(new SignInRefused(Reason.MFA_CHALLENGE_INVALID));
+          }
+          if (!twoStep.on(accountId)) { // turned off since the password step
+            challenges.markUsed(hash, now);
+            return new Refused(new SignInRefused(Reason.MFA_CHALLENGE_INVALID));
+          }
+          if (!twoStep.check(accountId, code)) {
+            challenges.recordFailure(hash); // this commits
+            return new Refused(new SignInRefused(Reason.MFA_CODE_INVALID));
+          }
+          challenges.markUsed(hash, now);
+          return new Started(start(credential.get(), now, true));
+        });
+    return switch (outcome) {
+      case Started started -> (Tokens) started.result();
       case Refused refused -> throw refused.refusal();
     };
   }
@@ -161,12 +230,15 @@ public class Sessions {
               new Tokens(
                   session.id(),
                   tokens.issue(
-                      session.accountId(), session.id(), credential.get().verifiedAt() != null),
+                      session.accountId(),
+                      session.id(),
+                      credential.get().verifiedAt() != null,
+                      session.twoStep()),
                   tokens.lifetimeSeconds(),
                   next));
         });
     return switch (outcome) {
-      case Started started -> started.tokens();
+      case Started started -> (Tokens) started.result();
       case Refused refused -> throw refused.refusal();
     };
   }
@@ -181,16 +253,17 @@ public class Sessions {
             sessionId, accountId, SessionStore.EndReason.SIGNED_OUT, clock.instant()));
   }
 
-  private Tokens start(Credentials.Credential credential, Instant now) {
+  private Tokens start(Credentials.Credential credential, Instant now, boolean passedTwoStep) {
     UUID sessionId = Ids.newId();
     String refreshToken = SecretToken.create();
     sessions.create(
-        new SessionStore.Session(sessionId, credential.accountId(), now, now, null),
+        new SessionStore.Session(sessionId, credential.accountId(), now, now, null, passedTwoStep),
         SecretToken.hash(refreshToken));
     events.sessionStarted(credential.accountId(), sessionId);
     return new Tokens(
         sessionId,
-        tokens.issue(credential.accountId(), sessionId, credential.verifiedAt() != null),
+        tokens.issue(
+            credential.accountId(), sessionId, credential.verifiedAt() != null, passedTwoStep),
         tokens.lifetimeSeconds(),
         refreshToken);
   }

@@ -31,6 +31,11 @@ class SessionsController {
 
   record Refresh(String refreshToken) {}
 
+  record TwoStepCode(String challenge, String code) {}
+
+  /** Two-step sign-in is on: send a code with this challenge. */
+  record ChallengeBody(boolean mfaRequired, String challenge, long expiresIn) {}
+
   record TokenPair(
       String sessionId, String accessToken, String tokenType, long expiresIn, String refreshToken) {
 
@@ -50,10 +55,28 @@ class SessionsController {
     this.sessions = sessions;
   }
 
-  /** Public. 201: a new session, with its tokens. Never cached, by any cache. */
+  /**
+   * Public. 201: a new session, with its tokens. 202: the password was right and two-step sign-in
+   * is on; send a code. Never cached, by any cache.
+   */
   @PostMapping("/v1/sessions")
-  ResponseEntity<TokenPair> signIn(@RequestBody SignIn body) {
-    Sessions.Tokens tokens = sessions.signIn(body.email(), body.password());
+  ResponseEntity<?> signIn(@RequestBody SignIn body) {
+    return switch (sessions.signIn(body.email(), body.password())) {
+      case Sessions.Tokens tokens -> created(tokens);
+      case Sessions.Challenge challenge ->
+          ResponseEntity.accepted()
+              .cacheControl(CacheControl.noStore())
+              .body(new ChallengeBody(true, challenge.token(), challenge.expiresIn()));
+    };
+  }
+
+  /** Public: the challenge is the proof of the password. */
+  @PostMapping("/v1/sessions/two-step")
+  ResponseEntity<TokenPair> twoStep(@RequestBody TwoStepCode body) {
+    return created(sessions.completeTwoStep(body.challenge(), body.code()));
+  }
+
+  private static ResponseEntity<TokenPair> created(Sessions.Tokens tokens) {
     return ResponseEntity.created(URI.create("/v1/sessions/" + tokens.sessionId()))
         .cacheControl(CacheControl.noStore())
         .body(TokenPair.of(tokens));
@@ -111,6 +134,18 @@ class SessionsController {
                   "REFRESH_TOKEN_INVALID",
                   "Sign in again",
                   "This session has ended.");
+          case MFA_CHALLENGE_INVALID ->
+              Problems.create(
+                  HttpStatus.UNAUTHORIZED,
+                  "MFA_CHALLENGE_INVALID",
+                  "Sign in again",
+                  "This sign-in has expired. Enter your password again.");
+          case MFA_CODE_INVALID ->
+              Problems.create(
+                  HttpStatus.UNAUTHORIZED,
+                  "MFA_CODE_INVALID",
+                  "Wrong code",
+                  "The code is wrong or was already used.");
         };
     ResponseEntity.BodyBuilder response =
         ResponseEntity.status(problem.getStatus())

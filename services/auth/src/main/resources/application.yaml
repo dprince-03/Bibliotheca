@@ -28,6 +28,7 @@ bibliotheca:
       - /v1/email-verification-links
       - /v1/email-verifications
       - /v1/sessions # sign-in; signing out needs a token (SessionsController)
+      - /v1/sessions/two-step
       - /v1/tokens
       - /v1/dev/** # exists only with dev-mailbox on
   auth:

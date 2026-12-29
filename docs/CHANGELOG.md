@@ -2,6 +2,11 @@
 
 ## 2026-12-29
 
+- `feat/s1-auth`, piece 4: two-step sign-in with an authenticator app and
+  backup codes. Updated the `auth` contract, `API.md`,
+  `SECURITY_AND_PRIVACY.md`, `DATA_MODEL.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md` and `services/auth/PERSONAL_DATA.md`. Fixed the
+  links to `CONTRIBUTING.md`, which moved to the repository root.
 - `feat/s1-auth`, piece 3: sign-in, token refresh, sign-out, throttling,
   and suspended and deleted accounts. Added `auth.session.started.v1` to
   the contracts and `docs/EVENTS_AND_JOBS.md`; the paths to the `auth`

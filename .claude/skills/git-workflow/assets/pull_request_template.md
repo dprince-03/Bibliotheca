@@ -7,7 +7,7 @@
 ## Screenshots
 <!-- UI changes only: light and dark, phone and desktop, each state. -->
 
-## Checklist (docs/CONTRIBUTING.md)
+## Checklist (CONTRIBUTING.md)
 - [ ] Touches one service or client, unless it is a contract change
 - [ ] `contracts/` updated first if an API, event or job changed; `buf lint`, `buf breaking` and the OpenAPI diff pass
 - [ ] Tests added or updated (docs/TESTING.md), including another tenant getting 404
