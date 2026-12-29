@@ -15,6 +15,7 @@ Updated 2026-12-29. Tick a row's **Done** box when its branch is merged.
 | `feat/s0-audit` | Merged (PR #104) | 19 tests pass against real PostgreSQL and Kafka; CI passes. Also adds the `audit.action.recorded.v1` contract and fixes the library's publishing step |
 | `chore/s0-local-platform` | Merged (PR #106; #105 went to `feat/s0-audit` first) | The local kind cluster, its dependencies, Tempo and Grafana, the gateway and `audit` on it, and the smoke test, which passes: slice 0's "done when" holds. Also fixes the Java Dockerfiles, which could not start the OpenTelemetry agent |
 | `feat/s1-auth` | Merged (PR #109), pushed piece by piece (the owner's rule, 2026-12-29) | All seven pieces: signing keys, sign-up, sign-in, two-step sign-in, password reset, sessions and devices, the account switcher. 72 tests pass against real PostgreSQL and Kafka; CI passes. Also routes `auth`'s paths in the gateway and adds the gateway route check to `contractcheck`. Messages still go to a stand-in until `feat/s1-notification` |
+| `feat/s1-users` | In progress, pushed piece by piece | 1. People, profile and preferences: done. 2. Account deletion: done. Role grants move to `feat/s2-users`, where the plan already has them (proposed) |
 | `chore/s0-contracts` | Merged (PR #107) | The name check (`make -C contracts names`, in CI). It found one bad name, `push.send.requested.v1`, now `notification.push.requested.v1` |
 
 **Next:**

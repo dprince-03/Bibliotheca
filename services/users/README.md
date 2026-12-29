@@ -1,6 +1,14 @@
 # users
 
-A runnable shell: it starts, answers `/healthz` and `/readyz`, and has one passing test. No business logic yet.
+People: their accounts, profiles and preferences (slice 1, being built in `feat/s1-users`).
+
+- **People** (ACC-12): made on `auth.account.registered.v1`, or on the first call to `/v1/me` if the event is late. Statuses: invited, active, suspended, being deleted, deleted.
+- **Profile** (`GET`/`PATCH /v1/me`): display name, language and country, all optional. Changes are JSON Merge Patch.
+- **Preferences** (`GET`/`PATCH /v1/me/preferences`, RD-03, RD-10): low-data mode and how books look.
+- **Deletion** (`POST`/`GET`/`DELETE /v1/me/deletion`, ACC-07): 30 days to cancel; then an hourly sweep erases the profile and preferences and publishes `users.account.deleted.v1`.
+- No email address: it is kept only in `auth` (ADR 0023).
+
+Settings (environment variables): `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD`, `KAFKA_BOOTSTRAP_SERVERS`, `TOKEN_JWKS_URI`, `TOKEN_AUDIENCE`, `TOKEN_ISSUER`.
 
 | | |
 | --- | --- |

@@ -44,6 +44,7 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 | Purchases | The reader, the seller (order details, not reading), finance staff |
 | Which reader bought or read a book | Never the author: authors see totals only (D) |
 | Private messages (B2) | The people in the conversation; moderators only when reported (P) |
+| A person's email address | The person; `auth`, which keeps the only copy, and `notification` when it sends (ADR 0023, D) |
 | Identity documents | Verification staff only; we store the provider's result, not the ID images (P) |
 | Library registration documents | Verification staff only; encrypted, malware-scanned (P) |
 
@@ -82,7 +83,7 @@ When a school creates children's accounts, the school may become responsible for
 - Encryption at rest for databases, object storage and backups; field-level encryption for MFA secrets and bank details.
 - Secrets in a secrets manager; never in Git, images or logs.
 - No personal data in logs, traces, metric labels, events or error reports; IDs only.
-- Account deletion: 30-day wait, then each service's erasure worker removes personal data; financial records kept without the profile (D).
+- Account deletion: 30-day wait, then each service's erasure worker removes personal data; financial records kept without the profile (D). The account works during the wait, so the person can cancel; cancelling restores the status it had, so a suspended account stays suspended. An hourly sweep in `users` erases the profile and publishes `users.account.deleted.v1`; asking, cancelling and erasing are sent to audit (P, 2026-12-29).
 - Data export on request (P).
 - Data residency: set with the launch country.
 

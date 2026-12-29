@@ -59,13 +59,13 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 
 | Table | Key columns |
 | --- | --- |
-| `accounts` | `id`, `status` (invited, active, suspended, being_deleted, deleted), `deletion_requested_at` |
-| `profiles` | `account_id`, `display_name`, `language`, `country`, `birth_year` (children only, for age rules) |
+| `accounts` | `id`, `status` (invited, active, suspended, being_deleted, deleted), `created_at`, `status_changed_at`, `deletion_requested_at`, `erase_at`, `status_before_deletion`. No email address: it is kept only in `auth` (ADR 0023) |
+| `profiles` | `account_id`, `display_name`, `language` (BCP 47), `country` (ISO 3166-1 alpha-2), `birth_year` (children only, for age rules; with families) |
 | `families` | `id`; `family_members(family_id, account_id, role: parent \| child)` |
 | `child_settings` | `child_account_id`, `age_range`, `daily_goal_minutes`, `approve_purchases`, `approve_clubs` |
 | `consents` | `id`, `account_id`, `subject_account_id`, `type`, `given_at`, `withdrawn_at` |
 | `role_grants` | `account_id`, `tenant_id`, `role` (library_owner, manager, librarian, school_admin, school_librarian, teacher, author_owner, author_member), `granted_at`, `revoked_at` |
-| `preferences` | `account_id`, accessibility, low_data_mode, privacy settings |
+| `preferences` | `account_id`, `low_data_mode`, `theme`, `text_size`, `dyslexia_font`, `reduce_motion` (privacy settings later) |
 
 ## `library`
 
