@@ -874,6 +874,24 @@ Proposed (not agreed):
 - CI builds the local cluster and runs the smoke test on pull requests that
   change what it deploys.
 
+### auth, slice 1 (2026-12-29)
+
+Decisions (chosen by the project owner):
+
+- `feat/s1-auth` is one branch, written and pushed one piece at a time.
+- Decision F: verification and reset links reach the person through a
+  direct call from `auth` to `notification`; events carry only IDs.
+- The breached-password check uses the Have I Been Pwned range API.
+- Signing keys and authenticator secrets are stored in `auth`'s database,
+  encrypted under a master key from a Secret (ADR 0021).
+
+Proposed (not agreed):
+
+- Keys are RS256, 2048 bits. A new key is published a day before it signs;
+  the old one stays published a day after it stops. The key set is cached
+  for 5 minutes.
+- If the breached-password API is down, sign-up goes on without the check.
+
 ### Contracts (2026-12-28)
 
 Proposed (not agreed):

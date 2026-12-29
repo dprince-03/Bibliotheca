@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-29
+
+- `feat/s1-auth`, piece 1: signing keys, rotation and `GET /v1/jwks`. Wrote
+  ADR 0021 (keys and secrets encrypted in `auth`'s database), and recorded
+  the owner's slice 1 decisions (decision F, the breached-password check,
+  key storage, pushing the branch piece by piece) in `docs/plan.md`,
+  `docs/BUILD_PLAN.md`, `docs/SECURITY_AND_PRIVACY.md` and `docs/API.md`.
+
 ## 2026-12-28
 
 - Slice 0 is done: marked its branches merged in `docs/BUILD_PLAN.md`, and

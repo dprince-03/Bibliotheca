@@ -1,21 +1,19 @@
--- Baseline for auth. Forward-only and safe with the previous version running
--- (docs/DATA_MODEL.md, the database-migrations skill).
--- Events are written here in the same transaction as the change; a relay
--- publishes them to Kafka and keeps the trace (docs/EVENTS_AND_JOBS.md).
-create table outbox (
-  id uuid primary key,
-  topic text not null,
-  key text not null,
-  payload bytea not null,
-  traceparent text,
+-- Baseline for auth (docs/DATA_MODEL.md, the database-migrations skill). Forward-only.
+-- The platform library adds its own tables after this (platform_*).
+
+-- Keys that sign access tokens (ADR 0021). Not tenant-owned: one key set for the platform, so
+-- there is no row-level security. The private key is sealed with the master key, which is never
+-- stored here; the public key is kept in the clear for the key set.
+create table signing_keys (
+  kid uuid primary key,
+  algorithm text not null check (algorithm = 'RS256'),
+  public_jwk jsonb not null,
+  private_jwk_sealed bytea not null,
+  publish_from timestamptz not null,
+  sign_from timestamptz not null,
+  sign_until timestamptz not null,
+  publish_until timestamptz not null,
   created_at timestamptz not null default now(),
-  published_at timestamptz
-);
-
-create index outbox_unpublished on outbox (created_at) where published_at is null;
-
--- Every consumed event ID is recorded so a repeat changes nothing.
-create table processed_events (
-  event_id uuid primary key,
-  processed_at timestamptz not null default now()
+  constraint signing_keys_order check (
+    publish_from <= sign_from and sign_from < sign_until and sign_until <= publish_until)
 );

@@ -7,10 +7,44 @@ servers:
   - url: /v1
 security:
   - bearer: []
-paths: {}
+paths:
+  /jwks:
+    get:
+      operationId: getJwks
+      summary: The public keys that check access tokens
+      description: >-
+        A JSON Web Key Set (RFC 7517). Public: the gateway and every service fetch it. Cached for
+        5 minutes. A new key appears a day before it signs, and an old one stays a day after it
+        stops (docs/SECURITY_AND_PRIVACY.md).
+      security: []
+      responses:
+        '200':
+          description: The key set
+          headers:
+            Cache-Control: { schema: { type: string }, description: 'max-age=300, public' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JwkSet' }
 components:
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  schemas:
+    JwkSet:
+      type: object
+      required: [keys]
+      properties:
+        keys:
+          type: array
+          items:
+            type: object
+            required: [kty, kid, use, alg, n, e]
+            properties:
+              kty: { type: string, const: RSA }
+              kid: { type: string, format: uuid }
+              use: { type: string, const: sig }
+              alg: { type: string, const: RS256 }
+              n: { type: string, description: 'The modulus, base64url' }
+              e: { type: string, description: 'The exponent, base64url' }

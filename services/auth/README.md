@@ -1,6 +1,21 @@
 # auth
 
-A runnable shell: it starts, answers `/healthz` and `/readyz`, and has one passing test. No business logic yet.
+Proves who a person is: credentials, sessions, tokens and two-step sign-in. Slice 1 is being built on `feat/s1-auth`, one piece at a time (docs/BUILD_PLAN.md).
+
+## What it does so far
+
+- **Signing keys** (ADR 0021): RS256 keys that sign access tokens. Each signs for 90 days. A new key is in the key set a day before it signs, and the old one stays a day after. Every replica checks hourly; a PostgreSQL advisory lock lets only one change keys at a time. Private keys are stored sealed with AES-256-GCM under `AUTH_MASTER_KEY`.
+- **`GET /v1/jwks`**: the public keys, for the gateway and every service. Public, cached 5 minutes.
+- **Its own token check**: `auth` checks tokens against its keys in memory, with the platform library's rules and its own issuer.
+
+## Settings
+
+| Variable | What it is |
+| --- | --- |
+| `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` | Its PostgreSQL database |
+| `AUTH_MASTER_KEY` | 32 random bytes, base64 (`openssl rand -base64 32`). Encrypts the keys and secrets `auth` stores. Required: the service won't start without it. Keep it apart from database backups, and back it up: losing it loses every stored secret |
+| `TOKEN_ISSUER` | The `iss` of every token it signs |
+| `TOKEN_AUDIENCE` | The audience of the tokens it signs and accepts |
 
 | | |
 | --- | --- |

@@ -5,15 +5,26 @@ spring:
   threads:
     virtual:
       enabled: true
-  mvc:
-    problemdetails:
-      enabled: true # RFC 9457 errors (docs/API.md)
   jackson:
     property-naming-strategy: SNAKE_CASE
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/auth}
     username: ${DATABASE_USER:auth}
     password: ${DATABASE_PASSWORD:}
+
+bibliotheca:
+  security: # the platform library (services/platform/README.md)
+    audience: ${TOKEN_AUDIENCE:bibliotheca}
+    public-paths: ["/v1/jwks"]
+  outbox:
+    enabled: false # until auth publishes its first event
+  auth:
+    issuer: ${TOKEN_ISSUER:https://auth.bibliotheca.local}
+    master-key: ${AUTH_MASTER_KEY:} # 32 random bytes, base64; the service won't start without it
+    keys: # docs/SECURITY_AND_PRIVACY.md, "Authentication"
+      signing-period: 90d
+      publish-lead: 1d
+      publish-grace: 1d
 
 server:
   port: ${PORT:8080}

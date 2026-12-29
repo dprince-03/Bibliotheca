@@ -6,10 +6,13 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 
 | Rule | Label |
 | --- | --- |
-| Passwords hashed with Argon2id; minimum 10 characters; checked against known breached passwords | P |
+| Passwords hashed with Argon2id; minimum 10 characters; checked against known breached passwords | P (the breached-password check: D) |
+| The breached-password check uses the Have I Been Pwned range API: only the first 5 characters of the password's SHA-1 leave `auth`. If the API is down, sign-up goes on without the check, and the miss is counted | D (2026-12-29; what happens when it is down: P) |
 | Two-step sign-in required for library staff, authors, school admins, teachers and platform staff; optional for readers | D (schools P) |
 | TOTP authenticator apps with backup codes in R1; passkeys later | P |
 | Access tokens: JWT, 10 minutes, signed with keys rotated every 90 days (JWKS endpoint) | P |
+| Signing keys and authenticator secrets are stored in `auth`'s database, encrypted with AES-256-GCM under a master key from a Secret (ADR 0021) | D (2026-12-29) |
+| Key rotation: RS256, 2048 bits. A new key is in the key set (`GET /v1/jwks`, cached 5 minutes) a day before it signs, and the old key stays a day after it stops | P (2026-12-29) |
 | Refresh tokens: opaque, rotate on every use; reuse of an old one revokes the whole session family | P |
 | Sign-in throttling per account and per IP; lockout notices by email | P |
 | Pupil sign-in: school code plus a signed QR token or picture password; session bound to one device; revocable by the school | D (mechanics P) |
