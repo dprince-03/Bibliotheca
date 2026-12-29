@@ -20,6 +20,6 @@ The release 1 events and jobs come from [docs/EVENTS_AND_JOBS.md](../docs/EVENTS
 ## Run it
 
 - `make lint`: buf lint, Redocly lint and `make names`
-- `make names`: the event and job name check (`scripts/cmd/contractcheck`; needs Go and buf)
+- `make names`: the event and job name check, and the gateway route check (`scripts/cmd/contractcheck`; needs Go and buf)
 - `make breaking`: compare with `main`
 - `make build`: compile the Protobuf files

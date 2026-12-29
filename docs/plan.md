@@ -904,6 +904,13 @@ Proposed (not agreed):
   token ends its session. Token claims `sid`, `email_verified` and `amr`.
 - `auth.session.started.v1` (account and session IDs) for the "new
   sign-in" message.
+- The gateway routes `auth`'s paths (it had none for sign-up, links,
+  resets, tokens or the key set). `/v1/devices` goes to `notification`
+  (push devices), since `auth` lists sign-in devices under `/v1/sessions`:
+  one of the five shared names in open question 27 is settled.
+- `make -C contracts names` also checks that the gateway routes every
+  public path in the OpenAPI contracts to the service that owns it, and no
+  `/internal` path at all.
 - Two-step sign-in: sign-in answers 202 with a 5-minute challenge, and
   `POST /v1/sessions/two-step` finishes it. Ten backup codes. Audit actions
   `auth.mfa.enabled`, `auth.mfa.disabled`, `auth.backup-codes.replaced`.

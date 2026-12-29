@@ -95,18 +95,33 @@ static_resources:
                           route: { cluster: audit, timeout: 5s }
                         - match: { path_separated_prefix: "/v1/me/school" }
                           route: { cluster: classroom, timeout: 2s }
+                        - match: { path_separated_prefix: "/v1/me/roles" }  # the account switcher
+                          route: { cluster: auth, timeout: 2s }
                         - match: { path_separated_prefix: "/v1/me" }
                           route: { cluster: users, timeout: 2s }
                         - match: { path_separated_prefix: "/v1/sessions" }  # also claimed by reading: open question 27
                           route: { cluster: auth, timeout: 2s }
                         - match: { path_separated_prefix: "/v1/mfa" }
                           route: { cluster: auth, timeout: 2s }
-                        - match: { path_separated_prefix: "/v1/passwords" }
+                        - match: { path_separated_prefix: "/v1/accounts" }
+                          route: { cluster: auth, timeout: 2s }
+                        - match: { path_separated_prefix: "/v1/email-verification-links" }
+                          route: { cluster: auth, timeout: 2s }
+                        - match: { path_separated_prefix: "/v1/email-verifications" }
+                          route: { cluster: auth, timeout: 2s }
+                        - match: { path_separated_prefix: "/v1/password-reset-links" }
+                          route: { cluster: auth, timeout: 2s }
+                        - match: { path_separated_prefix: "/v1/password-resets" }
+                          route: { cluster: auth, timeout: 2s }
+                        - match: { path_separated_prefix: "/v1/tokens" }
+                          route: { cluster: auth, timeout: 2s }
+                        - match: { path_separated_prefix: "/v1/jwks" }
                           route: { cluster: auth, timeout: 2s }
                         - match: { path_separated_prefix: "/v1/pupil-sessions" }
                           route: { cluster: auth, timeout: 2s }
-                        - match: { path_separated_prefix: "/v1/devices" }  # also claimed by notification: open question 27
-                          route: { cluster: auth, timeout: 2s }
+                        # Push devices. auth lists sign-in devices under /v1/sessions (2026-12-29).
+                        - match: { path_separated_prefix: "/v1/devices" }
+                          route: { cluster: notification, timeout: 2s }
                         - match: { path_separated_prefix: "/v1/people" }
                           route: { cluster: users, timeout: 2s }
                         - match: { path_separated_prefix: "/v1/families" }
@@ -397,7 +412,7 @@ static_resources:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.JwtAuthentication
                       providers:
                         auth:
-                          # JWKS path is not fixed in docs/API.md yet.
+                          # docs/API.md: auth's public key set, cached for 5 minutes.
                           remote_jwks:
                             http_uri: { uri: "http://auth:8080/v1/jwks", cluster: auth, timeout: 2s }
                             async_fetch: {}

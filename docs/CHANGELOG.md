@@ -2,6 +2,11 @@
 
 ## 2026-12-29
 
+- Cross-check before the `feat/s1-auth` pull request. The gateway now
+  routes `auth`'s paths, and `/v1/devices` goes to `notification`.
+  `contractcheck` checks the gateway's routes against the OpenAPI
+  contracts. `auth`'s CI also runs on platform and Protobuf changes.
+  Updated `SERVICES.md` and `docs/plan.md`.
 - `feat/s1-auth`, piece 7: the account switcher, with roles in tokens.
   Updated the `auth` contract, `API.md`, `DATA_MODEL.md`,
   `SECURITY_AND_PRIVACY.md`, `docs/plan.md` (with an open question on
