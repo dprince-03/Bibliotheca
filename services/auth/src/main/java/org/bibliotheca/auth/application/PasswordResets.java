@@ -11,7 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Password reset by email link (ACC-02). The link lasts 30 minutes and works once. A reset ends
+ * Password reset by email link (ACC-05). The link lasts 30 minutes and works once. A reset ends
  * every session, so whoever knew the old password is signed out. It does not turn two-step sign-in
  * off: a reset proves the mailbox, not the authenticator.
  */

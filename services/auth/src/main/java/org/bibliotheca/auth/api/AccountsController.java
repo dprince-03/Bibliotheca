@@ -65,7 +65,7 @@ class AccountsController {
     }
   }
 
-  /** Emails a reset link if the address has an account; 202 either way (ACC-02). */
+  /** Emails a reset link if the address has an account; 202 either way (ACC-05). */
   @PostMapping("/v1/password-reset-links")
   @ResponseStatus(HttpStatus.ACCEPTED)
   void sendResetLink(@RequestBody LinkRequest body) {

@@ -3,9 +3,11 @@ package org.bibliotheca.auth.application;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.bibliotheca.auth.application.SignInRefused.Reason;
+import org.bibliotheca.auth.domain.DeviceName;
 import org.bibliotheca.auth.domain.EmailAddress;
 import org.bibliotheca.auth.domain.PasswordPolicy;
 import org.bibliotheca.auth.domain.SecretToken;
@@ -98,7 +100,8 @@ public class Sessions {
    * @throws SignInRefused {@code SIGN_IN_FAILED}, {@code SIGN_IN_LOCKED} or {@code
    *     ACCOUNT_SUSPENDED}
    */
-  public SignInResult signIn(String rawEmail, String rawPassword) {
+  public SignInResult signIn(String rawEmail, String rawPassword, String rawDeviceName) {
+    String deviceName = DeviceName.clean(rawDeviceName).orElse(null);
     Optional<EmailAddress> parsed = EmailAddress.parse(rawEmail);
     if (parsed.isEmpty()
         || rawPassword == null
@@ -143,7 +146,7 @@ public class Sessions {
                 SecretToken.hash(token), credential.accountId(), now.plus(CHALLENGE_LIFETIME));
             return new Started(new Challenge(token, CHALLENGE_LIFETIME.toSeconds()));
           }
-          return new Started(start(credential, now, false));
+          return new Started(start(credential, now, false, deviceName));
         });
     return switch (outcome) {
       case Started started -> started.result();
@@ -157,7 +160,8 @@ public class Sessions {
    * @throws SignInRefused {@code MFA_CODE_INVALID} (try again) or {@code MFA_CHALLENGE_INVALID}
    *     (sign in again)
    */
-  public Tokens completeTwoStep(String challengeToken, String code) {
+  public Tokens completeTwoStep(String challengeToken, String code, String rawDeviceName) {
+    String deviceName = DeviceName.clean(rawDeviceName).orElse(null);
     if (challengeToken == null || challengeToken.length() > 100) {
       throw new SignInRefused(Reason.MFA_CHALLENGE_INVALID);
     }
@@ -186,7 +190,7 @@ public class Sessions {
             return new Refused(new SignInRefused(Reason.MFA_CODE_INVALID));
           }
           challenges.markUsed(hash, now);
-          return new Started(start(credential.get(), now, true));
+          return new Started(start(credential.get(), now, true, deviceName));
         });
     return switch (outcome) {
       case Started started -> (Tokens) started.result();
@@ -253,11 +257,36 @@ public class Sessions {
             sessionId, accountId, SessionStore.EndReason.SIGNED_OUT, clock.instant()));
   }
 
-  private Tokens start(Credentials.Credential credential, Instant now, boolean passedTwoStep) {
+  /** A session as the person sees it in their list (ACC-06). */
+  public record ActiveSession(
+      UUID id, String deviceName, Instant signedInAt, Instant lastUsedAt, boolean twoStep) {}
+
+  /** The account's sessions that still work: not ended, not past their idle or absolute limit. */
+  public List<ActiveSession> list(UUID accountId) {
+    Instant now = clock.instant();
+    return transactions.execute(status ->
+        sessions.active(accountId).stream()
+            .filter(s -> !policy.ended(s.createdAt(), s.lastUsedAt(), now))
+            .map(s ->
+                new ActiveSession(
+                    s.id(), s.deviceName(), s.createdAt(), s.lastUsedAt(), s.twoStep()))
+            .toList());
+  }
+
+  /** Signs out every session but this one ("sign out everywhere else"). */
+  public void signOutOthers(UUID accountId, UUID current) {
+    transactions.executeWithoutResult(status ->
+        sessions.endAllExcept(
+            accountId, current, SessionStore.EndReason.SIGNED_OUT, clock.instant()));
+  }
+
+  private Tokens start(
+      Credentials.Credential credential, Instant now, boolean passedTwoStep, String deviceName) {
     UUID sessionId = Ids.newId();
     String refreshToken = SecretToken.create();
     sessions.create(
-        new SessionStore.Session(sessionId, credential.accountId(), now, now, null, passedTwoStep),
+        new SessionStore.Session(
+            sessionId, credential.accountId(), now, now, null, passedTwoStep, deviceName),
         SecretToken.hash(refreshToken));
     events.sessionStarted(credential.accountId(), sessionId);
     return new Tokens(

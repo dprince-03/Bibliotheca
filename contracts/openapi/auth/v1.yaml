@@ -124,6 +124,27 @@ paths:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
   /sessions:
+    get:
+      operationId: listSessions
+      summary: The signed-in person's sessions that still work
+      description: >-
+        Needs a token, though the path is public for sign-in. Ended sessions, and sessions past
+        30 days unused or 90 days in all, are left out. At most 100, most recently used first.
+        Never cached.
+      responses:
+        '200':
+          description: Sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 100
+                    items: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
     post:
       operationId: signIn
       summary: Sign in with an email address and a password
@@ -143,6 +164,7 @@ paths:
               properties:
                 email: { type: string, maxLength: 254 }
                 password: { type: string, writeOnly: true }
+                device_name: { $ref: '#/components/schemas/DeviceName' }
       responses:
         '201':
           description: Signed in
@@ -194,6 +216,7 @@ paths:
               properties:
                 challenge: { type: string, maxLength: 100 }
                 code: { type: string, description: '6 digits from the app, or a backup code' }
+                device_name: { $ref: '#/components/schemas/DeviceName' }
       responses:
         '201':
           description: Signed in; amr holds otp and mfa
@@ -269,6 +292,27 @@ paths:
         '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '409': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /sessions/{session_id}:
+    delete:
+      operationId: endSession
+      summary: Sign out one of the person's own sessions
+      description: >-
+        204 even when the session is not the person's or has already ended, so the answer says
+        nothing about other people's sessions.
+      parameters:
+        - { name: session_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Signed out }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /sessions/others/removals:
+    post:
+      operationId: endOtherSessions
+      summary: Sign out everywhere else
+      description: Ends every session of the person but the one this token belongs to.
+      responses:
+        '204': { description: Signed out elsewhere }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
   /sessions/current:
     delete:
       operationId: signOut
@@ -354,6 +398,23 @@ components:
                 type: array
                 items: { type: string, pattern: '^[2-9A-HJKMNP-Z]{5}-[2-9A-HJKMNP-Z]{5}$' }
   schemas:
+    DeviceName:
+      type: string
+      maxLength: 60
+      description: >-
+        Optional. The client app's name for the device, such as Firefox on Linux, shown in the
+        person's list of sessions. Control characters are removed. No IP address or user agent
+        is kept.
+    Session:
+      type: object
+      required: [id, signed_in_at, last_used_at, two_step, current]
+      properties:
+        id: { type: string, format: uuid }
+        device_name: { type: string, maxLength: 60 }
+        signed_in_at: { type: string, format: date-time }
+        last_used_at: { type: string, format: date-time }
+        two_step: { type: boolean, description: Whether sign-in passed two-step sign-in }
+        current: { type: boolean, description: Whether this token belongs to it }
     TwoStepChallenge:
       type: object
       required: [mfa_required, challenge, expires_in]

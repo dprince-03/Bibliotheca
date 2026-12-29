@@ -2,6 +2,10 @@
 
 ## 2026-12-29
 
+- `feat/s1-auth`, piece 6: sessions and devices. Updated the `auth`
+  contract, `DATA_MODEL.md`, `SECURITY_AND_PRIVACY.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md` and the `auth` README and `PERSONAL_DATA.md`.
+  Corrected the requirement for password reset to ACC-05.
 - `feat/s1-auth`, piece 5: password reset. Updated the `auth` and
   `notification` contracts, `SECURITY_AND_PRIVACY.md`, `docs/plan.md`,
   `docs/BUILD_PLAN.md` and the `auth` README and `PERSONAL_DATA.md`.

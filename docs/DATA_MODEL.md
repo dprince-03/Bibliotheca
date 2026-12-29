@@ -46,7 +46,7 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 | `mfa_factors` | `account_id`, `secret_sealed` (ADR 0021), `confirmed_at`, `last_used_step` |
 | `backup_codes` | `code_hash`, `account_id`, `used_at` |
 | `mfa_challenges` | `token_hash`, `account_id`, `expires_at`, `attempts`, `used_at` |
-| `sessions` | `id`, `account_id`, `device_id` (piece 6), `created_at`, `last_used_at`, `ended_at`, `end_reason` |
+| `sessions` | `id`, `account_id`, `device_name` (from the client app), `two_step`, `created_at`, `last_used_at`, `ended_at`, `end_reason` |
 | `refresh_tokens` | `token_hash`, `session_id`, `issued_at`, `used_at` (a second use ends the session) |
 | `sign_in_failures` | `address_hash` (SHA-256 of the address), `failures`, `first_failed_at`, `locked_until` |
 | `pupil_credentials` | `account_id`, `tenant_id`, `school_code`, `qr_token_hash`, `picture_password_hash`, `revoked_at` |

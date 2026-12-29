@@ -911,6 +911,9 @@ Proposed (not agreed):
   session and lifts a sign-in lock, but leaves two-step sign-in on.
   notification gets two more message types, `reset_password` and
   `password_changed`. Audit action `auth.password.reset`.
+- Sessions and devices: the client app names its device at sign-in
+  (`device_name`, at most 60 characters). auth keeps no IP address or raw
+  user agent. A person can sign out one session or every other one.
 
 Explicitly open questions:
 

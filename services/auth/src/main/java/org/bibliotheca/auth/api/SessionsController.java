@@ -2,6 +2,8 @@ package org.bibliotheca.auth.api;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.bibliotheca.auth.application.Sessions;
 import org.bibliotheca.auth.application.SignInRefused;
@@ -18,20 +20,33 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Sign-in, token refresh and sign-out (ACC-06). */
+/** Sign-in, token refresh, sign-out, and the person's list of sessions (ACC-06). */
 @RestController
 class SessionsController {
 
-  record SignIn(String email, String password) {}
+  /** {@code device_name} is optional, chosen by the app, such as "Firefox on Linux". */
+  record SignIn(String email, String password, String deviceName) {}
 
   record Refresh(String refreshToken) {}
 
-  record TwoStepCode(String challenge, String code) {}
+  record TwoStepCode(String challenge, String code, String deviceName) {}
+
+  record SessionView(
+      String id,
+      String deviceName,
+      Instant signedInAt,
+      Instant lastUsedAt,
+      boolean twoStep,
+      boolean current) {}
+
+  record SessionList(List<SessionView> items) {}
 
   /** Two-step sign-in is on: send a code with this challenge. */
   record ChallengeBody(boolean mfaRequired, String challenge, long expiresIn) {}
@@ -61,7 +76,7 @@ class SessionsController {
    */
   @PostMapping("/v1/sessions")
   ResponseEntity<?> signIn(@RequestBody SignIn body) {
-    return switch (sessions.signIn(body.email(), body.password())) {
+    return switch (sessions.signIn(body.email(), body.password(), body.deviceName())) {
       case Sessions.Tokens tokens -> created(tokens);
       case Sessions.Challenge challenge ->
           ResponseEntity.accepted()
@@ -73,7 +88,7 @@ class SessionsController {
   /** Public: the challenge is the proof of the password. */
   @PostMapping("/v1/sessions/two-step")
   ResponseEntity<TokenPair> twoStep(@RequestBody TwoStepCode body) {
-    return created(sessions.completeTwoStep(body.challenge(), body.code()));
+    return created(sessions.completeTwoStep(body.challenge(), body.code(), body.deviceName()));
   }
 
   private static ResponseEntity<TokenPair> created(Sessions.Tokens tokens) {
@@ -94,12 +109,55 @@ class SessionsController {
   @DeleteMapping("/v1/sessions/current")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void signOut(@AuthenticationPrincipal Jwt token) {
+    sessions.signOut(TokenClaims.accountId(token), currentSession(token));
+  }
+
+  /**
+   * The person's sessions that still work. {@code /v1/sessions} is a public path (for sign-in), so
+   * this checks for a token itself; never cached.
+   */
+  @GetMapping("/v1/sessions")
+  ResponseEntity<SessionList> list(@AuthenticationPrincipal Jwt token) {
+    if (token == null) {
+      throw new ProblemException(
+          401, "UNAUTHENTICATED", "Sign in first", "This needs a signed-in person.");
+    }
+    UUID current = currentSession(token);
+    List<SessionView> items =
+        sessions.list(TokenClaims.accountId(token)).stream()
+            .map(s ->
+                new SessionView(
+                    s.id().toString(),
+                    s.deviceName(),
+                    s.signedInAt(),
+                    s.lastUsedAt(),
+                    s.twoStep(),
+                    s.id().equals(current)))
+            .toList();
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new SessionList(items));
+  }
+
+  /** Signs out one of the person's own sessions; 204 even if it was not theirs or had ended. */
+  @DeleteMapping("/v1/sessions/{sessionId}")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void signOutOne(@AuthenticationPrincipal Jwt token, @PathVariable UUID sessionId) {
+    sessions.signOut(TokenClaims.accountId(token), sessionId);
+  }
+
+  /** "Sign out everywhere else": every session but this one. */
+  @PostMapping("/v1/sessions/others/removals")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void signOutOthers(@AuthenticationPrincipal Jwt token) {
+    sessions.signOutOthers(TokenClaims.accountId(token), currentSession(token));
+  }
+
+  private static UUID currentSession(Jwt token) {
     String sessionId = token.getClaimAsString("sid");
     if (sessionId == null) {
       throw new ProblemException(
           400, "NOT_A_SESSION_TOKEN", "Not a session token", "This token has no session.");
     }
-    sessions.signOut(TokenClaims.accountId(token), UUID.fromString(sessionId));
+    return UUID.fromString(sessionId);
   }
 
   /**

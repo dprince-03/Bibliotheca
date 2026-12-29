@@ -3,7 +3,7 @@ package org.bibliotheca.auth.application;
 import org.bibliotheca.auth.domain.PasswordPolicy;
 
 /**
- * The checks every new password passes, at sign-up and at reset (ACC-01, ACC-02): length, then the
+ * The checks every new password passes, at sign-up and at reset (ACC-01, ACC-05): length, then the
  * breach list, then the hash. One place, so the two cannot drift apart.
  */
 public final class NewPasswords {

@@ -1,6 +1,7 @@
 package org.bibliotheca.auth.application;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -18,6 +19,7 @@ public interface SessionStore {
 
   /**
    * @param twoStep whether sign-in passed two-step sign-in
+   * @param deviceName as the client app named it, or null
    */
   record Session(
       UUID id,
@@ -25,7 +27,8 @@ public interface SessionStore {
       Instant createdAt,
       Instant lastUsedAt,
       Instant endedAt,
-      boolean twoStep) {
+      boolean twoStep,
+      String deviceName) {
 
     public boolean active() {
       return endedAt == null;
@@ -48,6 +51,12 @@ public interface SessionStore {
   void endOwned(UUID sessionId, UUID accountId, EndReason reason, Instant now);
 
   void endAll(UUID accountId, EndReason reason, Instant now);
+
+  /** Ends every active session of the account but one. */
+  void endAllExcept(UUID accountId, UUID keep, EndReason reason, Instant now);
+
+  /** The account's sessions not yet ended, most recently used first. */
+  List<Session> active(UUID accountId);
 
   void deleteAll(UUID accountId);
 }
