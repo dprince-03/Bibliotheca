@@ -313,6 +313,72 @@ paths:
         '204': { description: Signed out elsewhere }
         '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /sessions/current/tenant:
+    put:
+      operationId: switchTenant
+      summary: The account switcher - act for a tenant, or as a reader
+      description: >-
+        The session acts for the tenant with the person's roles there, or as a reader with
+        tenant_id null. The answer is a new access token; the refresh token keeps working and
+        keeps the choice, and each refresh reads the roles again, so a revoked role is gone
+        within 10 minutes. Every tenant role is a staff role, so the session must have passed
+        two-step sign-in. Never cached.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tenant_id]
+              properties:
+                tenant_id: { type: [string, 'null'], format: uuid }
+      responses:
+        '200':
+          description: A new access token for the choice
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, token_type, expires_in, roles]
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string, const: Bearer }
+                  expires_in: { type: integer }
+                  tenant_id: { type: [string, 'null'], format: uuid }
+                  roles: { type: array, items: { type: string } }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401':
+          description: SESSION_ENDED, or no token
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '403':
+          description: NO_ROLE_IN_TENANT or TWO_STEP_REQUIRED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /me/roles:
+    get:
+      operationId: listMyRoles
+      summary: The tenants the person holds roles in, for the account switcher
+      responses:
+        '200':
+          description: Tenants and roles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [tenant_id, roles]
+                      properties:
+                        tenant_id: { type: string, format: uuid }
+                        roles: { type: array, items: { type: string } }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
   /sessions/current:
     delete:
       operationId: signOut
@@ -437,7 +503,7 @@ components:
           type: string
           description: >-
             A JWT for 10 minutes. Claims: sub (the account), sid (the session), email_verified,
-            amr (how the person proved who they are: pwd, and otp and mfa after two-step sign-in), iss, aud, iat, exp, jti
+            amr (how the person proved who they are: pwd, and otp and mfa after two-step sign-in), roles (the person's roles in tenant_id; empty for a reader), tenant_id (only once the session switched to a tenant), iss, aud, iat, exp, jti
         token_type: { type: string, const: Bearer }
         expires_in: { type: integer, description: Seconds the access token lasts }
         refresh_token: { type: string, description: Opaque; works once }

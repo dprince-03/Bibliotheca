@@ -31,7 +31,7 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 - **Deny by default** in every service; the gateway check is never the only one (P).
 - Role-based access per tenant (roles in [DATA_MODEL.md](DATA_MODEL.md), `role_grants`), plus ownership checks on every resource ("is this loan yours, or in your tenant?").
 - PostgreSQL row-level security on `tenant_id` as a second line of defence (P).
-- Staff tokens are scoped to one tenant at a time; switching tenants issues a new token (P).
+- Staff tokens are scoped to one tenant at a time; switching tenants issues a new token (P). Switching to a tenant needs a session that passed two-step sign-in, and is sent to audit as `auth.staff.signed-in` (P, 2026-12-29).
 - Platform staff access by team (verification, moderation, support, finance, growth, system admins) (P).
 - Support access to a tenant's data needs approval, lasts a set time, and is logged (P).
 

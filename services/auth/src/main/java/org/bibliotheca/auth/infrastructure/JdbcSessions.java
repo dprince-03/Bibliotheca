@@ -46,7 +46,7 @@ class JdbcSessions implements SessionStore {
     return jdbc
         .query(
             "select s.id, s.account_id, s.created_at, s.last_used_at, s.ended_at, s.two_step,"
-                + " s.device_name, t.used_at"
+                + " s.device_name, s.tenant_id, t.used_at"
                 + " from refresh_tokens t join sessions s on s.id = t.session_id"
                 + " where t.token_hash = ? for update of s",
             (rs, n) -> new RefreshToken(session(rs), instant(rs, "used_at")),
@@ -110,11 +110,28 @@ class JdbcSessions implements SessionStore {
   @Override
   public List<Session> active(UUID accountId) {
     return jdbc.query(
-        "select id, account_id, created_at, last_used_at, ended_at, two_step, device_name"
-            + " from sessions where account_id = ? and ended_at is null"
+        "select id, account_id, created_at, last_used_at, ended_at, two_step, device_name,"
+            + " tenant_id from sessions where account_id = ? and ended_at is null"
             + " order by last_used_at desc limit 100",
         (rs, n) -> session(rs),
         accountId);
+  }
+
+  @Override
+  public Optional<Session> lock(UUID sessionId) {
+    return jdbc
+        .query(
+            "select id, account_id, created_at, last_used_at, ended_at, two_step, device_name,"
+                + " tenant_id from sessions where id = ? for update",
+            (rs, n) -> session(rs),
+            sessionId)
+        .stream()
+        .findFirst();
+  }
+
+  @Override
+  public void setTenant(UUID sessionId, UUID tenantIdOrNull) {
+    jdbc.update("update sessions set tenant_id = ? where id = ?", tenantIdOrNull, sessionId);
   }
 
   @Override
@@ -134,7 +151,8 @@ class JdbcSessions implements SessionStore {
         instant(rs, "last_used_at"),
         instant(rs, "ended_at"),
         rs.getBoolean("two_step"),
-        rs.getString("device_name"));
+        rs.getString("device_name"),
+        rs.getObject("tenant_id", UUID.class));
   }
 
   private static Instant instant(ResultSet rs, String column) throws SQLException {

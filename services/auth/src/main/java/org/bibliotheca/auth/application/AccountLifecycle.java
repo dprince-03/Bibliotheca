@@ -13,11 +13,14 @@ public class AccountLifecycle {
 
   private final Credentials credentials;
   private final SessionStore sessions;
+  private final RoleGrants roles;
   private final Clock clock;
 
-  public AccountLifecycle(Credentials credentials, SessionStore sessions, Clock clock) {
+  public AccountLifecycle(
+      Credentials credentials, SessionStore sessions, RoleGrants roles, Clock clock) {
     this.credentials = credentials;
     this.sessions = sessions;
+    this.roles = roles;
     this.clock = clock;
   }
 
@@ -27,12 +30,23 @@ public class AccountLifecycle {
     sessions.endAll(accountId, SessionStore.EndReason.SUSPENDED, clock.instant());
   }
 
+  /** {@code users.role.granted.v1}: takes effect at the next switch or refresh. */
+  public void roleGranted(UUID accountId, UUID tenantId, String role) {
+    roles.grant(accountId, tenantId, role);
+  }
+
+  /** {@code users.role.revoked.v1}: gone from tokens within one access token's life. */
+  public void roleRevoked(UUID accountId, UUID tenantId, String role) {
+    roles.revoke(accountId, tenantId, role);
+  }
+
   /**
    * {@code users.account.deleted.v1}, sent after the 30-day wait (ACC-07): the credentials and
    * sessions are erased, so the account cannot sign in and its address can be used again.
    */
   public void deleted(UUID accountId) {
     sessions.deleteAll(accountId);
+    roles.deleteAll(accountId);
     credentials.delete(accountId);
   }
 }

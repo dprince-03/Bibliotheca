@@ -10,6 +10,7 @@ Every personal field this service stores, and how the erasure worker removes it 
 | `sign_in_failures` | The SHA-256 of an address, and failure counts | To slow down password guessing | Deleted when sign-in succeeds; not linked to an account |
 | `mfa_factors`, `backup_codes`, `mfa_challenges` | The authenticator secret (sealed, ADR 0021) and hashes | Two-step sign-in | Deleted with the credentials (foreign key cascade) |
 | `sessions` | `device_name`, which the person's app sets and may hold their name ("Dana's phone") | The list of sessions (ACC-06) | Deleted with the account's sessions on `users.account.deleted.v1` |
+| `role_grants` | Which tenants a person holds roles in (IDs and role codes) | Roles in tokens (ACC-10) | Removed on `users.role.revoked.v1`, and all on `users.account.deleted.v1` |
 | `password_resets` | Hashes of reset tokens | Password reset | Deleted with the credentials (foreign key cascade) |
 | `email_verifications` | `account_id` and the token's hash | To verify the address; the hash opens nothing on its own | Deleted with the account's credentials (foreign key cascade) |
 

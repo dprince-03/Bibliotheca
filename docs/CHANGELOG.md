@@ -2,6 +2,11 @@
 
 ## 2026-12-29
 
+- `feat/s1-auth`, piece 7: the account switcher, with roles in tokens.
+  Updated the `auth` contract, `API.md`, `DATA_MODEL.md`,
+  `SECURITY_AND_PRIVACY.md`, `docs/plan.md` (with an open question on
+  platform staff roles), `docs/BUILD_PLAN.md` and the `auth` README and
+  `PERSONAL_DATA.md`.
 - `feat/s1-auth`, piece 6: sessions and devices. Updated the `auth`
   contract, `DATA_MODEL.md`, `SECURITY_AND_PRIVACY.md`, `docs/plan.md`,
   `docs/BUILD_PLAN.md` and the `auth` README and `PERSONAL_DATA.md`.

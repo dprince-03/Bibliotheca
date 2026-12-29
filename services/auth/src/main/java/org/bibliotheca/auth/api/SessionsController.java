@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import org.bibliotheca.auth.application.Sessions;
 import org.bibliotheca.auth.application.SignInRefused;
+import org.bibliotheca.auth.application.SwitchRefused;
 import org.bibliotheca.platform.problem.ProblemException;
 import org.bibliotheca.platform.problem.Problems;
 import org.bibliotheca.platform.security.TokenClaims;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -47,6 +49,16 @@ class SessionsController {
       boolean current) {}
 
   record SessionList(List<SessionView> items) {}
+
+  /** {@code tenant_id} null acts as a reader. */
+  record TenantChoice(UUID tenantId) {}
+
+  record SwitchedBody(
+      String accessToken, String tokenType, long expiresIn, String tenantId, List<String> roles) {}
+
+  record TenantRoles(String tenantId, List<String> roles) {}
+
+  record RoleList(List<TenantRoles> items) {}
 
   /** Two-step sign-in is on: send a code with this challenge. */
   record ChallengeBody(boolean mfaRequired, String challenge, long expiresIn) {}
@@ -149,6 +161,63 @@ class SessionsController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void signOutOthers(@AuthenticationPrincipal Jwt token) {
     sessions.signOutOthers(TokenClaims.accountId(token), currentSession(token));
+  }
+
+  /**
+   * The account switcher (ACC-10): this session now acts for the tenant, or as a reader. The answer
+   * is a new access token; the refresh token keeps working and keeps the choice.
+   */
+  @PutMapping("/v1/sessions/current/tenant")
+  ResponseEntity<SwitchedBody> switchTenant(
+      @AuthenticationPrincipal Jwt token, @RequestBody TenantChoice body) {
+    Sessions.Switched switched =
+        sessions.switchTenant(TokenClaims.accountId(token), currentSession(token), body.tenantId());
+    return ResponseEntity.ok()
+        .cacheControl(CacheControl.noStore())
+        .body(
+            new SwitchedBody(
+                switched.accessToken(),
+                "Bearer",
+                switched.expiresIn(),
+                switched.tenantId() == null ? null : switched.tenantId().toString(),
+                switched.roles()));
+  }
+
+  /** The tenants the person holds roles in, for the account switcher. */
+  @GetMapping("/v1/me/roles")
+  RoleList roles(@AuthenticationPrincipal Jwt token) {
+    return new RoleList(
+        sessions.tenants(TokenClaims.accountId(token)).entrySet().stream()
+            .map(e -> new TenantRoles(e.getKey().toString(), e.getValue()))
+            .toList());
+  }
+
+  @ExceptionHandler(SwitchRefused.class)
+  ResponseEntity<ProblemDetail> switchRefused(SwitchRefused e, HttpServletRequest request) {
+    ProblemDetail problem =
+        switch (e.reason()) {
+          case NO_ROLE_IN_TENANT ->
+              Problems.create(
+                  HttpStatus.FORBIDDEN,
+                  "NO_ROLE_IN_TENANT",
+                  "No role here",
+                  "You have no role in this organisation.");
+          case TWO_STEP_REQUIRED ->
+              Problems.create(
+                  HttpStatus.FORBIDDEN,
+                  "TWO_STEP_REQUIRED",
+                  "Two-step sign-in needed",
+                  "Turn on two-step sign-in, then sign in again, to act for an organisation.");
+          case SESSION_ENDED ->
+              Problems.create(
+                  HttpStatus.UNAUTHORIZED,
+                  "SESSION_ENDED",
+                  "Sign in again",
+                  "This session has ended.");
+        };
+    return ResponseEntity.status(problem.getStatus())
+        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
+        .body(Problems.complete(problem, request.getRequestURI()));
   }
 
   private static UUID currentSession(Jwt token) {

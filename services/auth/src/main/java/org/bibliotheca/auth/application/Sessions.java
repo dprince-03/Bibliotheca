@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.bibliotheca.auth.application.SignInRefused.Reason;
@@ -46,6 +47,8 @@ public class Sessions {
   private final SessionStore sessions;
   private final SignInFailures failures;
   private final TwoStep twoStep;
+  private final RoleGrants roles;
+  private final AuditTrail audit;
   private final MfaChallenges challenges;
   private final PasswordHasher hasher;
   private final TokenIssuer tokens;
@@ -64,6 +67,8 @@ public class Sessions {
       SessionStore sessions,
       SignInFailures failures,
       TwoStep twoStep,
+      RoleGrants roles,
+      AuditTrail audit,
       MfaChallenges challenges,
       PasswordHasher hasher,
       TokenIssuer tokens,
@@ -77,6 +82,8 @@ public class Sessions {
     this.sessions = sessions;
     this.failures = failures;
     this.twoStep = twoStep;
+    this.roles = roles;
+    this.audit = audit;
     this.challenges = challenges;
     this.hasher = hasher;
     this.tokens = tokens;
@@ -230,6 +237,7 @@ public class Sessions {
           }
           String next = SecretToken.create();
           sessions.rotate(session.id(), hash, SecretToken.hash(next), now);
+          Context context = context(session);
           return new Started(
               new Tokens(
                   session.id(),
@@ -237,7 +245,9 @@ public class Sessions {
                       session.accountId(),
                       session.id(),
                       credential.get().verifiedAt() != null,
-                      session.twoStep()),
+                      session.twoStep(),
+                      context.tenantId(),
+                      context.roles()),
                   tokens.lifetimeSeconds(),
                   next));
         });
@@ -255,6 +265,76 @@ public class Sessions {
     transactions.executeWithoutResult(status ->
         sessions.endOwned(
             sessionId, accountId, SessionStore.EndReason.SIGNED_OUT, clock.instant()));
+  }
+
+  /** A new access token for a switched session, with what it now acts as. */
+  public record Switched(String accessToken, long expiresIn, UUID tenantId, List<String> roles) {}
+
+  /**
+   * The account switcher (ACC-10): the session acts for a tenant, with the person's roles there, or
+   * as a reader with {@code null}. Refreshed tokens keep the choice. Every tenant role is a staff
+   * role, so a session that did not pass two-step sign-in cannot switch to one (ACC-03).
+   *
+   * @throws SwitchRefused {@code NO_ROLE_IN_TENANT}, {@code TWO_STEP_REQUIRED} or {@code
+   *     SESSION_ENDED}
+   */
+  public Switched switchTenant(UUID accountId, UUID sessionId, UUID tenantIdOrNull) {
+    return transactions.execute(status -> {
+      Instant now = clock.instant();
+      SessionStore.Session session =
+          sessions
+              .lock(sessionId)
+              .filter(s -> s.accountId().equals(accountId))
+              .filter(SessionStore.Session::active)
+              .filter(s -> !policy.ended(s.createdAt(), s.lastUsedAt(), now))
+              .orElseThrow(() -> new SwitchRefused(SwitchRefused.Reason.SESSION_ENDED));
+      Credentials.Credential credential =
+          credentials
+              .byAccount(accountId)
+              .filter(c -> c.suspendedAt() == null)
+              .orElseThrow(() -> new SwitchRefused(SwitchRefused.Reason.SESSION_ENDED));
+      List<String> held =
+          tenantIdOrNull == null ? List.of() : roles.rolesIn(accountId, tenantIdOrNull);
+      if (tenantIdOrNull != null) {
+        if (held.isEmpty()) {
+          throw new SwitchRefused(SwitchRefused.Reason.NO_ROLE_IN_TENANT);
+        }
+        if (!session.twoStep()) {
+          throw new SwitchRefused(SwitchRefused.Reason.TWO_STEP_REQUIRED);
+        }
+        audit.recorded("auth.staff.signed-in", accountId, tenantIdOrNull);
+      }
+      sessions.setTenant(sessionId, tenantIdOrNull);
+      String token =
+          tokens.issue(
+              accountId,
+              sessionId,
+              credential.verifiedAt() != null,
+              session.twoStep(),
+              tenantIdOrNull,
+              held);
+      return new Switched(token, tokens.lifetimeSeconds(), tenantIdOrNull, held);
+    });
+  }
+
+  /** Every tenant the person holds a role in, for the account switcher. */
+  public Map<UUID, List<String>> tenants(UUID accountId) {
+    return transactions.execute(status -> roles.all(accountId));
+  }
+
+  /** What a session acts as now. A tenant where every role was revoked falls back to reader. */
+  private record Context(UUID tenantId, List<String> roles) {}
+
+  private Context context(SessionStore.Session session) {
+    if (session.tenantId() == null) {
+      return new Context(null, List.of());
+    }
+    List<String> held = roles.rolesIn(session.accountId(), session.tenantId());
+    if (held.isEmpty() || !session.twoStep()) {
+      sessions.setTenant(session.id(), null);
+      return new Context(null, List.of());
+    }
+    return new Context(session.tenantId(), held);
   }
 
   /** A session as the person sees it in their list (ACC-06). */
@@ -286,13 +366,18 @@ public class Sessions {
     String refreshToken = SecretToken.create();
     sessions.create(
         new SessionStore.Session(
-            sessionId, credential.accountId(), now, now, null, passedTwoStep, deviceName),
+            sessionId, credential.accountId(), now, now, null, passedTwoStep, deviceName, null),
         SecretToken.hash(refreshToken));
     events.sessionStarted(credential.accountId(), sessionId);
     return new Tokens(
         sessionId,
         tokens.issue(
-            credential.accountId(), sessionId, credential.verifiedAt() != null, passedTwoStep),
+            credential.accountId(),
+            sessionId,
+            credential.verifiedAt() != null,
+            passedTwoStep,
+            null,
+            List.of()),
         tokens.lifetimeSeconds(),
         refreshToken);
   }

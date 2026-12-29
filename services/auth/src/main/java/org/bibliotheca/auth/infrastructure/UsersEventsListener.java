@@ -2,6 +2,8 @@ package org.bibliotheca.auth.infrastructure;
 
 import bibliotheca.users.v1.Events.AccountDeleted;
 import bibliotheca.users.v1.Events.AccountSuspended;
+import bibliotheca.users.v1.Events.RoleGranted;
+import bibliotheca.users.v1.Events.RoleRevoked;
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -17,12 +19,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-/** Account status changes from users (ACC-12), each handled once per event. */
+/** Account status (ACC-12) and role changes (ACC-10) from users, each handled once per event. */
 @Component
 class UsersEventsListener {
 
   static final String SUSPENDED = "users.account.suspended.v1";
   static final String DELETED = "users.account.deleted.v1";
+  static final String ROLE_GRANTED = "users.role.granted.v1";
+  static final String ROLE_REVOKED = "users.role.revoked.v1";
   private static final Logger log = LoggerFactory.getLogger(UsersEventsListener.class);
 
   private final ProcessedEvents processed;
@@ -68,20 +72,63 @@ class UsersEventsListener {
         lifecycle::deleted);
   }
 
+  /** One role in one tenant, as both role events carry it. */
+  private record Grant(UUID accountId, UUID tenantId, String role) {
+
+    static Grant of(String accountId, String tenantId, String role) {
+      if (role.isBlank() || !role.matches("[a-z][a-z0-9_.]{0,62}")) {
+        throw new IllegalArgumentException("not a role code");
+      }
+      return new Grant(UUID.fromString(accountId), UUID.fromString(tenantId), role);
+    }
+  }
+
+  @KafkaListener(topics = ROLE_GRANTED)
+  void onRoleGranted(ConsumerRecord<String, byte[]> message) {
+    handle(
+        message,
+        "auth.on-role-granted",
+        () -> {
+          try {
+            RoleGranted e = RoleGranted.parseFrom(message.value());
+            return Grant.of(e.getAccountId(), e.getTenantId(), e.getRole());
+          } catch (InvalidProtocolBufferException e) {
+            throw new IllegalArgumentException("not a RoleGranted message");
+          }
+        },
+        g -> lifecycle.roleGranted(g.accountId(), g.tenantId(), g.role()));
+  }
+
+  @KafkaListener(topics = ROLE_REVOKED)
+  void onRoleRevoked(ConsumerRecord<String, byte[]> message) {
+    handle(
+        message,
+        "auth.on-role-revoked",
+        () -> {
+          try {
+            RoleRevoked e = RoleRevoked.parseFrom(message.value());
+            return Grant.of(e.getAccountId(), e.getTenantId(), e.getRole());
+          } catch (InvalidProtocolBufferException e) {
+            throw new IllegalArgumentException("not a RoleRevoked message");
+          }
+        },
+        g -> lifecycle.roleRevoked(g.accountId(), g.tenantId(), g.role()));
+  }
+
   /**
    * An event that cannot be read is a producer's bug: retrying cannot fix it, so it is counted for
    * an alert and skipped. Any other failure, such as the database being down, is thrown so the
    * event comes again (KafkaConfig).
    */
-  private void handle(
+  private <T> void handle(
       ConsumerRecord<String, byte[]> message,
       String consumer,
-      Supplier<UUID> account,
-      Consumer<UUID> action) {
-    UUID accountId;
+      Supplier<T> read,
+      Consumer<T> action) {
+    T payload;
     try {
       EventEnvelope.read(message.value()); // checked here, so handleOnce cannot refuse it
-      accountId = account.get();
+      payload = read.get();
     } catch (IllegalArgumentException e) {
       rejected.increment();
       // Where it is; never its content.
@@ -93,6 +140,6 @@ class UsersEventsListener {
           e.getMessage());
       return;
     }
-    processed.handleOnce(consumer, message.value(), () -> action.accept(accountId));
+    processed.handleOnce(consumer, message.value(), () -> action.accept(payload));
   }
 }

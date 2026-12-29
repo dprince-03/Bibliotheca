@@ -13,4 +13,7 @@ public interface AuditTrail {
    * @param actor the account that did it
    */
   void recorded(String action, UUID actor);
+
+  /** The same, for an action in one tenant: the tenant goes in the event's envelope. */
+  void recorded(String action, UUID actor, UUID tenantId);
 }

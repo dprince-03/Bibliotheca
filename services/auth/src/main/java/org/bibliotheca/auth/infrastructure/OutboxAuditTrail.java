@@ -27,15 +27,22 @@ class OutboxAuditTrail implements AuditTrail {
 
   @Override
   public void recorded(String action, UUID actor) {
-    NewEnvelope e = envelopes.next();
+    recorded(action, actor, null);
+  }
+
+  @Override
+  public void recorded(String action, UUID actor, UUID tenantId) {
+    NewEnvelope e = envelopes.next(tenantId);
+    Envelope.Builder envelope =
+        Envelope.newBuilder()
+            .setEventId(e.eventId())
+            .setOccurredAt(e.occurredAt())
+            .setProducer(e.producer())
+            .setTraceparent(e.traceparent());
+    e.tenantId().ifPresent(envelope::setTenantId);
     ActionRecorded event =
         ActionRecorded.newBuilder()
-            .setEnvelope(
-                Envelope.newBuilder()
-                    .setEventId(e.eventId())
-                    .setOccurredAt(e.occurredAt())
-                    .setProducer(e.producer())
-                    .setTraceparent(e.traceparent()))
+            .setEnvelope(envelope)
             .setAction(action)
             .setActor(
                 Actor.newBuilder()

@@ -914,8 +914,18 @@ Proposed (not agreed):
 - Sessions and devices: the client app names its device at sign-in
   (`device_name`, at most 60 characters). auth keeps no IP address or raw
   user agent. A person can sign out one session or every other one.
+- Account switcher: `auth` keeps a copy of role grants from `users`'
+  events. `PUT /v1/sessions/current/tenant` makes the session act for a
+  tenant; its tokens carry `tenant_id` and `roles`, read again at each
+  refresh. Every tenant role needs two-step sign-in (this goes further
+  than ACC-03, which is only proposed for school admins and teachers).
+  Audit action `auth.staff.signed-in`.
 
 Explicitly open questions:
+
+- Where platform staff roles (such as `audit.read`) come from: role
+  events carry a tenant, and staff roles have none. To decide with the
+  staff admin.
 
 - How a suspension ends: `users` has no event for lifting one, so `auth`
   keeps a suspended account locked out. An event such as

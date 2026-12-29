@@ -20,6 +20,7 @@ public interface SessionStore {
   /**
    * @param twoStep whether sign-in passed two-step sign-in
    * @param deviceName as the client app named it, or null
+   * @param tenantId the tenant the session acts for, or null to act as a reader
    */
   record Session(
       UUID id,
@@ -28,7 +29,8 @@ public interface SessionStore {
       Instant lastUsedAt,
       Instant endedAt,
       boolean twoStep,
-      String deviceName) {
+      String deviceName,
+      UUID tenantId) {
 
     public boolean active() {
       return endedAt == null;
@@ -54,6 +56,11 @@ public interface SessionStore {
 
   /** Ends every active session of the account but one. */
   void endAllExcept(UUID accountId, UUID keep, EndReason reason, Instant now);
+
+  /** The session, locked until the transaction ends. */
+  Optional<Session> lock(UUID sessionId);
+
+  void setTenant(UUID sessionId, UUID tenantIdOrNull);
 
   /** The account's sessions not yet ended, most recently used first. */
   List<Session> active(UUID accountId);

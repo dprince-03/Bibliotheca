@@ -12,6 +12,7 @@ Proves who a person is: credentials, sessions, tokens and two-step sign-in. Slic
 - **Two-step sign-in** (`/v1/mfa`, ACC-03, ACC-04): an authenticator app (RFC 6238) and ten backup codes. With it on, sign-in answers 202 with a 5-minute challenge, finished at `POST /v1/sessions/two-step`; tokens then carry `amr: [pwd, otp, mfa]`. Changes go to audit.
 - **Password reset** (`POST /v1/password-reset-links`, `POST /v1/password-resets`, ACC-05): a 30-minute link that works once. A reset ends every session and tells the owner.
 - **Sessions and devices** (`GET /v1/sessions`, `DELETE /v1/sessions/{id}`, `POST /v1/sessions/others/removals`, ACC-06): the sessions that still work, with the device name the app sent at sign-in.
+- **Account switcher** (`GET /v1/me/roles`, `PUT /v1/sessions/current/tenant`, ACC-10): roles come from `users.role.granted.v1` and `revoked.v1`. A session that passed two-step sign-in can act for a tenant; its tokens then carry `tenant_id` and `roles`.
 - **Refresh** (`POST /v1/tokens`): a refresh token works once; a second use ends the session. Sessions end after 30 days unused or 90 days in all.
 - **Sign-out** (`DELETE /v1/sessions/current`).
 - **Account status** from `users`: `users.account.suspended.v1` ends every session and refuses sign-in; `users.account.deleted.v1` erases the credentials and sessions, so the address can sign up again.
