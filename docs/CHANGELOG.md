@@ -2,6 +2,7 @@
 
 ## 2026-12-29
 
+- `docs/BUILD_PLAN.md`: `feat/s1-users` merged (PR #111); `feat/s1-notification` is next.
 - `feat/s1-users`, piece 2: account deletion. Updated the `users`
   contract, `SECURITY_AND_PRIVACY.md`, `DATA_MODEL.md`, `docs/plan.md`
   (with an open question on the erasure job), `docs/BUILD_PLAN.md` and the
