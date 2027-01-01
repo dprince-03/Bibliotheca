@@ -13,10 +13,9 @@ paths:
       operationId: sendAccountMessage
       summary: A message to one person that carries a secret link (internal)
       description: >-
-        Proposed (2026-12-29); built in feat/s1-notification. Called by auth only, never through
-        the gateway, with a service token (docs/API.md). Secret links cannot travel in events
-        (ADR 0022). notification picks the template and language, and queues the email as
-        urgent. Until it exists, auth uses a stand-in that logs the account ID only.
+        Called by auth only, never through the gateway, with a service token (docs/API.md).
+        Secret links cannot travel in events (ADR 0022). notification picks the template and
+        language, and queues the email as urgent. 202 means the queue has it.
       security:
         - service: []
       requestBody:
@@ -28,6 +27,7 @@ paths:
         '202': { description: Queued }
         '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '503': { $ref: '../common/v1.yaml#/components/responses/Problem' }
 components:
   securitySchemes:
     bearer:
@@ -38,7 +38,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: A service token with notification's audience (not built yet)
+      description: A service token from auth, with audience `notification` and `sub` `auth`
   schemas:
     AccountMessage:
       type: object
@@ -53,4 +53,4 @@ components:
         link:
           type: string
           format: uri
-          description: Required for verify_email and reset_password. Secret; never logged or stored after sending
+          description: Required for verify_email and reset_password, refused for the others. Secret; never logged or stored after sending

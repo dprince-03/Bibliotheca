@@ -4,4 +4,6 @@ Every personal field this service stores, and how the erasure worker removes it 
 
 | Table or collection | Field | Why it is needed | On erasure |
 | --- | --- | --- | --- |
-| – | – | No personal data yet | – |
+| – | – | No personal data stored yet | – |
+
+Passing through, never stored or logged: the address and the secret link in a message from `auth`. They go into the email job (ADR 0022).

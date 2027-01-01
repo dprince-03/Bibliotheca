@@ -86,6 +86,33 @@ class SecurityTest extends IntegrationTest {
     assertThat(get("/v1/whoami", token).statusCode()).isEqualTo(200);
   }
 
+  @Test
+  void internalPathsTakeAServiceTokenFromAListedCaller() throws Exception {
+    String token = token(Map.of("sub", "auth", "aud", "platform-test"));
+    assertThat(postJson("/v1/internal/work", "{}", token).statusCode()).isEqualTo(200);
+  }
+
+  @Test
+  void internalPathsRefuseEveryoneElse() throws Exception {
+    Map<String, String> bad =
+        Map.of(
+            "a person's token", token(Map.of("sub", account, "aud", "test-audience")),
+            "a service not on the list", token(Map.of("sub", "chat", "aud", "platform-test")),
+            "a token for another service", token(Map.of("sub", "auth", "aud", "email")));
+    for (Map.Entry<String, String> entry : bad.entrySet()) {
+      assertThat(postJson("/v1/internal/work", "{}", entry.getValue()).statusCode())
+          .as(entry.getKey())
+          .isEqualTo(401);
+    }
+    assertThat(postJson("/v1/internal/work", "{}", null).statusCode()).isEqualTo(401);
+  }
+
+  @Test
+  void aServiceTokenOpensNothingElse() throws Exception {
+    String token = token(Map.of("sub", "auth", "aud", "platform-test"));
+    assertThat(get("/v1/whoami", token).statusCode()).isEqualTo(401);
+  }
+
   private HttpResponse<String> send(String path, Map<String, String> headers) throws Exception {
     var request =
         java.net.http.HttpRequest.newBuilder(

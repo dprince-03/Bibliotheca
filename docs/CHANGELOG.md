@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-01
+
+- `feat/s1-notification`, piece 1: messages from `auth`, queued as urgent
+  emails, and service tokens for `/v1/internal/**`. Updated the
+  `notification` and `email` contracts, `API.md`, `EVENTS_AND_JOBS.md`,
+  `docs/plan.md` (with two open questions), `docs/BUILD_PLAN.md` and the
+  `auth`, `platform` and `notification` READMEs.
+
 ## 2026-12-29
 
 - `docs/BUILD_PLAN.md`: `feat/s1-users` merged (PR #111); `feat/s1-notification` is next.

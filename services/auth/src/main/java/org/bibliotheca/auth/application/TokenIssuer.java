@@ -9,6 +9,7 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
@@ -22,6 +23,8 @@ import org.bibliotheca.platform.ids.Ids;
  * and {@code tenant_id} come with role switching (ACC-10).
  */
 public final class TokenIssuer {
+
+  private static final Duration SERVICE_TOKEN = Duration.ofMinutes(1);
 
   private final SigningKeys keys;
   private final SessionPolicy policy;
@@ -55,8 +58,6 @@ public final class TokenIssuer {
       boolean twoStep,
       UUID tenantId,
       List<String> roles) {
-    RSAKey key =
-        keys.signingKey().orElseThrow(() -> new IllegalStateException("no signing key yet"));
     Instant now = clock.instant();
     JWTClaimsSet claims =
         new JWTClaimsSet.Builder()
@@ -72,6 +73,29 @@ public final class TokenIssuer {
             .claim("roles", List.copyOf(roles))
             .claim("tenant_id", tenantId == null ? null : tenantId.toString())
             .build();
+    return sign(claims);
+  }
+
+  /**
+   * A service token (docs/API.md): auth calling another service's {@code /v1/internal} paths. It
+   * names that service as its audience, so it opens nothing else, and lasts a minute.
+   */
+  public String issueForService(String service) {
+    Instant now = clock.instant();
+    return sign(
+        new JWTClaimsSet.Builder()
+            .issuer(issuer)
+            .subject("auth")
+            .audience(service)
+            .issueTime(Date.from(now))
+            .expirationTime(Date.from(now.plus(SERVICE_TOKEN)))
+            .jwtID(Ids.newId().toString())
+            .build());
+  }
+
+  private String sign(JWTClaimsSet claims) {
+    RSAKey key =
+        keys.signingKey().orElseThrow(() -> new IllegalStateException("no signing key yet"));
     SignedJWT jwt =
         new SignedJWT(
             new JWSHeader.Builder(JWSAlgorithm.RS256)

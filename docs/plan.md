@@ -976,6 +976,27 @@ Explicitly open questions:
   library has no outbox for RabbitMQ yet. Proposed: keep the event only,
   and remove the job from the contracts.
 
+### notification, slice 1 (2027-01-01)
+
+Proposed (not agreed):
+
+- `feat/s1-notification` is written and pushed one piece at a time.
+- Service tokens: `auth` signs its own, for one minute, with the called
+  service as `aud` and `auth` as `sub`. The platform library opens
+  `/v1/internal/**` only to listed callers.
+- `auth` calls `notification` in the background, so the time an answer
+  takes does not show whether an address has an account. A failed call is
+  counted and not retried (ADR 0022).
+- Email jobs go to `email.send.requested.v1.urgent` or `.bulk`, and carry
+  the address, a template code, a language and, for some, the link.
+
+Explicitly open questions:
+
+- How does a service other than `auth` get a service token?
+  `notification` needs one to ask `auth` for an address (ADR 0023).
+- Which language does a message use? The person's language is in `users`;
+  until this is settled, every email is in English.
+
 ### Contracts (2026-12-28)
 
 Proposed (not agreed):

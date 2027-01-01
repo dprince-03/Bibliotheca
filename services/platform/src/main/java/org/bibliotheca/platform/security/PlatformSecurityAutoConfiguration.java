@@ -13,6 +13,7 @@ import org.springframework.boot.security.autoconfigure.actuate.web.servlet.Manag
 import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration;
 import org.springframework.boot.security.oauth2.server.resource.autoconfigure.OAuth2ResourceServerAutoConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -71,10 +72,7 @@ public class PlatformSecurityAutoConfiguration {
   /** Signature and expiry (with 60 seconds of skew), audience, and UUIDs in sub and tenant_id. */
   static OAuth2TokenValidator<Jwt> validator(PlatformSecurityProperties properties) {
     List<OAuth2TokenValidator<Jwt>> validators = new ArrayList<>();
-    validators.add(
-        properties.issuer() == null || properties.issuer().isBlank()
-            ? JwtValidators.createDefault()
-            : JwtValidators.createDefaultWithIssuer(properties.issuer()));
+    validators.add(issuerAndTimes(properties));
     validators.add(
         new JwtClaimValidator<List<String>>(
             JwtClaimNames.AUD, aud -> aud != null && aud.contains(properties.audience())));
@@ -90,8 +88,69 @@ public class PlatformSecurityAutoConfiguration {
     return new DelegatingOAuth2TokenValidator<>(validators);
   }
 
+  /**
+   * Calls between services (docs/API.md): {@code /v1/internal/**} takes only a service token, which
+   * names this service as its audience and a listed caller as its {@code sub}. A person's token has
+   * another audience, so it never works here. Closed to everyone in a service that sets no service
+   * audience.
+   */
   @Bean
-  @ConditionalOnMissingBean(SecurityFilterChain.class)
+  @Order(1)
+  SecurityFilterChain platformInternalFilterChain(
+      HttpSecurity http,
+      PlatformSecurityProperties properties,
+      @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver)
+      throws Exception {
+    AuthenticationEntryPoint entryPoint =
+        (request, response, ex) -> resolver.resolveException(request, response, null, ex);
+    AccessDeniedHandler deniedHandler =
+        (request, response, ex) -> resolver.resolveException(request, response, null, ex);
+    http.securityMatcher("/v1/internal/**")
+        .csrf(csrf -> csrf.disable())
+        .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .exceptionHandling(
+            e -> e.authenticationEntryPoint(entryPoint).accessDeniedHandler(deniedHandler));
+    String audience = properties.serviceAudience();
+    if (audience == null || audience.isBlank()) {
+      return http.authorizeHttpRequests(auth -> auth.anyRequest().denyAll()).build();
+    }
+    JwtDecoder decoder = serviceTokenDecoder(properties);
+    return http.authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+        .oauth2ResourceServer(
+            o -> o.jwt(jwt -> jwt.decoder(decoder)).authenticationEntryPoint(entryPoint))
+        .build();
+  }
+
+  private static JwtDecoder serviceTokenDecoder(PlatformSecurityProperties properties) {
+    require(properties.jwkSetUri(), "bibliotheca.security.jwk-set-uri");
+    String audience = properties.serviceAudience();
+    if (audience.equals(properties.audience())) {
+      throw new IllegalStateException(
+          "bibliotheca.security.service-audience must differ from audience:"
+              + " a person's token would open internal paths");
+    }
+    NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(properties.jwkSetUri()).build();
+    decoder.setJwtValidator(
+        new DelegatingOAuth2TokenValidator<>(
+            List.of(
+                issuerAndTimes(properties),
+                new JwtClaimValidator<List<String>>(
+                    JwtClaimNames.AUD, aud -> aud != null && aud.contains(audience)),
+                new JwtClaimValidator<String>(
+                    JwtClaimNames.SUB,
+                    sub -> sub != null && properties.serviceCallers().contains(sub)))));
+    return decoder;
+  }
+
+  private static OAuth2TokenValidator<Jwt> issuerAndTimes(PlatformSecurityProperties properties) {
+    return properties.issuer() == null || properties.issuer().isBlank()
+        ? JwtValidators.createDefault()
+        : JwtValidators.createDefaultWithIssuer(properties.issuer());
+  }
+
+  /** A service may replace this with its own bean of the same name. */
+  @Bean
+  @ConditionalOnMissingBean(name = "platformSecurityFilterChain")
   SecurityFilterChain platformSecurityFilterChain(
       HttpSecurity http,
       PlatformSecurityProperties properties,

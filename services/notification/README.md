@@ -1,6 +1,10 @@
 # notification
 
-A runnable shell: it starts, answers `/healthz` and `/readyz`, and has one passing test. No business logic yet.
+Decides who is told, on which channel and when (slice 1, being built on `feat/s1-notification`).
+
+- **Messages from `auth`** (`POST /v1/internal/account-messages`, ADR 0022): verify email, already registered, sign-in locked, reset password, password changed. Queued for the `email` service as urgent; 202 only once RabbitMQ has the job. Takes a service token from `auth` and nothing else.
+
+Settings (environment variables): `MONGODB_URI`, `KAFKA_BOOTSTRAP_SERVERS`, `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `TOKEN_JWKS_URI`, `TOKEN_AUDIENCE`, `TOKEN_ISSUER`.
 
 | | |
 | --- | --- |

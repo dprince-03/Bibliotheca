@@ -10,11 +10,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Stands in for notification until it is built (slice 1, feat/s1-notification). It logs that a
- * message would go, with the account ID only: never the address or the link.
- *
- * <p>Where the dev mailbox is switched on (locally, never in staging or production), it also keeps
- * the last message to each address in memory, so sign-up can be tried by hand.
+ * Stands in for notification where the dev mailbox is switched on (locally and in tests, never in
+ * staging or production), so auth can be worked on alone. It keeps the last message to each address
+ * in memory, so sign-up can be tried by hand, and logs the account ID only: never the address or
+ * the link.
  */
 public final class StandInAccountMessages implements AccountMessages {
 

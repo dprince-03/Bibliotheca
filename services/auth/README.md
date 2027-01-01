@@ -16,7 +16,7 @@ Proves who a person is: credentials, sessions, tokens and two-step sign-in. Slic
 - **Refresh** (`POST /v1/tokens`): a refresh token works once; a second use ends the session. Sessions end after 30 days unused or 90 days in all.
 - **Sign-out** (`DELETE /v1/sessions/current`).
 - **Account status** from `users`: `users.account.suspended.v1` ends every session and refuses sign-in; `users.account.deleted.v1` erases the credentials and sessions, so the address can sign up again.
-- **Messages with links** go to `notification` (ADR 0022). Until it is built, a stand-in logs the account ID only; with `AUTH_DEV_MAILBOX=true`, `GET /v1/dev/mailbox?email=` shows the last link.
+- **Messages with links** go to `notification` (ADR 0022). `auth` calls it in the background with a one-minute service token it signs itself, so an answer never takes longer for an address that has an account. With `AUTH_DEV_MAILBOX=true` nothing is sent, and `GET /v1/dev/mailbox?email=` shows the last link.
 - **Its own token check**: `auth` checks tokens against its keys in memory, with the platform library's rules and its own issuer.
 
 ## Settings
@@ -30,6 +30,7 @@ Proves who a person is: credentials, sessions, tokens and two-step sign-in. Slic
 | `KAFKA_BOOTSTRAP_SERVERS` | Kafka, for the outbox |
 | `WEB_URL` | The web app, for the links in emails |
 | `BREACHED_PASSWORDS_URL` | Have I Been Pwned's range API (the default) |
+| `NOTIFICATION_URL` | The `notification` service, which sends the messages |
 | `AUTH_DEV_MAILBOX` | `true` only on a developer's machine |
 
 | | |

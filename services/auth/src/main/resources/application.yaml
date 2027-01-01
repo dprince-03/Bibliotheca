@@ -42,6 +42,7 @@ bibliotheca:
       publish-grace: 1d
     web-url: ${WEB_URL:http://localhost:3000}
     breached-passwords-url: ${BREACHED_PASSWORDS_URL:https://api.pwnedpasswords.com/range/}
+    notification-url: ${NOTIFICATION_URL:http://127.0.0.1:8082}
     dev-mailbox: ${AUTH_DEV_MAILBOX:false} # true only on a developer's machine
 
 server:

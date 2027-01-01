@@ -11,7 +11,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param keys signing key rotation
  * @param webUrl the web app, for the links in emails
  * @param breachedPasswordsUrl the Have I Been Pwned range API, ending in {@code /range/}
- * @param devMailbox keep the stand-in's messages for {@code GET /v1/dev/mailbox}; local only
+ * @param notificationUrl the notification service, which sends messages to people
+ * @param devMailbox keep messages in memory for {@code GET /v1/dev/mailbox} instead of sending
+ *     them; local only
  */
 @ConfigurationProperties("bibliotheca.auth")
 public record AuthProperties(
@@ -20,6 +22,7 @@ public record AuthProperties(
     Keys keys,
     String webUrl,
     String breachedPasswordsUrl,
+    String notificationUrl,
     boolean devMailbox) {
 
   /**
