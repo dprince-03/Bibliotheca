@@ -147,6 +147,10 @@ class UploadsTest extends WorkerTest {
                     "{\"purpose\": \"x\", \"content_type\": \"application/pdf\", \"size_bytes\": 1}")
                 .text("code"))
         .isEqualTo("PURPOSE_INVALID");
+    for (String size : new String[] {"1.5", "\"5\"", "true", "null"}) {
+      String body = upload("application/pdf", 7).replace("7}", size + "}");
+      assertThat(call("POST", "/v1/uploads", ada, body).status()).as(size).isEqualTo(400);
+    }
     assertThat(call("POST", "/v1/uploads", ada, "{}").status()).isEqualTo(400);
   }
 
