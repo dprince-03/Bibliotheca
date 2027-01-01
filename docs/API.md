@@ -32,6 +32,8 @@ Rules every REST API follows. Specs live in `contracts/openapi/<service>/v1.yaml
 | Precondition failed (`If-Match` mismatch) | 412 |
 | Business rule refused | 422 |
 | Rate limited | 429 with `Retry-After` |
+| Body over 256 KB | 413, from the gateway. Uploads go to object storage (proposed 2027-01-01) |
+| Service too busy for costly work, such as checking a password | 503 `TOO_BUSY` (proposed 2027-01-01) |
 | Server or dependency failure | 500, 502, 503, 504 |
 
 ## Errors (proposed): RFC 9457 problem details

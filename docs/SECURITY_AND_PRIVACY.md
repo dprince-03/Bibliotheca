@@ -17,10 +17,18 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 | Emailed links: the token is 32 random bytes, sent after `#` in the link so it never reaches a web server's logs, and stored only as its SHA-256. A verification link works once, for 24 hours; a new one replaces the old | P (2026-12-29) |
 | Key rotation: RS256, 2048 bits. A new key is in the key set (`GET /v1/jwks`, cached 5 minutes) a day before it signs, and the old key stays a day after it stops | P (2026-12-29) |
 | Refresh tokens: opaque, rotate on every use; reuse of an old one revokes the whole session family | P |
+| Web app: tokens stay on its server; the browser holds only a session ID in an `HttpOnly` cookie (ADR 0025) | D (2027-01-01; details P) |
 | Sign-in throttling per account and per IP; lockout notices by email | P |
 | Throttling in `auth`: 10 failed sign-ins for one address within 15 minutes lock it for 15 minutes, even against the right password. Counted per address whether or not it has an account (stored as a SHA-256 of the address), so a lock shows nothing. The owner gets one notice per lock. The gateway limits each IP address | P (2026-12-29) |
 | Two-step sign-in: RFC 6238 codes (SHA-1, 6 digits, 30 seconds, one step of drift either way); no step works twice. Ten backup codes of 10 characters, stored as salted hashes, each working once. After a right password, a challenge lasts 5 minutes and allows 5 wrong codes. Turning it off or replacing backup codes needs a code. Turning it on or off and replacing codes are sent to audit | P (2026-12-29) |
-| Password reset: the link lasts 30 minutes and works once; a newer link replaces it. A reset ends every session, removes open two-step challenges, lifts a sign-in lock and tells the owner by email. It does not turn two-step sign-in off. Sent to audit as `auth.password.reset` | P (2026-12-29) |
+| Password reset: the link lasts 30 minutes and works once; a newer link replaces it. A reset ends every session, removes open two-step challenges, lifts a sign-in lock and tells the owner by email. It does not turn two-step sign-in off, unless nobody had ever verified the address: then someone else may have signed up with it. Sent to audit as `auth.password.reset` | P (2026-12-29) |
+| Turning two-step sign-in on asks for the password again, so a stolen access token cannot lock the owner out | D (2027-01-01) |
+| Ten wrong two-step codes, or wrong passwords when turning it on, within 15 minutes lock them for that account for 15 minutes, across every session and challenge | P (2027-01-01) |
+| At most 3 emails of each type (verification, reset, "already registered") to one account in 30 minutes. The last link keeps working | P (2027-01-01) |
+| `auth` answers a request for a link first and does the work after, so the time it takes shows nothing | P (2027-01-01) |
+| `auth` hashes only as many passwords at once as a quarter of its heap holds; others wait up to a second, then get 503 | P (2027-01-01) |
+| Turning two-step sign-in off returns sessions acting for an organisation to reader | P (2027-01-01) |
+| Names and addresses with invisible, control or text-turning characters are refused, so one cannot pass for another | P (2027-01-01) |
 | A person sees their working sessions with the device name the app gave, and can sign out one or all others (ACC-06). auth keeps no IP address or raw user agent for this | P (2026-12-29) |
 | Sessions end after 30 days unused or 90 days in all. Signing out ends the refresh token at once; access tokens already issued last until they expire (at most 10 minutes) | P (2026-12-29) |
 | Pupil sign-in: school code plus a signed QR token or picture password; session bound to one device; revocable by the school | D (mechanics P) |

@@ -18,7 +18,8 @@ Updated 2027-01-01. Tick a row's **Done** box when its branch is merged.
 | `feat/s1-users` | Merged (PR #111), pushed piece by piece | 1. People, profile and preferences: done. 2. Account deletion: done. Role grants move to `feat/s2-users`, where the plan already has them (proposed) |
 | `feat/s1-notification` | Merged (PR #113), pushed piece by piece | 1. Messages from `auth` and service tokens: done. 2. Inbox, new sign-in and erasure: done. 3. Preferences and quiet hours: done. 4. Push devices: done. 5. Service tokens from `auth` (ADR 0024) and the "new sign-in" email: done |
 | `feat/s1-email` | Merged (PR #114), pushed piece by piece | 1. Sending, retries, dead letters and history: done. 2. Erasure and clean-up: done |
-| `feat/s1-gateway` | Written; pull request open | The gateway checks that a token is made for clients, so services' own tokens are refused. Checked against the real `auth`. CORS waits for the domains |
+| `feat/s1-gateway` | Merged (PR #115) | The gateway checks that a token is made for clients, so services' own tokens are refused. Checked against the real `auth`. CORS waits for the domains |
+| `fix/s1-security-testing` | Written; pull request open | The slice 1 APIs attacked on a local copy, and the bugs fixed, each with a test. Findings are in `docs/plan.md` |
 | `chore/s0-contracts` | Merged (PR #107) | The name check (`make -C contracts names`, in CI). It found one bad name, `push.send.requested.v1`, now `notification.push.requested.v1` |
 
 **Next:**

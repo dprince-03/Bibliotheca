@@ -161,6 +161,7 @@ flowchart TD
 
 - On a shared phone, the person before stops getting messages.
 - A device not seen for 270 days is removed (proposed).
+- A person keeps the 20 devices they used last. Past that, the oldest goes.
 
 ## Remove a device: `DELETE /v1/devices/{id}`
 

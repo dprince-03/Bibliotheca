@@ -2,6 +2,14 @@
 
 ## 2027-01-01
 
+- `fix/s1-security-testing`: the slice 1 APIs attacked and the bugs fixed.
+  New limits, and 768 MB for each Java service. Updated
+  `SECURITY_AND_PRIVACY.md`, `API.md`, `DATA_MODEL.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md`, four contracts and the workflows.
+- ADR 0025: the web app keeps sign-in tokens on its server (decided by the
+  owner). Updated `SECURITY_AND_PRIVACY.md` and `docs/plan.md`.
+- "Remember this device" for two-step sign-in, decided by the owner and
+  not built yet. Updated `docs/plan.md`.
 - `feat/s1-gateway`: the gateway refuses tokens not made for clients.
   Updated `API.md`, `docs/plan.md`, `docs/BUILD_PLAN.md`, the `gateway`
   workflow and its README. Marked `feat/s1-email` merged.

@@ -32,6 +32,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '503': { $ref: '../common/v1.yaml#/components/responses/Problem' }
   /email-verification-links:
     post:
       operationId: sendEmailVerificationLink
@@ -123,6 +124,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '503': { $ref: '../common/v1.yaml#/components/responses/Problem' }
   /sessions:
     get:
       operationId: listSessions
@@ -197,6 +199,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '503': { $ref: '../common/v1.yaml#/components/responses/Problem' }
   /sessions/two-step:
     post:
       operationId: completeTwoStep
@@ -228,6 +231,11 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '429':
+          description: MFA_LOCKED, too many wrong codes for this account; see Retry-After
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
   /mfa:
     get:
       operationId: getTwoStepStatus
@@ -248,7 +256,18 @@ paths:
     post:
       operationId: startTotp
       summary: Start setting up an authenticator app
-      description: A new secret, shown once. It works only after a code confirms it.
+      description: >-
+        A new secret, shown once. It works only after a code confirms it. Needs the password
+        again, so a stolen access token alone cannot start it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string, writeOnly: true }
       responses:
         '201':
           description: The secret, and the link a QR code shows
@@ -260,8 +279,15 @@ paths:
                 properties:
                   secret: { type: string, description: Base32 }
                   otpauth_uri: { type: string }
+        '400':
+          description: PASSWORD_WRONG
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
         '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '409': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '429': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '503': { $ref: '../common/v1.yaml#/components/responses/Problem' }
   /mfa/totp/confirmations:
     post:
       operationId: confirmTotp
@@ -282,6 +308,7 @@ paths:
         '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '409': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '429': { $ref: '../common/v1.yaml#/components/responses/Problem' }
   /mfa/backup-codes:
     post:
       operationId: replaceBackupCodes
@@ -292,6 +319,7 @@ paths:
         '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '409': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '429': { $ref: '../common/v1.yaml#/components/responses/Problem' }
   /sessions/{session_id}:
     delete:
       operationId: endSession
