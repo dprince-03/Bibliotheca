@@ -5,7 +5,10 @@ import static org.awaitility.Awaitility.await;
 
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.bibliotheca.platform.ids.Ids;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -41,6 +44,22 @@ class PreferencesApiTest extends IntegrationTest {
     assertThat(p.get("quiet_hours").get("time_zone").asString()).isEqualTo("Africa/Lagos");
 
     assertThat(json(patch("{\"quiet_hours\":null}")).get("quiet_hours").isNull()).isTrue();
+  }
+
+  @Test
+  void changesAtTheSameMomentAllStay() throws Exception {
+    for (int i = 0; i < 20; i++) {
+      UUID person = Ids.newId();
+      try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+        pool.invokeAll(
+            List.of(
+                () -> call("PATCH", "/v1/preferences", person, "{\"push\":false}"),
+                () -> call("PATCH", "/v1/preferences", person, "{\"email\":false}")));
+      }
+      JsonNode p = json(call("GET", "/v1/preferences", person, null));
+      assertThat(p.get("push").asBoolean()).isFalse();
+      assertThat(p.get("email").asBoolean()).isFalse();
+    }
   }
 
   @Test
