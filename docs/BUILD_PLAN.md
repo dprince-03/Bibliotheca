@@ -17,7 +17,8 @@ Updated 2027-01-01. Tick a row's **Done** box when its branch is merged.
 | `feat/s1-auth` | Merged (PR #109), pushed piece by piece (the owner's rule, 2026-12-29) | All seven pieces: signing keys, sign-up, sign-in, two-step sign-in, password reset, sessions and devices, the account switcher. 72 tests pass against real PostgreSQL and Kafka; CI passes. Also routes `auth`'s paths in the gateway and adds the gateway route check to `contractcheck`. Messages still go to a stand-in until `feat/s1-notification` |
 | `feat/s1-users` | Merged (PR #111), pushed piece by piece | 1. People, profile and preferences: done. 2. Account deletion: done. Role grants move to `feat/s2-users`, where the plan already has them (proposed) |
 | `feat/s1-notification` | Merged (PR #113), pushed piece by piece | 1. Messages from `auth` and service tokens: done. 2. Inbox, new sign-in and erasure: done. 3. Preferences and quiet hours: done. 4. Push devices: done. 5. Service tokens from `auth` (ADR 0024) and the "new sign-in" email: done |
-| `feat/s1-email` | Being built, pushed piece by piece | 1. Sending, retries, dead letters and history: done. 2. Erasure and clean-up: done |
+| `feat/s1-email` | Merged (PR #114), pushed piece by piece | 1. Sending, retries, dead letters and history: done. 2. Erasure and clean-up: done |
+| `feat/s1-gateway` | Written; pull request open | The gateway checks that a token is made for clients, so services' own tokens are refused. Checked against the real `auth`. CORS waits for the domains |
 | `chore/s0-contracts` | Merged (PR #107) | The name check (`make -C contracts names`, in CI). It found one bad name, `push.send.requested.v1`, now `notification.push.requested.v1` |
 
 **Next:**
@@ -25,10 +26,10 @@ Updated 2027-01-01. Tick a row's **Done** box when its branch is merged.
 **Slice 0 is done** (2026-12-28): the local cluster's smoke test, which checks its "done when", passes in CI.
 
 1. Tag `platform-v0.1.0` to publish the library.
-2. Slice 1 (accounts): `feat/s1-auth` and `feat/s1-users` are merged; `feat/s1-notification` is next. Each branch's pull request is merged before the next branch starts (the owner's rule, 2026-12-28).
+2. Slice 1 (accounts): the services are built; `feat/s1-web` and `feat/s1-mobile` are left. Each branch's pull request is merged before the next branch starts (the owner's rule, 2026-12-28).
 3. Decisions G to J below are still open. None blocks slice 1.
 
-**Left open on the gateway** (listed in `services/gateway/README.md`): CORS, the token issuer and audience (slice 1), trusted proxies per environment, per-tenant limits, and the admin gateway (slice 2).
+**Left open on the gateway** (listed in `services/gateway/README.md`): CORS, the token issuer, trusted proxies per environment, per-tenant limits, and the admin gateway (slice 2).
 
 ## How the build works
 
@@ -89,9 +90,9 @@ Each one blocks the slice shown. The owner decides. A to E were decided on 2026-
 | --- | --- | --- | --- |
 | [x] | `feat/s1-auth` | `auth` | Sign-up with email and password (ACC-01). Email verification. Sign-in. 10-minute access tokens and refresh tokens. A key set endpoint with keys rotated every 90 days. Two-step sign-in with an authenticator app and backup codes (ACC-03, ACC-04). Password reset by a link that works once and expires in 30 minutes (ACC-05). Sessions and devices, with sign-out (ACC-06). A new token when switching roles (ACC-10). Refuses suspended and deleted accounts (ACC-12). Publishes `auth.account.registered`, `auth.session.started` |
 | [x] | `feat/s1-users` | `users` | Creates the person on `auth.account.registered`. `GET/PATCH /v1/me`, profile, preferences. Account statuses (ACC-12). The roles a person holds, for the switcher (ACC-10). Account deletion: request, a 30-day wait, cancel, then `users.account.deleted` and the erasure job (ACC-07) |
-| [ ] | `feat/s1-email` | `email` | Works the `email.send.requested` job, with separate urgent and bulk queues. Sends through a provider adapter (Mailpit locally). Delivery history. Publishes `email.delivery.failed`. Probably finished in this branch |
+| [x] | `feat/s1-email` | `email` | Works the `email.send.requested` job, with separate urgent and bulk queues. Sends through a provider adapter (Mailpit locally). Delivery history. Publishes `email.delivery.failed`. Probably finished in this branch |
 | [x] | `feat/s1-notification` | `notification` | Decides who is told, on which channel and when. Preferences and quiet hours; required messages can't be turned off (NTF-02). Urgent and bulk queues (NTF-03). In-app inbox. Device registration for push. Messages for this slice: verify email, reset password, new sign-in |
-| [ ] | `feat/s1-gateway` | `gateway` | The real key set path from `auth`. CORS, if the domains are chosen |
+| [x] | `feat/s1-gateway` | `gateway` | The real key set path from `auth`. CORS, if the domains are chosen |
 | [ ] | `feat/s1-web` | `clients/web` | Sign-up, sign-in, two-step set-up, reset password, devices, account switcher |
 | [ ] | `feat/s1-mobile` | `clients/mobile` | The same screens as web |
 

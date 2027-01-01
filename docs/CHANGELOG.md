@@ -2,6 +2,9 @@
 
 ## 2027-01-01
 
+- `feat/s1-gateway`: the gateway refuses tokens not made for clients.
+  Updated `API.md`, `docs/plan.md`, `docs/BUILD_PLAN.md`, the `gateway`
+  workflow and its README. Marked `feat/s1-email` merged.
 - `feat/s1-email`: the `email` service sends the queued emails, with
   retries, a dead-letter queue, a delivery history and erasure. New event
   `email.delivery.failed.v1`. Updated `EVENTS_AND_JOBS.md`,

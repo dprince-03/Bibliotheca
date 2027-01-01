@@ -80,6 +80,12 @@ func TestUnknownPathIsAProblem(t *testing.T) {
 	assertProblem(t, mustGet(t, "/v1/no-such-thing?email=someone@example.com", nil), 404, "NOT_FOUND", "/v1/no-such-thing")
 }
 
+func TestInternalPathsAreNotRouted(t *testing.T) {
+	for _, path := range []string{"/v1/internal/service-tokens", "/v1/internal/account-messages"} {
+		assertProblem(t, mustGet(t, path, nil), 404, "NOT_FOUND", path)
+	}
+}
+
 func TestUnavailableServiceIsAProblem(t *testing.T) {
 	// No books service runs in the test, so its address does not resolve.
 	assertProblem(t, mustGet(t, "/v1/books", nil), 503, "SERVICE_UNAVAILABLE", "/v1/books")
@@ -140,10 +146,17 @@ func TestRefusesBadTokens(t *testing.T) {
 	expired := claims("account-1", "")
 	// Envoy allows 60 seconds of clock skew.
 	expired["exp"] = time.Now().Add(-5 * time.Minute).Unix()
+	// What auth gives a service to call notification with (ADR 0024).
+	internal := claims("auth", "")
+	internal["aud"] = "notification"
+	noAudience := claims("account-1", "")
+	delete(noAudience, "aud")
 	for name, tok := range map[string]string{
 		"not a token": "not-a-token",
 		"expired":     token(key, expired),
 		"wrong key":   token(other, claims("account-1", "")),
+		"a service's": token(key, internal),
+		"no audience": token(key, noAudience),
 	} {
 		t.Run(name, func(t *testing.T) {
 			assertProblem(t, mustGet(t, "/v1/search", map[string]string{"Authorization": "Bearer " + tok}), 401, "UNAUTHENTICATED", "/v1/search")
@@ -232,7 +245,7 @@ func assertProblem(t *testing.T, resp *http.Response, status int, code, instance
 }
 
 func claims(sub, tenant string) map[string]any {
-	c := map[string]any{"sub": sub, "exp": time.Now().Add(10 * time.Minute).Unix()}
+	c := map[string]any{"sub": sub, "aud": "bibliotheca", "exp": time.Now().Add(10 * time.Minute).Unix()}
 	if tenant != "" {
 		c["tenant_id"] = tenant
 	}

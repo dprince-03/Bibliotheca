@@ -11,7 +11,7 @@ The public entry point: Envoy configuration, not code (ADR 0016, proposed). Ship
 ## What `envoy.yaml` does
 
 - **Routing:** each `/v1/<resource>` goes to the service that owns it in [docs/SERVICES.md](../../docs/SERVICES.md), with a 2-second timeout.
-- **Tokens:** a bad, expired or wrongly signed token is refused with 401. A request with no token passes, because public endpoints need none. Every service checks the token again, so the token is passed on.
+- **Tokens:** a bad, expired or wrongly signed token is refused with 401. So is one not made for clients: `aud` must be `bibliotheca`, which keeps out the tokens services use among themselves (ADR 0024). `auth`'s key set is read from `/v1/jwks` and kept for 5 minutes. A request with no token passes, because public endpoints need none. Every service checks the token again, so the token is passed on.
 - **Verified claims:** `sub` is forwarded as `x-account-id` and `tenant_id` as `x-tenant-id` ([docs/API.md](../../docs/API.md)). Copies sent by a client are removed before anything else runs.
 - **Traces:** `traceparent`, `tracestate` and `baggage` from clients are removed before tracing starts, so the gateway always starts a new trace. Spans go to the OpenTelemetry Collector.
 - **Rate limits:** 600 requests a minute per account, or per IP address without a token. Counted by Envoy's rate-limit service in Redis; the limits are in `ratelimit/config.yaml`. Responses carry `X-RateLimit-*` headers, and a 429 carries `Retry-After`. If the rate-limit service is down, requests are let through.
@@ -32,13 +32,13 @@ The public entry point: Envoy configuration, not code (ADR 0016, proposed). Ship
 ## Run it
 
 - `make lint`: validate the configuration with Envoy, and format and vet the test code.
-- `make test`: run the tests in `test/` against a real Envoy, rate-limit service and Redis. Needs only Docker. They check routing, the new trace, forged and verified claim headers, bad tokens, problem details, both rate limits, and that requests still pass with the rate-limit service stopped.
+- `make test`: run the tests in `test/` against a real Envoy, rate-limit service and Redis. Needs only Docker. They check routing, the new trace, forged and verified claim headers, bad tokens, service tokens, internal paths, problem details, both rate limits, and that requests still pass with the rate-limit service stopped.
 - `make dev`: run the gateway on port 8080.
 
 ## Not done yet
 
 - **CORS:** the allowed origins depend on the domains, which are not chosen.
-- **Token issuer and audience:** `auth` sets them in slice 1. The key set path `/v1/jwks` is a placeholder until then.
+- **Token issuer:** `iss` is not checked, because it will hold the domain. Only `auth`'s keys are trusted, so a token from anyone else is refused already.
 - **Trusted proxies:** `xff_num_trusted_hops` is 0. Set it per environment once the load balancer is chosen, or every signed-out visitor shares one rate limit.
 - **Per-tenant limits:** the tenant is sent to the rate-limit service, but no limit is set yet. Imports and exports get theirs when they exist.
 - **Deploying the rate-limit service and Redis** to staging and production: with the provider. The local cluster runs them (`deploy/local`).
