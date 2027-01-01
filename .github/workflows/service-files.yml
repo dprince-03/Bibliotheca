@@ -5,6 +5,8 @@ on:
     paths:
       - 'services/files/**'
       - '!services/files/workers/**'
+      - 'services/platform/**'
+      - 'contracts/proto/**'
       - '.github/workflows/service-files.yml'
       - '.github/workflows/_java.yml'
   push:
@@ -12,6 +14,8 @@ on:
     paths:
       - 'services/files/**'
       - '!services/files/workers/**'
+      - 'services/platform/**'
+      - 'contracts/proto/**'
       - '.github/workflows/service-files.yml'
       - '.github/workflows/_java.yml'
 
