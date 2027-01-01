@@ -1,6 +1,7 @@
 package org.bibliotheca.notification.infrastructure;
 
 import bibliotheca.auth.v1.Events.SessionStarted;
+import bibliotheca.library.v1.Events.ApplicationDecided;
 import bibliotheca.users.v1.Events.AccountDeleted;
 import com.google.protobuf.InvalidProtocolBufferException;
 import io.micrometer.core.instrument.Counter;
@@ -8,6 +9,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import java.util.UUID;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.bibliotheca.notification.application.Notifications;
+import org.bibliotheca.notification.application.Notifications.Decision;
 import org.bibliotheca.platform.events.EventEnvelope;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,6 +46,26 @@ class EventsListener {
           UUID account = UUID.fromString(event.getAccountId());
           UUID session = UUID.fromString(event.getSessionId());
           return () -> notifications.signedIn(eventId, account, session);
+        });
+  }
+
+  @KafkaListener(topics = "library.application.decided.v1")
+  void onApplicationDecided(ConsumerRecord<String, byte[]> message) {
+    handle(
+        message,
+        bytes -> {
+          UUID eventId = EventEnvelope.read(bytes).eventId();
+          ApplicationDecided event = ApplicationDecided.parseFrom(bytes);
+          UUID account = UUID.fromString(event.getOwnerAccountId());
+          UUID tenant = UUID.fromString(event.getTenantId());
+          Decision decision =
+              switch (event.getDecision()) {
+                case "approved" -> Decision.APPROVED;
+                case "rejected" -> Decision.REJECTED;
+                case "needs_information" -> Decision.NEEDS_INFORMATION;
+                default -> throw new IllegalArgumentException("not a decision");
+              };
+          return () -> notifications.applicationDecided(eventId, account, tenant, decision);
         });
   }
 

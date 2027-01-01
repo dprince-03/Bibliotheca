@@ -67,6 +67,7 @@ val contractProtos =
             "bibliotheca/common/v1/**",
             "bibliotheca/auth/v1/**",
             "bibliotheca/email/v1/**",
+            "bibliotheca/library/v1/**",
             "bibliotheca/users/v1/**",
         )
       }

@@ -1,5 +1,6 @@
 package org.bibliotheca.notification.application;
 
+import java.util.Map;
 import java.util.UUID;
 import org.bibliotheca.notification.application.EmailQueue.Email;
 import org.bibliotheca.notification.application.EmailQueue.Priority;
@@ -26,7 +27,7 @@ public class AccountMessages {
           type.code() + (link == null ? " needs" : " has no") + " link");
     }
     emails.send(
-        new Email(Ids.newId(), accountId, to, type.code(), DEFAULT_LANGUAGE, link),
+        new Email(Ids.newId(), accountId, to, type.code(), DEFAULT_LANGUAGE, link, Map.of()),
         Priority.URGENT);
   }
 }
