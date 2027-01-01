@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-02
+
+- `feat/s2-gateway`: the admin gateway, for platform staff only. The audit
+  log moved there from the public gateway. Added ADR 0026 (proposed).
+  Updated `API.md`, `SECURITY_AND_PRIVACY.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md`, the `gateway` and `audit` workflows and three
+  READMEs. Marked `feat/s2-notification` merged.
+
 ## 2027-01-01
 
 - `feat/s2-notification`: messages about a registration, and staff

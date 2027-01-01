@@ -29,6 +29,7 @@ One file per significant decision: the context, the choice, its consequences and
 | [0023](0023-email-address-only-in-auth.md) | A person's email address is kept only in auth | Accepted |
 | [0024](0024-service-tokens-from-auth.md) | Services get tokens from auth with their own secret | Accepted |
 | [0025](0025-web-tokens-stay-on-the-server.md) | The web app keeps sign-in tokens on its server | Accepted |
+| [0026](0026-platform-staff-through-the-admin-gateway-only.md) | Platform staff work through the admin gateway only | Proposed |
 
 ## Template
 

@@ -867,8 +867,8 @@ Proposed (not agreed):
 - `auth-dev`, a stand-in serving a local key set at `auth:8080/v1/jwks`,
   until `auth` is built in slice 1. The signing key stays on the developer's
   machine.
-- `/v1/audit-events` routed in the public gateway until the admin gateway
-  (slice 2).
+- `/v1/audit-events` was routed in the public gateway until the admin
+  gateway took it over in slice 2.
 - The collector deletes callers' addresses, user agents and query strings
   from spans.
 - CI builds the local cluster and runs the smoke test on pull requests that
@@ -1047,6 +1047,16 @@ Proposed (not agreed):
   service's own token (ADR 0024) opens nothing from outside.
 - It answers 401, as for any bad token.
 - CORS and the `iss` check wait until the domains are chosen.
+
+### gateway, slice 2: the admin gateway (2027-01-02)
+
+Proposed (not agreed):
+
+- Platform staff work through the admin gateway only (ADR 0026). The public
+  gateway refuses their token, except to switch back, renew or sign out.
+- The addresses allowed in are a list for each environment: the office or
+  VPN. None is chosen yet, so staging and production start closed.
+- On the local cluster it answers at port 8081.
 
 ### web sign-in (2027-01-01)
 

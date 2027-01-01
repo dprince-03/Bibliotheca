@@ -53,6 +53,7 @@ Rules every REST API follows. Specs live in `contracts/openapi/<service>/v1.yaml
 
 - `code` is stable and machine-readable; clients map it to translated text.
 - Errors the gateway makes itself (bad token, no route, rate limited, service down) use `"type": "about:blank"` and carry `requestId` in place of `traceId`, because Envoy cannot read the trace ID when it builds them. The same ID is in the `X-Request-Id` response header and in the gateway's access log next to the trace ID (proposed).
+- `NOT_ALLOWED_HERE` (403) comes from a gateway: platform staff's token on the public one, or anyone else on the admin one (proposed, ADR 0026).
 - Never put personal data or internal details in errors.
 
 ## Pagination, filtering, sorting
