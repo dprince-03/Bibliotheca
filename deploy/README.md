@@ -10,6 +10,7 @@ How services run in Kubernetes. GitOps: CI writes an image tag here, Argo CD app
 | `environments/<env>/services/<name>.yaml` | The image tag deployed there; CI writes it |
 | `argocd/` | The Argo CD project, and one ApplicationSet per environment |
 | `otel/collector.yaml` | The OpenTelemetry Collector configuration; `collector-local.yaml` adds Tempo for the local cluster |
+| `services/gateway-admin/` | The admin gateway: `gateway`'s image with other arguments, and the list of addresses it lets in |
 | `local/` | The local cluster: dependencies, tracing and stand-ins (`local/README.md`) |
 
 Values apply in that order; later files win.

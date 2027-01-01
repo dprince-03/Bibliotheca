@@ -16,11 +16,16 @@ spec:
   template:
     metadata:
       labels: {{- include "service.labels" . | nindent 8 }}
-      {{- if .Values.metrics.enabled }}
+      {{- if or .Values.metrics.enabled .Values.files }}
       annotations:
+        {{- if .Values.files }}
+        checksum/files: {{ toYaml .Values.files | sha256sum }}
+        {{- end }}
+        {{- if .Values.metrics.enabled }}
         prometheus.io/scrape: "true"
         prometheus.io/port: {{ .Values.port | quote }}
         prometheus.io/path: {{ .Values.metrics.path | quote }}
+        {{- end }}
       {{- end }}
     spec:
       serviceAccountName: {{ include "service.name" . }}
@@ -33,6 +38,9 @@ spec:
         - name: {{ include "service.name" . }}
           image: "{{ required "image.repository is required" .Values.image.repository }}:{{ required "image.tag is required" .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.args }}
+          args: {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - name: http
               containerPort: {{ .Values.port }}
@@ -71,6 +79,15 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            {{- if .Values.files }}
+            - name: files
+              mountPath: {{ required "filesPath is required with files" .Values.filesPath }}
+              readOnly: true
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir: {}
+        {{- if .Values.files }}
+        - name: files
+          configMap: { name: {{ include "service.name" . }}-files }
+        {{- end }}

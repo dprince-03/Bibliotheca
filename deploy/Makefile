@@ -17,6 +17,8 @@ CONTEXT ?= kind-bibliotheca
 CLUSTER ?= bibliotheca
 # The services built so far, in slice order. Add one when it is built.
 LOCAL_SERVICES ?= gateway audit
+# Installed too, but run from another service's image: gateway-admin from gateway's.
+LOCAL_EXTRAS ?= gateway-admin
 
 local-platform: ## Dependencies, tracing and stand-ins on the local cluster
 	./local/up.sh
@@ -36,7 +38,7 @@ local: ## Install or update one service on the local cluster: make local SERVICE
 	kubectl --context $(CONTEXT) -n bibliotheca rollout status deployment/$(SERVICE) --timeout=5m
 
 local-up: local-platform local-images ## Everything: platform, images, then every local service
-	@for s in $(LOCAL_SERVICES); do $(MAKE) local SERVICE=$$s || exit 1; done
+	@for s in $(LOCAL_SERVICES) $(LOCAL_EXTRAS); do $(MAKE) local SERVICE=$$s || exit 1; done
 
 local-smoke: ## Check slice 0 end to end on the local cluster
 	cd ../scripts && go run ./cmd/smoke

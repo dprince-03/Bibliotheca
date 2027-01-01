@@ -24,6 +24,7 @@ Bound to 127.0.0.1 only.
 | Address | What |
 | --- | --- |
 | http://localhost:8080 | The gateway |
+| http://localhost:8081 | The admin gateway, for platform staff |
 | http://localhost:3300 | Grafana, with Tempo for traces (Explore). No sign-in. Port 3000 and up are left to the web clients |
 | 127.0.0.1:9094 | Kafka, for local tools such as `scripts/cmd/smoke` |
 
@@ -37,16 +38,16 @@ Bound to 127.0.0.1 only.
 
 - **Databases:** one PostgreSQL server, with a database and role for each service (`databases` in `up.sh`). A service still owns its database and never reads another's.
 - **Secrets:** `up.sh` makes random passwords as Kubernetes Secrets the first time and keeps them. None is written to a file or to Git.
-- **Tokens:** until `auth` exists (slice 1), `auth-dev` serves a key set at `http://auth:8080/v1/jwks`. The key is made by `scripts/cmd/devauth` in `deploy/local/.dev/`, which Git ignores. Make a token with `cd scripts && go run ./cmd/devauth token -roles audit.read`.
+- **Tokens:** until `auth` exists (slice 1), `auth-dev` serves a key set at `http://auth:8080/v1/jwks`. The key is made by `scripts/cmd/devauth` in `deploy/local/.dev/`, which Git ignores. Make a token with `cd scripts && go run ./cmd/devauth token -roles audit.read -tenant 00000000-0000-7000-8000-000000000001`.
 - **Images:** built on your machine (`make image` in each service) and loaded into kind; nothing is pulled from a registry.
 
 ## What the smoke test checks
 
 `scripts/cmd/smoke`, slice 0's "done when" (docs/BUILD_PLAN.md):
 
-1. A request through the gateway reaches `audit`.
-2. An `audit.action.recorded.v1` event sent to Kafka can be read back through the gateway with a staff token, with its trace ID kept.
-3. One trace covers the gateway and `audit`, and none of its spans carries a caller's address, user agent or query string.
+1. The admin gateway lets platform staff reach `audit`, and no one else. The public gateway has no such path.
+2. An `audit.action.recorded.v1` event sent to Kafka can be read back through the admin gateway with a staff token, with its trace ID kept.
+3. One trace covers the admin gateway and `audit`, and none of its spans carries a caller's address, user agent or query string.
 
 CI runs the same steps on pull requests that change what the cluster deploys (`.github/workflows/local-cluster.yml`).
 

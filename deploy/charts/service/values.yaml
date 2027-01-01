@@ -14,6 +14,13 @@ service:
   # Local only: a fixed node port that kind maps to the host (infra/environments/local).
   nodePort: null
 
+# Arguments for the image's command, when one image serves two purposes (gateway-admin).
+args: []
+
+# Non-secret files, by name, mounted together at filesPath. A change restarts the service.
+files: {}
+filesPath: ""
+
 # Non-secret settings. Secrets come from a Secret named <name>-secrets, made by
 # the secrets manager integration (not chosen yet); never put them here.
 env: {}
