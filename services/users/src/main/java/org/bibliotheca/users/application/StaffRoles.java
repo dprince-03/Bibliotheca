@@ -87,7 +87,11 @@ public class StaffRoles {
               : grants.worksThere(tenant, accountId);
       if (!known) {
         throw new RoleRefused(
-            Kind.NOT_FOUND, "PERSON_NOT_FOUND", "This person does not work here. Invite them.");
+            Kind.NOT_FOUND,
+            "PERSON_NOT_FOUND",
+            tenant.equals(Roles.PLATFORM)
+                ? "There is no such account."
+                : "This person does not work here. Invite them.");
       }
       Grant made = give(tenant, accountId, role, by.accountId());
       if (made == null) {
