@@ -38,6 +38,14 @@ public interface FileStore {
    */
   boolean removeUnclaimed(UUID id, Instant now);
 
+  /**
+   * @return false if it is not ready any more; claiming again is fine
+   */
+  boolean claim(UUID id, Instant now);
+
+  /** Claimed or not. */
+  void remove(UUID id, Instant now);
+
   /** Every file of this person that no service uses. */
   int removeUnclaimedOf(UUID accountId, Instant now);
 

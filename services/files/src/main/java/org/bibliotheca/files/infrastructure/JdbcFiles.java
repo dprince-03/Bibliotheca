@@ -116,6 +116,27 @@ class JdbcFiles implements FileStore {
   }
 
   @Override
+  public boolean claim(UUID id, Instant now) {
+    return jdbc.sql(
+                "update files set claimed_at = coalesce(claimed_at, ?)"
+                    + " where id = ? and status = 'ready'")
+            .param(utc(now))
+            .param(id)
+            .update()
+        == 1;
+  }
+
+  @Override
+  public void remove(UUID id, Instant now) {
+    jdbc.sql(
+            "update files set status = 'removed', decided_at = ?, incoming_cleared = false,"
+                + " next_scan_at = null where id = ? and status <> 'removed'")
+        .param(utc(now))
+        .param(id)
+        .update();
+  }
+
+  @Override
   public int removeUnclaimedOf(UUID accountId, Instant now) {
     return jdbc.sql(
             "update files set status = 'removed', decided_at = ?, incoming_cleared = false, next_scan_at = null"
