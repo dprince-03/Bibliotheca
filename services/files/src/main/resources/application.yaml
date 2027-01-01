@@ -43,9 +43,10 @@ bibliotheca: # the platform library (services/platform/README.md)
     service-callers: [library] # the services that own files
   outbox:
     enabled: true
-  files:
+  service-calls:
     auth-url: ${AUTH_URL:http://127.0.0.1:8081} # gives service tokens (ADR 0024)
-    service-secret: ${SERVICE_SECRET:} # files' own; without it no download link is given
+    secret: ${SERVICE_SECRET:} # files' own; without it no download link is given
+  files:
     owners: # who decides about the files of each purpose
       library: ${LIBRARY_URL:http://127.0.0.1:8083}
     storage:
