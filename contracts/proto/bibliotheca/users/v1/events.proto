@@ -32,6 +32,8 @@ message RoleGranted {
   string account_id = 2; // UUIDv7
   string tenant_id = 3; // UUIDv7
   string role = 4; // role code
+  // UUIDv7. The two topics are not in order with each other: a grant already revoked stays revoked.
+  string grant_id = 5;
 }
 
 // Topic: users.role.revoked.v1. Listeners: auth, audit.
@@ -40,4 +42,5 @@ message RoleRevoked {
   string account_id = 2; // UUIDv7
   string tenant_id = 3; // UUIDv7
   string role = 4; // role code
+  string grant_id = 5; // UUIDv7: the grant that ended
 }

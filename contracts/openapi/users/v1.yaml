@@ -135,6 +135,90 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /role-grants:
+    get:
+      operationId: listRoleGrants
+      summary: Who works in the organisation, oldest first
+      description: For owners, managers, school admins and platform staff administrators.
+      parameters:
+        - { name: cursor, in: query, schema: { type: string }, description: next_cursor from the page before }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses:
+        '200':
+          description: A page of roles. A person with two roles is there twice
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleGrantPage' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    post:
+      operationId: giveRole
+      summary: Give a role to someone who already works here
+      description: >-
+        For owners and school admins. Anyone who does not work here yet is invited instead
+        (`library`, staff-invitations). Platform staff administrators can give platform roles to
+        any account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewRoleGrant' }
+      responses:
+        '201':
+          description: Given
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleGrant' }
+        '400':
+          description: ROLE_INVALID or VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: PERSON_NOT_FOUND
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '409':
+          description: ROLE_ALREADY_HELD
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /role-grants/{id}:
+    delete:
+      operationId: revokeRole
+      summary: Take a role away, or give up one's own
+      description: >-
+        Tokens already given keep the role until they end, at most 10 minutes. The last owner of an
+        organisation cannot go.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Gone }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409':
+          description: LAST_OWNER
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /me/role-grants:
+    get:
+      operationId: listMyRoleGrants
+      summary: Where the signed-in person works, and as what
+      responses:
+        '200':
+          description: All of them
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RoleGrantPage' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
 components:
   securitySchemes:
     bearer:
@@ -142,6 +226,34 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    NewRoleGrant:
+      type: object
+      required: [account_id, role]
+      properties:
+        account_id: { type: string, format: uuid }
+        role:
+          type: string
+          description: >-
+            manager or librarian in a library; school_librarian or teacher in a school;
+            library.review, audit.read or staff.admin for platform staff
+    RoleGrant:
+      type: object
+      required: [id, tenant_id, account_id, role, granted_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid }
+        display_name: { type: [string, 'null'], description: What the person calls themselves }
+        role: { type: string }
+        granted_at: { type: string, format: date-time }
+    RoleGrantPage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/RoleGrant' }
+        next_cursor: { type: [string, 'null'] }
     Deletion:
       type: object
       required: [requested_at, erase_at]
