@@ -4,12 +4,16 @@ on:
   pull_request:
     paths:
       - 'services/email/**'
+      - 'services/platform/**'
+      - 'contracts/proto/**'
       - '.github/workflows/service-email.yml'
       - '.github/workflows/_java.yml'
   push:
     branches: [main]
     paths:
       - 'services/email/**'
+      - 'services/platform/**'
+      - 'contracts/proto/**'
       - '.github/workflows/service-email.yml'
       - '.github/workflows/_java.yml'
 

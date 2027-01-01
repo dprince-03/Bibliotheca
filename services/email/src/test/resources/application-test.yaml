@@ -1,0 +1,5 @@
+bibliotheca:
+  email:
+    retry-delays: 1s,2s
+  outbox:
+    poll-interval: 100ms

@@ -1,19 +1,53 @@
 # Configuration comes from environment variables; see .env.example.
 spring:
   application:
-    name: email
+    name: email # the producer in every envelope
   threads:
     virtual:
       enabled: true
-  mvc:
-    problemdetails:
-      enabled: true # RFC 9457 errors (docs/API.md)
-  jackson:
-    property-naming-strategy: SNAKE_CASE
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/email}
     username: ${DATABASE_USER:email}
     password: ${DATABASE_PASSWORD:}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+    consumer:
+      group-id: email
+      auto-offset-reset: earliest # a new consumer group starts from the oldest kept event
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:dev}
+    password: ${RABBITMQ_PASSWORD:}
+    connection-timeout: 5s
+    publisher-confirm-type: correlated # a job moves to another queue only once the broker has it
+    publisher-returns: true
+    template:
+      mandatory: true # a job for a queue that is gone comes back instead of vanishing
+    listener:
+      simple:
+        prefetch: 5 # few, so one busy copy of the service does not hold what another could send
+  mail: # SMTP: Resend in every real environment, Mailpit on a developer's machine
+    host: ${SMTP_HOST:127.0.0.1}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    default-encoding: UTF-8
+    properties:
+      mail.smtp.auth: ${SMTP_TLS:false}
+      mail.smtp.ssl.enable: ${SMTP_TLS:false} # from the first byte, as on port 465
+      mail.smtp.ssl.checkserveridentity: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+
+bibliotheca:
+  email:
+    from: ${EMAIL_FROM:Bibliotheca <no-reply@bibliotheca.test>}
+    # Waits between tries (docs/EVENTS_AND_JOBS.md). Each has its own queue, named after it.
+    retry-delays: 30s,2m,10m,1h,6h
 
 server:
   port: ${PORT:8080}
@@ -24,6 +58,9 @@ management:
     web:
       exposure:
         include: health,prometheus
+  health:
+    mail:
+      enabled: false # a check would sign in to the provider every few seconds
   endpoint:
     health:
       probes:

@@ -43,6 +43,7 @@ message Envelope {
 | --- | --- | --- | --- |
 | `auth.account.registered.v1` | auth | account_id | users, notification |
 | `auth.session.started.v1` | auth | account_id, session_id | notification (the "new sign-in" message) |
+| `email.delivery.failed.v1` | email | delivery_id, account_id, template, reason_code | none yet |
 | `users.account.suspended.v1` | users | account_id | auth, every service holding personal data |
 | `users.account.deleted.v1` | users | account_id | every service holding personal data |
 | `users.family.changed.v1` | users | family_id, account_ids | borrow, classroom, notification |
@@ -101,3 +102,5 @@ message Envelope {
 - Retries with growing delays: 30 s, 2 min, 10 min, 1 h, 6 h.
 - Then the dead-letter queue, which alerts the owning team with the job ID and error.
 - Workers are idempotent: a repeat job does nothing new.
+- In RabbitMQ (proposed 2027-01-01, built first in `email`): each wait has its own queue, such as `<queue>.retry.30s`, because RabbitMQ only lets go of the job at the front of a queue. A waiting job goes back to the main queue by itself when its time is up. Dead jobs go to `<queue>.dlq`.
+- A failure that trying again cannot fix skips the waits: a job that cannot be read goes straight to the dead-letter queue.
