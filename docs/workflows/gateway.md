@@ -1,0 +1,70 @@
+# gateway workflow
+
+The front door. Every request from a client passes it first.
+
+**Built.** Slice 0. Envoy configuration, no code.
+
+## The whole workflow
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant G as gateway
+  participant S as Service
+  C->>G: Request to /v1/..., with an access token if signed in
+  G->>G: Remove trace and identity headers the client sent
+  G->>G: Start a new trace
+  alt Token is bad, expired or wrongly signed
+    G-->>C: 401
+  else Over 600 requests a minute
+    G-->>C: 429 with Retry-After
+  else No service owns the path
+    G-->>C: 404
+  end
+  G->>S: Forward, with the token and trace
+  S->>S: Check the token again, then role and ownership
+  alt Refused or invalid
+    S-->>C: Problem details with a stable code
+  else Accepted
+    S-->>C: Answer
+  end
+```
+
+## Contents
+
+- [Any request to /v1/...](#any-request-to-v1)
+
+## Any request to `/v1/...`
+
+Started by: any client, signed in or not.
+
+```mermaid
+flowchart TD
+  s0(["Request"])
+  s1["Remove trace and identity<br/>headers the client sent,<br/>and start a new trace"]
+  s0 --> s1
+  s2{"Is there no token, or a<br/>good one?"}
+  s1 --> s2
+  r2("401")
+  s2 -->|No| r2
+  s3{"Is the caller within 600<br/>requests a minute?"}
+  s2 -->|Yes| s3
+  r3("429, with Retry-After")
+  s3 -->|No| r3
+  s4{"Does a service own this<br/>path?"}
+  s3 -->|Yes| s4
+  r4("404")
+  s4 -->|No| r4
+  s5["Forward the request, with<br/>the token and trace"]
+  s4 -->|Yes| s5
+  s6(["The service's own answer"])
+  s5 --> s6
+```
+
+- The limit counts per account, or per IP address without a token.
+- If the rate-limit service is down, requests are let through.
+- `/v1/internal/...` has no route, so it is a 404 from outside.
+
+---
+
+[All workflows](README.md) · Service: [`services/gateway`](../../services/gateway/README.md)

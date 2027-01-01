@@ -2,6 +2,9 @@
 
 ## 2027-01-01
 
+- New `docs/workflows/`: one file for each API, with a workflow for every
+  call, as the owner asked. `APP_FLOW.md` keeps the whole application and
+  links to them.
 - `feat/s1-notification`, piece 5: services get tokens from `auth` with
   their own secret (ADR 0024, decided by the owner), and the "new
   sign-in" email. Updated the `auth` contract, `API.md`, `APP_FLOW.md`,
