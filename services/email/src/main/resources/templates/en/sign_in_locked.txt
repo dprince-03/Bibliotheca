@@ -1,0 +1,7 @@
+Sign-in is paused on your account
+
+Someone entered the wrong password for your Bibliotheca account too many times. To keep it safe, nobody can sign in for 15 minutes.
+
+If it was you, wait 15 minutes and try again, or choose "Forgot password" on the sign-in screen to set a new one now.
+
+If it wasn't you, those tries failed and your password still works. A long password you use nowhere else keeps it like that.

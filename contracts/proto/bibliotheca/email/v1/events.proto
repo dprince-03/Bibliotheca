@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package bibliotheca.email.v1;
+
+import "bibliotheca/common/v1/envelope.proto";
+
+// Kafka events email publishes. Topic = the message's topic comment. Add fields; never
+// reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
+
+// Topic: email.delivery.failed.v1. Listeners: none yet.
+// An email was given up on. Never the address.
+message DeliveryFailed {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string delivery_id = 2; // UUIDv7, the event ID of the job
+  string account_id = 3; // UUIDv7
+  string template = 4; // template code, such as verify_email
+  string reason_code = 5; // such as ADDRESS_REFUSED or PROVIDER_UNAVAILABLE
+}

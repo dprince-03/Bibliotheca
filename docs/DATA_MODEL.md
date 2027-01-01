@@ -67,6 +67,12 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 | `role_grants` | `account_id`, `tenant_id`, `role` (library_owner, manager, librarian, school_admin, school_librarian, teacher, author_owner, author_member), `granted_at`, `revoked_at` |
 | `preferences` | `account_id`, `low_data_mode`, `theme`, `text_size`, `dyslexia_font`, `reduce_motion` (privacy settings later) |
 
+## `email`
+
+| Table | Key columns |
+| --- | --- |
+| `deliveries` | `id` (the job's event ID, so a repeat is the same row), `account_id`, `template`, `language`, `status` (trying, sent, failed), `attempts`, `reason_code`, `created_at`, `updated_at`. Never the address, the words or the link. Kept 90 days (P) |
+
 ## `library`
 
 | Table | Key columns |

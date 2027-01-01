@@ -1018,6 +1018,29 @@ Explicitly open questions:
 - Which language does a message use? The person's language is in `users`;
   until this is settled, every email is in English.
 
+### email, slice 1 (2027-01-01)
+
+Proposed (not agreed):
+
+- Sends over SMTP, so Resend and Mailpit need no separate code. Resend's
+  SMTP takes an idempotency key, good for 24 hours.
+- One retry queue per wait, and a dead-letter queue for each of the urgent
+  and bulk queues. Dead jobs hold an address, so they go after 7 days.
+- A job whose address the provider refuses is dropped, not kept for staff.
+- The delivery history never holds the address, and is kept 90 days.
+- `email.delivery.failed.v1` carries the delivery, the account, the
+  template and a reason code. Nobody listens yet.
+- The words of each email are plain files in the service, written in simple
+  English by Claude. The designer's layout and the final words come later.
+
+Explicitly open questions:
+
+- What domain do emails come from? Resend must verify it first.
+- Should a retry stop once the link in the email has expired? A reset link
+  lasts 30 minutes, but the last try is about 7 hours later.
+- Resend accepts an email before the mailbox does. Later bounces reach us
+  only by its webhooks, which are not built.
+
 ### Contracts (2026-12-28)
 
 Proposed (not agreed):

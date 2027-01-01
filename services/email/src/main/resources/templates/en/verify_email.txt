@@ -1,0 +1,9 @@
+Confirm your email address
+
+Someone, we hope you, used this address to sign up for Bibliotheca. Confirm it to finish setting up your account.
+
+[Confirm my email address]
+
+The link works once, for 24 hours.
+
+If you didn't sign up, ignore this email. Nothing else will happen.

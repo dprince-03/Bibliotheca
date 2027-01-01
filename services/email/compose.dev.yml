@@ -25,6 +25,9 @@ services:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
       retries: 10
+  mailpit: # catches every email; read them at http://127.0.0.1:8025
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
   otel-collector: # telemetry; see deploy/otel for the shared config
     image: otel/opentelemetry-collector-contrib:latest # pin a version
     ports: ["127.0.0.1:4317:4317", "127.0.0.1:4318:4318"]
