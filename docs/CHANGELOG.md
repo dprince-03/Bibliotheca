@@ -2,6 +2,13 @@
 
 ## 2027-01-01
 
+- `feat/s2-library`: the `library` service. Registering and deciding,
+  libraries nearby, branches, loan rules, the free plan and staff
+  invitations. New event `library.staff-invitation.accepted.v1`; two new
+  fields on `library.application.decided.v1`. Updated two contracts,
+  `EVENTS_AND_JOBS.md`, `DATA_MODEL.md`, `SECURITY_AND_PRIVACY.md`,
+  `SERVICES.md`, `API.md`, `docs/plan.md`, `docs/BUILD_PLAN.md`, the
+  `library` workflow, its README and `PERSONAL_DATA.md`.
 - `feat/s1-remember-device`: "remember this device" in `auth`. Updated the
   contract, `SECURITY_AND_PRIVACY.md`, `DATA_MODEL.md`, `docs/plan.md`,
   `docs/BUILD_PLAN.md` and the `auth` workflow.

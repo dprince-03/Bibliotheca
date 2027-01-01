@@ -42,6 +42,9 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 - Role-based access per tenant (roles in [DATA_MODEL.md](DATA_MODEL.md), `role_grants`), plus ownership checks on every resource ("is this loan yours, or in your tenant?").
 - PostgreSQL row-level security on `tenant_id` as a second line of defence (P).
 - Staff tokens are scoped to one tenant at a time; switching tenants issues a new token (P). Switching to a tenant needs a session that passed two-step sign-in, and is sent to audit as `auth.staff.signed-in` (P, 2026-12-29).
+- Platform staff decide applications with the `library.review` role (proposed name), and never their own application (P, 2027-01-01).
+- Staff invitations: a link that works once, for 7 days, kept only as a hash. At most 100 a day for an organisation and 5 a day to one address. Accepting needs a verified email address, but it need not be the address invited, because `library` does not keep that one (P, 2027-01-01).
+- A search for nearby libraries takes a place rounded to 2 decimals, about 1 km. More is refused, so nobody's exact position reaches an address, a cache or a log (P, 2027-01-01).
 - Platform staff access by team (verification, moderation, support, finance, growth, system admins) (P).
 - Support access to a tenant's data needs approval, lasts a set time, and is logged (P).
 
@@ -57,6 +60,8 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 | Each service's secret (ADR 0024) | That service; `auth` keeps only its hash |
 | A person's email address | The person; `auth`, which keeps the only copy, and `notification` when it sends (ADR 0023, D) |
 | Identity documents | Verification staff only; we store the provider's result, not the ID images (P) |
+| The address a staff invitation goes to | The owner who types it, and `notification` when it sends. `library` keeps only a hash, and a hint such as `a•••@example.org` (P, 2027-01-01) |
+| Why an application was rejected, in words | The applicant and platform staff. Events and the audit log carry only a code (D) |
 | Library registration documents | Verification staff only; encrypted, malware-scanned (P) |
 
 Full matrix: design doc, Permissions and privacy tab.

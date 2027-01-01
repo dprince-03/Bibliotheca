@@ -1,7 +1,17 @@
 # syntax=docker/dockerfile:1
+# Build with `make image`: it passes the contracts and the platform library as named contexts,
+#   docker build --build-context contracts=../../contracts --build-context platform=../platform .
+# The folders keep their repository layout, so build.gradle.kts finds ../../contracts/proto.
 # Pin the image tags (and digests in CI) you test with.
+FROM eclipse-temurin:21-jdk AS library
+WORKDIR /src/services/platform
+COPY --from=platform . .
+RUN ./gradlew --no-daemon -q publishToMavenLocal
+
 FROM eclipse-temurin:21-jdk AS build
-WORKDIR /src
+COPY --from=library /root/.m2 /root/.m2
+COPY --from=contracts . /src/contracts
+WORKDIR /src/services/library
 COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle ./gradle
 RUN ./gradlew --no-daemon dependencies > /dev/null

@@ -25,12 +25,12 @@ flowchart TD
 | [users](users.md) | Who a person is: profile, settings and account deletion | Slice 1. Roles come in slice 2, families in slice 9 | 12 |
 | [notification](notification.md) | Decides who is told, on which channel and when | Slice 1. Push comes in slice 5 | 11 |
 | [audit](audit.md) | Keeps a record of sensitive actions that nobody can change | Slice 0 | 2 |
+| [library](library.md) | Registers libraries and schools, and keeps their branches, staff and plans | Slice 2. Lapsed plans come with billing | 18 |
 
 ## Planned for release 1
 
 | API | What it does | When | Workflows |
 | --- | --- | --- | --- |
-| [library](library.md) | Registers libraries and schools, and keeps their branches, staff and plans | Slice 2 | 8 |
 | [files](files.md) | Keeps every file, checks it, and gives short-lived links | Slice 2, more in slice 6 | 4 |
 | [books](books.md) | Keeps the catalogue: books, formats, rights, approvals and reviews | Slice 3, more in slices 6, 8, 9 and 11 | 7 |
 | [search](search.md) | Finds books across every library, with no account needed | Slice 3 | 3 |
