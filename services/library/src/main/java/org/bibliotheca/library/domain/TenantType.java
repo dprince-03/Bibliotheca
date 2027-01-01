@@ -18,6 +18,11 @@ public enum TenantType {
     return invitableRoles;
   }
 
+  /** Whether the public can find it. Schools hold children's classes, so they are not listed. */
+  public boolean listed() {
+    return this == LIBRARY;
+  }
+
   public String code() {
     return Codes.of(this);
   }

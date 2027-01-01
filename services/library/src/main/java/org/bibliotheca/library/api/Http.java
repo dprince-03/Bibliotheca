@@ -1,11 +1,14 @@
 package org.bibliotheca.library.api;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.bibliotheca.library.application.Staff;
 import org.bibliotheca.platform.problem.ProblemException;
+import org.bibliotheca.platform.security.TokenClaims;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.oauth2.jwt.Jwt;
 
@@ -83,6 +86,15 @@ final class Http {
     if (!reviews(token)) {
       throw new AccessDeniedException("missing role");
     }
+  }
+
+  /** The caller and the organisation their token is switched to, if it is. */
+  static Staff staff(Jwt token) {
+    List<String> roles = token.getClaimAsStringList(ROLES_CLAIM);
+    return new Staff(
+        TokenClaims.accountId(token),
+        TokenClaims.tenantId(token).orElse(null),
+        roles == null ? Set.of() : Set.copyOf(roles));
   }
 
   static boolean emailVerified(Jwt token) {

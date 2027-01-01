@@ -84,15 +84,22 @@ create table branches (
   name text not null check (char_length(name) between 1 and 120),
   -- Both may be empty only in an unfinished application.
   address text check (char_length(address) between 1 and 300),
-  location geography (point, 4326),
+  latitude double precision check (latitude between -90 and 90),
+  longitude double precision check (longitude between -180 and 180),
+  location geography (point, 4326) generated always as (
+    st_setsrid(st_makepoint(longitude, latitude), 4326)::geography) stored,
   opening_hours jsonb not null default '{}', -- no rule depends on it
   version integer not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  closed_at timestamptz -- kept, because loans and copies refer to it
+  closed_at timestamptz, -- kept, because loans and copies refer to it
+  check ((latitude is null) = (longitude is null))
 );
 
 create index branches_tenant on branches (tenant_id, id);
+-- For libraries near a place. Not an index on location: under row-level security PostgreSQL
+-- cannot use one, because PostGIS's operators are not leakproof. Comparing numbers is.
+create index branches_place on branches (latitude, longitude) where closed_at is null;
 
 alter table applications enable row level security;
 alter table applications force row level security;

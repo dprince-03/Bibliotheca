@@ -20,17 +20,7 @@ class BranchRows {
 
   /** Needs the table as {@code b}. */
   static final String COLUMNS =
-      """
-      b.id, b.name, b.address, b.opening_hours, b.version,
-      st_y(b.location::geometry) as latitude, st_x(b.location::geometry) as longitude\
-      """;
-
-  /** PostGIS takes longitude first. Null when there is no place yet. */
-  static final String POINT =
-      """
-      case when cast(:longitude as float8) is null then null
-      else st_setsrid(st_makepoint(:longitude, :latitude), 4326)::geography end\
-      """;
+      "b.id, b.name, b.address, b.opening_hours, b.version, b.latitude, b.longitude";
 
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final TypeReference<Map<String, List<OpeningHours.Period>>> HOURS =
@@ -45,10 +35,9 @@ class BranchRows {
   void insert(UUID id, UUID tenantId, BranchDetails branch) {
     bind(
             jdbc.sql(
-                "insert into branches (id, tenant_id, name, address, location, opening_hours)"
-                    + " values (:id, :tenant, :name, :address, "
-                    + POINT
-                    + ", :hours::jsonb)"),
+                "insert into branches"
+                    + " (id, tenant_id, name, address, latitude, longitude, opening_hours) values"
+                    + " (:id, :tenant, :name, :address, :latitude, :longitude, :hours::jsonb)"),
             branch)
         .param("id", id)
         .param("tenant", tenantId)

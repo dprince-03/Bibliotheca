@@ -1,9 +1,11 @@
 package org.bibliotheca.library.infrastructure;
 
 import bibliotheca.library.v1.Events.ApplicationDecided;
+import bibliotheca.library.v1.Events.PlanChanged;
 import java.util.UUID;
 import org.bibliotheca.library.application.LibraryEvents;
 import org.bibliotheca.library.domain.Decision;
+import org.bibliotheca.library.domain.Plan;
 import org.bibliotheca.library.domain.TenantType;
 import org.bibliotheca.platform.outbox.Outbox;
 import org.springframework.stereotype.Component;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Component;
 class OutboxLibraryEvents implements LibraryEvents {
 
   static final String DECIDED = "library.application.decided.v1";
+  static final String PLAN_CHANGED = "library.plan.changed.v1";
 
   private final Outbox outbox;
   private final Envelopes envelopes;
@@ -34,5 +37,17 @@ class OutboxLibraryEvents implements LibraryEvents {
             .setOwnerAccountId(ownerAccountId.toString())
             .build();
     outbox.add(DECIDED, tenantId.toString(), event.toByteArray());
+  }
+
+  @Override
+  public void planChanged(UUID tenantId, Plan plan, String status) {
+    PlanChanged event =
+        PlanChanged.newBuilder()
+            .setEnvelope(envelopes.next(tenantId))
+            .setTenantId(tenantId.toString())
+            .setPlan(plan.code())
+            .setStatus(status)
+            .build();
+    outbox.add(PLAN_CHANGED, tenantId.toString(), event.toByteArray());
   }
 }
