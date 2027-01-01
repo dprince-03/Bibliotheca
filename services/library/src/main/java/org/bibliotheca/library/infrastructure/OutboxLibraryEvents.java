@@ -1,0 +1,38 @@
+package org.bibliotheca.library.infrastructure;
+
+import bibliotheca.library.v1.Events.ApplicationDecided;
+import java.util.UUID;
+import org.bibliotheca.library.application.LibraryEvents;
+import org.bibliotheca.library.domain.Decision;
+import org.bibliotheca.library.domain.TenantType;
+import org.bibliotheca.platform.outbox.Outbox;
+import org.springframework.stereotype.Component;
+
+/** Every event is keyed by tenant, so one tenant's events stay in order. */
+@Component
+class OutboxLibraryEvents implements LibraryEvents {
+
+  static final String DECIDED = "library.application.decided.v1";
+
+  private final Outbox outbox;
+  private final Envelopes envelopes;
+
+  OutboxLibraryEvents(Outbox outbox, Envelopes envelopes) {
+    this.outbox = outbox;
+    this.envelopes = envelopes;
+  }
+
+  @Override
+  public void applicationDecided(
+      UUID tenantId, TenantType type, Decision.Outcome outcome, UUID ownerAccountId) {
+    ApplicationDecided event =
+        ApplicationDecided.newBuilder()
+            .setEnvelope(envelopes.next(tenantId))
+            .setTenantId(tenantId.toString())
+            .setDecision(outcome.code())
+            .setTenantType(type.code())
+            .setOwnerAccountId(ownerAccountId.toString())
+            .build();
+    outbox.add(DECIDED, tenantId.toString(), event.toByteArray());
+  }
+}

@@ -1,19 +1,36 @@
 # Configuration comes from environment variables; see .env.example.
 spring:
   application:
-    name: library
+    name: library # the producer in every envelope
   threads:
     virtual:
       enabled: true
-  mvc:
-    problemdetails:
-      enabled: true # RFC 9457 errors (docs/API.md)
   jackson:
     property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: true # a mistyped field is refused, never silently ignored
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/library}
     username: ${DATABASE_USER:library}
     password: ${DATABASE_PASSWORD:}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+    consumer:
+      group-id: library
+      auto-offset-reset: earliest # a new consumer group starts from the oldest kept event
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+
+bibliotheca: # the platform library (services/platform/README.md)
+  security:
+    jwk-set-uri: ${TOKEN_JWKS_URI:http://127.0.0.1:8081/v1/jwks}
+    audience: ${TOKEN_AUDIENCE:bibliotheca}
+    issuer: ${TOKEN_ISSUER:}
+    public-paths: # anyone may find a library; only GET exists there
+      - /v1/tenants
+      - /v1/tenants/*
+  outbox:
+    enabled: true
 
 server:
   port: ${PORT:8080}
