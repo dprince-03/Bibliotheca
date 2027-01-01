@@ -2,15 +2,969 @@ openapi: 3.1.1
 info:
   title: Bibliotheca library API
   version: 1.0.0
-  description: "Tenants of type library and school, branches, verification, platform plans, active-member counts. Resources are listed in docs/SERVICES.md; add each path here before building it."
+  description: >-
+    Libraries and schools: registering them, deciding applications, their branches, loan rules,
+    plan and staff invitations. Staff calls need a token switched to the organisation
+    (`tenant_id` and `roles`, docs/API.md); the organisation is always the token's, never a
+    parameter.
 servers:
   - url: /v1
 security:
   - bearer: []
-paths: {}
+paths:
+  /applications:
+    get:
+      operationId: listMyApplications
+      summary: The applications this person made, newest first
+      description: >-
+        LIB-01.
+      parameters:
+        - { $ref: '../common/v1.yaml#/components/parameters/Cursor' }
+        - { $ref: '../common/v1.yaml#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: A page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationPage' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    post:
+      operationId: createApplication
+      summary: Start registering a library or school
+      description: >-
+        LIB-01. Makes a draft, which only this person sees. Branches and documents can wait until it
+        is submitted. A person can have 5 undecided applications at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewApplication' }
+      responses:
+        '201':
+          description: The draft
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '400':
+          description: >-
+            NAME_INVALID, COUNTRY_INVALID, ADDRESS_INVALID, LOCATION_INVALID, OPENING_HOURS_INVALID, BRANCHES_INVALID or DOCUMENTS_INVALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '422':
+          description: >-
+            TOO_MANY_APPLICATIONS
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /applications/queue:
+    get:
+      operationId: listApplicationQueue
+      summary: Applications for platform staff, longest waiting first
+      description: >-
+        ADM-02. Needs the library.review role. Drafts are never listed.
+      parameters:
+        - name: status
+          in: query
+          description: Repeat for more than one. Without it, submitted and in_review
+          schema: { type: array, items: { type: string, enum: [submitted, in_review, needs_information, approved, rejected] } }
+        - { $ref: '../common/v1.yaml#/components/parameters/Cursor' }
+        - { $ref: '../common/v1.yaml#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: A page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApplicationPage' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /applications/{id}:
+    get:
+      operationId: getApplication
+      summary: One application
+      description: >-
+        For the person who made it, and for platform staff with library.review once it was submitted.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The application
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    put:
+      operationId: replaceApplication
+      summary: Save the form
+      description: >-
+        Replaces every field. Only while the status is draft or needs_information. Branch IDs are
+        new each time until the application is approved.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationForm' }
+      responses:
+        '200':
+          description: Saved
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '400':
+          description: >-
+            NAME_INVALID, COUNTRY_INVALID, ADDRESS_INVALID, LOCATION_INVALID, OPENING_HOURS_INVALID, BRANCHES_INVALID or DOCUMENTS_INVALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409':
+          description: >-
+            APPLICATION_NOT_EDITABLE
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '412':
+          description: >-
+            The If-Match is not the current version: read it again
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '428':
+          description: >-
+            IF_MATCH_REQUIRED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+    delete:
+      operationId: deleteApplication
+      summary: Throw a draft away
+      description: >-
+        Only a draft that was never submitted.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409':
+          description: >-
+            APPLICATION_NOT_EDITABLE
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /applications/{id}/submission:
+    post:
+      operationId: submitApplication
+      summary: Send it for review
+      description: >-
+        Needs a verified email address, at least one branch, an address and location for every
+        branch, and at least one document. Also sends it again after more information was asked for.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Submitted
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403':
+          description: >-
+            EMAIL_NOT_VERIFIED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409':
+          description: >-
+            APPLICATION_NOT_EDITABLE
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '422':
+          description: >-
+            APPLICATION_INCOMPLETE
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /applications/{id}/review:
+    post:
+      operationId: startReview
+      summary: Take an application to review
+      description: >-
+        Needs library.review. Shows other staff that someone is on it. Taking it twice changes
+        nothing.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: In review
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403':
+          description: >-
+            Missing role, or OWN_APPLICATION
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409':
+          description: >-
+            REVIEW_TAKEN or APPLICATION_NOT_WAITING
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /applications/{id}/decisions:
+    post:
+      operationId: decideApplication
+      summary: Approve, reject, or ask for more
+      description: >-
+        LIB-02. Needs library.review, and not one's own application. Publishes
+        library.application.decided.v1 and audit.action.recorded.v1, without the free text.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewDecision' }
+      responses:
+        '201':
+          description: The application after the decision
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Application' }
+        '400':
+          description: >-
+            DECISION_INVALID, REASON_CODE_REQUIRED, REASON_REQUIRED or REASON_INVALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403':
+          description: >-
+            Missing role, or OWN_APPLICATION
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409':
+          description: >-
+            APPLICATION_NOT_WAITING
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /tenants:
+    get:
+      operationId: listNearbyTenants
+      summary: Approved libraries near a place, nearest first
+      description: >-
+        Public. Schools are never listed. Send the place rounded to 2 decimals (about 1 km): more
+        is refused, so nobody's exact position reaches an address or a log. One page: a smaller radius
+        gives fewer.
+      security: []
+      parameters:
+        - { name: latitude, in: query, required: true, schema: { type: number, minimum: -90, maximum: 90 } }
+        - { name: longitude, in: query, required: true, schema: { type: number, minimum: -180, maximum: 180 } }
+        - { name: radius_km, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        '200':
+          description: Libraries, each with its nearest branch
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NearbyTenants' }
+        '400':
+          description: >-
+            LOCATION_INVALID, LOCATION_TOO_PRECISE or VALIDATION_FAILED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /tenants/{id}:
+    get:
+      operationId: getTenant
+      summary: One library's public page
+      description: >-
+        Public for an approved library. Staff also see their own school.
+      security: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The library
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Tenant' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /branches:
+    get:
+      operationId: listBranches
+      summary: The organisation's open branches
+      description: >-
+        Any staff role.
+      parameters:
+        - { $ref: '../common/v1.yaml#/components/parameters/Cursor' }
+        - { $ref: '../common/v1.yaml#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: A page, oldest first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BranchPage' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    post:
+      operationId: createBranch
+      summary: Open a branch
+      description: >-
+        LIB-07. library_owner, manager or school_admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BranchForm' }
+      responses:
+        '201':
+          description: The branch
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Branch' }
+        '400':
+          description: >-
+            NAME_INVALID, COUNTRY_INVALID, ADDRESS_INVALID, LOCATION_INVALID, OPENING_HOURS_INVALID, BRANCHES_INVALID or DOCUMENTS_INVALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '422':
+          description: >-
+            TOO_MANY_BRANCHES
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /branches/{id}:
+    get:
+      operationId: getBranch
+      summary: One branch
+      description: >-
+        Any staff role.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The branch
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Branch' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    put:
+      operationId: replaceBranch
+      summary: Change a branch
+      description: >-
+        library_owner, manager or school_admin. Replaces every field.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BranchForm' }
+      responses:
+        '200':
+          description: Saved
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Branch' }
+        '400':
+          description: >-
+            NAME_INVALID, COUNTRY_INVALID, ADDRESS_INVALID, LOCATION_INVALID, OPENING_HOURS_INVALID, BRANCHES_INVALID or DOCUMENTS_INVALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '412':
+          description: >-
+            The If-Match is not the current version: read it again
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '428':
+          description: >-
+            IF_MATCH_REQUIRED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+    delete:
+      operationId: closeBranch
+      summary: Close a branch
+      description: >-
+        library_owner, manager or school_admin. The record is kept, because loans and copies refer to
+        it. The last branch cannot be closed.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Closed }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '422':
+          description: >-
+            LAST_BRANCH
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /loan-rules:
+    get:
+      operationId: getLoanRules
+      summary: The organisation's loan rules
+      description: >-
+        LIB-08. Any staff role. The platform's defaults until someone changes them.
+      responses:
+        '200':
+          description: The rules
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoanRules' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    put:
+      operationId: replaceLoanRules
+      summary: Change the loan rules
+      description: >-
+        library_owner, manager or school_admin. Replaces every field.
+      parameters:
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoanRulesForm' }
+      responses:
+        '200':
+          description: Saved
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoanRules' }
+        '400':
+          description: >-
+            LOAN_DAYS_INVALID, MAX_LOANS_INVALID, MAX_RENEWALS_INVALID, COLLECT_DAYS_INVALID, FINE_INVALID or FINE_REQUIRED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '412':
+          description: >-
+            The If-Match is not the current version: read it again
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '428':
+          description: >-
+            IF_MATCH_REQUIRED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /plans:
+    get:
+      operationId: listPlans
+      summary: The plans a library can choose
+      description: >-
+        LIB-04. Prices are not decided, so none are given.
+      responses:
+        '200':
+          description: The plans, smallest first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlanList' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /plans/current:
+    get:
+      operationId: getCurrentPlan
+      summary: The organisation's plan
+      description: >-
+        Any staff role.
+      responses:
+        '200':
+          description: The plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentPlan' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            NO_PLAN: none chosen yet
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+    put:
+      operationId: choosePlan
+      summary: Choose a plan
+      description: >-
+        library_owner only. Community is active at once. The others need payment, which is not built
+        yet, so they are refused. Publishes library.plan.changed.v1.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlanChoice' }
+      responses:
+        '200':
+          description: The plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentPlan' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '422':
+          description: >-
+            PLAN_NEEDS_PAYMENT or PLAN_NOT_FOR_SCHOOLS
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /staff-invitations:
+    get:
+      operationId: listStaffInvitations
+      summary: Invitations, newest first
+      description: >-
+        library_owner or school_admin. Kept 30 days after they end.
+      parameters:
+        - { $ref: '../common/v1.yaml#/components/parameters/Cursor' }
+        - { $ref: '../common/v1.yaml#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: A page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffInvitationPage' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    post:
+      operationId: inviteStaff
+      summary: Invite someone to work here
+      description: >-
+        ACC-09. library_owner or school_admin. notification emails a link that works once, for 7
+        days. The address is not kept. Inviting the same address again replaces the open invitation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewStaffInvitation' }
+      responses:
+        '201':
+          description: Sent
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffInvitation' }
+        '400':
+          description: >-
+            EMAIL_INVALID or ROLE_INVALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '429':
+          description: >-
+            TOO_MANY_INVITATIONS: 100 a day for an organisation, 5 a day for one address
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '503':
+          description: >-
+            INVITATION_NOT_SENT: nothing was kept; try again
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /staff-invitations/previews:
+    post:
+      operationId: previewStaffInvitation
+      summary: What an invitation is for
+      description: >-
+        Any signed-in person who has the link's token. Changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationToken' }
+      responses:
+        '200':
+          description: Who invites, and to what
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationPreview' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            INVITATION_NOT_VALID: unknown, used, revoked or expired
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /staff-invitations/acceptances:
+    post:
+      operationId: acceptStaffInvitation
+      summary: Accept an invitation
+      description: >-
+        ACC-09. The signed-in person takes the role; their email address must be verified. Publishes
+        library.staff-invitation.accepted.v1, from which users grants the role, so the organisation
+        appears in GET /v1/me/roles a moment later. Accepting again gives the same answer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationToken' }
+      responses:
+        '200':
+          description: Accepted
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationPreview' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403':
+          description: >-
+            EMAIL_NOT_VERIFIED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '404':
+          description: >-
+            INVITATION_NOT_VALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /staff-invitations/{id}:
+    delete:
+      operationId: revokeStaffInvitation
+      summary: Take an invitation back
+      description: >-
+        library_owner or school_admin. Its link stops working.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204': { description: Revoked }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            Unknown, or no longer open
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
 components:
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  parameters:
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: The ETag of the version being changed
+      schema: { type: string }
+  schemas:
+    TenantType: { type: string, enum: [library, school] }
+    Location:
+      type: object
+      required: [latitude, longitude]
+      properties:
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+    OpeningHours:
+      type: object
+      description: >-
+        Local time, up to 4 periods a day in order and not overlapping. A day left out is closed.
+      additionalProperties: false
+      properties:
+        monday: { $ref: '#/components/schemas/Periods' }
+        tuesday: { $ref: '#/components/schemas/Periods' }
+        wednesday: { $ref: '#/components/schemas/Periods' }
+        thursday: { $ref: '#/components/schemas/Periods' }
+        friday: { $ref: '#/components/schemas/Periods' }
+        saturday: { $ref: '#/components/schemas/Periods' }
+        sunday: { $ref: '#/components/schemas/Periods' }
+    Periods:
+      type: array
+      maxItems: 4
+      items:
+        type: object
+        required: [opens, closes]
+        properties:
+          opens: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', examples: ['09:00'] }
+          closes: { type: string, pattern: '^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$', examples: ['17:30'] }
+    DraftBranch:
+      type: object
+      description: In an application the address and location may wait until it is submitted.
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        address: { type: [string, 'null'], maxLength: 300 }
+        location:
+          oneOf: [{ $ref: '#/components/schemas/Location' }, { type: 'null' }]
+        opening_hours: { $ref: '#/components/schemas/OpeningHours' }
+    BranchForm:
+      type: object
+      required: [name, address, location]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        address: { type: string, minLength: 1, maxLength: 300 }
+        location: { $ref: '#/components/schemas/Location' }
+        opening_hours: { $ref: '#/components/schemas/OpeningHours' }
+    Branch:
+      type: object
+      required: [id, name, address, location, opening_hours]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        address: { type: [string, 'null'], description: Null only in an unfinished application }
+        location:
+          oneOf: [{ $ref: '#/components/schemas/Location' }, { type: 'null' }]
+        opening_hours: { $ref: '#/components/schemas/OpeningHours' }
+    BranchPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Branch' } }
+        next_cursor: { type: [string, 'null'] }
+    NewApplication:
+      type: object
+      required: [type, name, country]
+      properties:
+        type: { $ref: '#/components/schemas/TenantType' }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        country: { type: string, pattern: '^[A-Z]{2}$', description: ISO 3166-1 alpha-2 }
+        branches: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/DraftBranch' } }
+        document_file_ids:
+          type: array
+          maxItems: 10
+          description: Government registration documents, by their ID in files
+          items: { type: string, format: uuid }
+    ApplicationForm:
+      type: object
+      description: As NewApplication. The type cannot change.
+      required: [name, country]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        country: { type: string, pattern: '^[A-Z]{2}$' }
+        branches: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/DraftBranch' } }
+        document_file_ids: { type: array, maxItems: 10, items: { type: string, format: uuid } }
+    Application:
+      type: object
+      required: [id, tenant_id, type, name, country, status, branches, document_file_ids, created_at, submitted_at, last_decision]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/TenantType' }
+        name: { type: string }
+        country: { type: string }
+        status: { type: string, enum: [draft, submitted, in_review, needs_information, approved, rejected] }
+        branches: { type: array, items: { $ref: '#/components/schemas/Branch' } }
+        document_file_ids: { type: array, items: { type: string, format: uuid } }
+        created_at: { type: string, format: date-time }
+        submitted_at: { type: [string, 'null'], format: date-time }
+        last_decision:
+          oneOf: [{ $ref: '#/components/schemas/Decision' }, { type: 'null' }]
+        reviewer_account_id: { type: [string, 'null'], format: uuid, description: Only platform staff see it }
+    ApplicationSummary:
+      type: object
+      required: [id, tenant_id, type, name, country, status, created_at, submitted_at]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/TenantType' }
+        name: { type: string }
+        country: { type: string }
+        status: { type: string }
+        created_at: { type: string, format: date-time }
+        submitted_at: { type: [string, 'null'], format: date-time }
+    ApplicationPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ApplicationSummary' } }
+        next_cursor: { type: [string, 'null'] }
+    ReasonCode:
+      type: string
+      enum: [DOCUMENTS_MISSING, DOCUMENTS_UNREADABLE, DETAILS_DO_NOT_MATCH, NOT_GENUINE, ALREADY_REGISTERED, OTHER]
+    Decision:
+      type: object
+      required: [decision, reason_code, reason, decided_at]
+      properties:
+        decision: { type: string, enum: [approved, rejected, needs_information] }
+        reason_code:
+          oneOf: [{ $ref: '#/components/schemas/ReasonCode' }, { type: 'null' }]
+        reason: { type: [string, 'null'], description: What the owner is told }
+        decided_at: { type: string, format: date-time }
+    NewDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approved, rejected, needs_information] }
+        reason_code:
+          oneOf: [{ $ref: '#/components/schemas/ReasonCode' }, { type: 'null' }]
+          description: Required unless approving
+        reason:
+          type: [string, 'null']
+          maxLength: 1000
+          description: Required unless approving. The owner reads it; it never leaves this service in an event
+    NearbyTenants:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, name, country, nearest_branch, distance_metres]
+            properties:
+              id: { type: string, format: uuid }
+              name: { type: string }
+              country: { type: string }
+              nearest_branch: { $ref: '#/components/schemas/Branch' }
+              distance_metres: { type: integer }
+    Tenant:
+      type: object
+      required: [id, type, name, country, branches]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: '#/components/schemas/TenantType' }
+        name: { type: string }
+        country: { type: string }
+        branches: { type: array, items: { $ref: '#/components/schemas/Branch' }, description: Open ones }
+    LoanRulesForm:
+      type: object
+      required: [loan_days, max_loans, max_renewals, collect_days, fines_enabled]
+      properties:
+        loan_days: { type: integer, minimum: 1, maximum: 365 }
+        max_loans: { type: integer, minimum: 1, maximum: 100 }
+        max_renewals: { type: integer, minimum: 0, maximum: 20 }
+        collect_days: { type: integer, minimum: 1, maximum: 30 }
+        fines_enabled: { type: boolean }
+        fine_per_day:
+          oneOf: [{ $ref: '#/components/schemas/Money' }, { type: 'null' }]
+          description: Required when fines are on
+    LoanRules:
+      allOf:
+        - $ref: '#/components/schemas/LoanRulesForm'
+        - type: object
+          required: [fine_per_day, is_default]
+          properties:
+            is_default: { type: boolean, description: Nobody has changed them yet }
+    Money:
+      type: object
+      required: [amount_minor, currency]
+      properties:
+        amount_minor: { type: integer, format: int64, minimum: 1 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+    PlanCode: { type: string, enum: [community, starter, growth, network] }
+    PlanList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [plan, max_active_members, needs_payment]
+            properties:
+              plan: { $ref: '#/components/schemas/PlanCode' }
+              max_active_members: { type: [integer, 'null'], description: Null while it is not decided }
+              needs_payment: { type: boolean }
+    PlanChoice:
+      type: object
+      required: [plan]
+      properties:
+        plan: { $ref: '#/components/schemas/PlanCode' }
+    CurrentPlan:
+      type: object
+      required: [plan, status, period_end_at]
+      properties:
+        plan: { $ref: '#/components/schemas/PlanCode' }
+        status: { type: string, enum: [unpaid, active, grace, over_limit, restricted] }
+        period_end_at: { type: [string, 'null'], format: date-time, description: Null for a plan that does not end }
+    StaffRole: { type: string, enum: [manager, librarian, school_librarian, teacher] }
+    NewStaffInvitation:
+      type: object
+      required: [email, role]
+      properties:
+        email: { type: string, format: email }
+        role:
+          $ref: '#/components/schemas/StaffRole'
+          description: manager or librarian in a library; school_librarian or teacher in a school
+    StaffInvitation:
+      type: object
+      required: [id, email_hint, role, status, created_at, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        email_hint: { type: string, examples: ['a•••@example.org'] }
+        role: { $ref: '#/components/schemas/StaffRole' }
+        status: { type: string, enum: [open, accepted, revoked, expired] }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+    StaffInvitationPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/StaffInvitation' } }
+        next_cursor: { type: [string, 'null'] }
+    InvitationToken:
+      type: object
+      required: [token]
+      properties:
+        token: { type: string, maxLength: 100, description: From the link's fragment }
+    InvitationPreview:
+      type: object
+      required: [tenant_id, tenant_name, role]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        tenant_name: { type: string }
+        role: { $ref: '#/components/schemas/StaffRole' }

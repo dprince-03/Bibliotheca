@@ -177,6 +177,27 @@ paths:
         '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '503': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /internal/invitation-messages:
+    post:
+      operationId: sendInvitationMessage
+      summary: An invitation with a secret link, to an address with perhaps no account (internal)
+      description: >-
+        Planned: built in feat/s2-notification. Called by library only, with a service token.
+        The link is a secret, so it cannot travel in an event (ADR 0022), and the person may not
+        have an account yet, so there is no account ID to look the address up by. 202 means the
+        queue has it.
+      security:
+        - service: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvitationMessage' }
+      responses:
+        '202': { description: Queued }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '503': { $ref: '../common/v1.yaml#/components/responses/Problem' }
 components:
   securitySchemes:
     bearer:
@@ -234,6 +255,15 @@ components:
           description: What it is about. new_sign_in has session_id
         created_at: { type: string, format: date-time }
         read_at: { type: [string, 'null'], format: date-time }
+    InvitationMessage:
+      type: object
+      required: [type, email, link, tenant_name, role]
+      properties:
+        type: { type: string, enum: [staff_invitation] }
+        email: { type: string, format: email }
+        link: { type: string, format: uri }
+        tenant_name: { type: string, maxLength: 120 }
+        role: { type: string, enum: [manager, librarian, school_librarian, teacher] }
     AccountMessage:
       type: object
       required: [account_id, type, email]

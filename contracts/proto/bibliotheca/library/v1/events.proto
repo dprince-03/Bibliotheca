@@ -7,11 +7,14 @@ import "bibliotheca/common/v1/envelope.proto";
 // Kafka events library publishes. Topic = the message's topic comment. Add fields; never
 // reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
 
-// Topic: library.application.decided.v1. Listeners: notification, search, audit.
+// Topic: library.application.decided.v1. Listeners: notification, search, users (which
+// grants the owner their role when it is approved).
 message ApplicationDecided {
   bibliotheca.common.v1.Envelope envelope = 1;
   string tenant_id = 2; // UUIDv7
-  string decision = 3; // values not decided
+  string decision = 3; // approved, rejected or needs_information
+  string tenant_type = 4; // library or school
+  string owner_account_id = 5; // UUIDv7: who made the application
 }
 
 // Topic: library.plan.changed.v1. Listeners: borrow, store, membership, notification.
@@ -19,7 +22,7 @@ message PlanChanged {
   bibliotheca.common.v1.Envelope envelope = 1;
   string tenant_id = 2; // UUIDv7
   string plan = 3; // plan code
-  string status = 4; // values not decided
+  string status = 4; // unpaid, active, grace, over_limit or restricted
 }
 
 // Topic: library.plan.lapsed.v1. Listeners: borrow, store, membership, notification.
@@ -27,5 +30,15 @@ message PlanLapsed {
   bibliotheca.common.v1.Envelope envelope = 1;
   string tenant_id = 2; // UUIDv7
   string plan = 3; // plan code
-  string status = 4; // values not decided
+  string status = 4; // unpaid, active, grace, over_limit or restricted
+}
+
+// Topic: library.staff-invitation.accepted.v1. Listeners: users, which grants the role and
+// publishes users.role.granted.v1.
+message StaffInvitationAccepted {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string tenant_id = 2; // UUIDv7
+  string invitation_id = 3; // UUIDv7
+  string account_id = 4; // UUIDv7
+  string role = 5; // role code
 }
