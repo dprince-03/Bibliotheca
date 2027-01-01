@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** A small service that uses the library the way real services will. */
@@ -31,7 +32,7 @@ public class TestApp {
     }
 
     @GetMapping("/v1/loan-limit")
-    void loanLimit() {
+    void loanLimit(@RequestParam(name = "member", required = false) String member) {
       throw new ProblemException(
           422,
           "LOAN_LIMIT_REACHED",

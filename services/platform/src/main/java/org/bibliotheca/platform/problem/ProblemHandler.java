@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
@@ -34,6 +35,15 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
     HttpStatusCode status = HttpStatusCode.valueOf(ex.status());
     ProblemDetail problem = Problems.create(status, ex.code(), ex.title(), ex.detail());
     return ResponseEntity.status(status).body(Problems.complete(problem, request.getRequestURI()));
+  }
+
+  /** A query string Tomcat cannot decode, such as broken UTF-8: the client's mistake, not ours. */
+  @ExceptionHandler(InvalidParameterException.class)
+  ResponseEntity<ProblemDetail> handleUnreadableParameters(HttpServletRequest request) {
+    ProblemDetail problem =
+        Problems.create(
+            HttpStatus.BAD_REQUEST, "BAD_REQUEST", "Bad request", "The query could not be read.");
+    return ResponseEntity.badRequest().body(Problems.complete(problem, request.getRequestURI()));
   }
 
   /**

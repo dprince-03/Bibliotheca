@@ -61,6 +61,13 @@ class ProblemDetailsTest extends IntegrationTest {
   }
 
   @Test
+  void aBrokenQueryIsABadRequest() throws Exception {
+    HttpResponse<String> response = get("/v1/loan-limit?member=%F0%28", token);
+    assertThat(response.statusCode()).isEqualTo(400);
+    assertThat((String) JsonPath.read(response.body(), "$.code")).isEqualTo("BAD_REQUEST");
+  }
+
+  @Test
   void unreadableInputIsABadRequest() throws Exception {
     HttpResponse<String> response = postJson("/v1/shelves", "{not json", token);
     assertThat(response.statusCode()).isEqualTo(400);
