@@ -930,10 +930,6 @@ Proposed (not agreed):
 
 Explicitly open questions:
 
-- Where platform staff roles (such as `audit.read`) come from: role
-  events carry a tenant, and staff roles have none. To decide with the
-  staff admin.
-
 - How a suspension ends: `users` has no event for lifting one, so `auth`
   keeps a suspended account locked out. An event such as
   `users.account.reinstated.v1` is needed with appeals (slice 11).
@@ -1135,6 +1131,21 @@ Open questions:
   review?
 - How `borrow` gets a library's loan rules (slice 4).
 - Plans for schools, and the member limits of Starter, Growth and Network.
+
+### Roles in `users`, slice 2 (2027-01-01)
+
+Proposed (not agreed):
+
+- Platform staff belong to an organisation too: the platform's own, with the
+  fixed ID `00000000-0000-7000-8000-000000000001`. So role events, the
+  account switcher and two-step sign-in work for them unchanged.
+- Platform roles for now: `staff.admin` (decides who is platform staff),
+  `library.review` and `audit.read`. The setting `FIRST_PLATFORM_ADMIN`
+  names the first administrator and is ignored once there is one.
+- Owners give their own staff a second role directly. Anyone else is
+  invited, so nobody is made staff without saying yes.
+- Anyone can give up their own role, except the last owner.
+- Managers can see the team. Only owners and school admins change it.
 
 ### Which services next (2027-01-01)
 

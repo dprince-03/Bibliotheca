@@ -1,8 +1,8 @@
 # users workflow
 
-Who a person is: profile, settings and account deletion.
+Who a person is: profile, settings, where they work, and account deletion.
 
-**Built.** Slice 1. Roles come in slice 2, families in slice 9.
+**Built.** Slices 1 and 2. Families come in slice 9.
 
 ## The whole workflow
 
@@ -26,7 +26,12 @@ flowchart LR
 - [Cancel a deletion: DELETE /v1/me/deletion](#cancel-a-deletion-delete-v1medeletion)
 - [When the 30 days end](#when-the-30-days-end)
 - [When someone signs up](#when-someone-signs-up)
-- [Planned: give or take away a role (slice 2)](#planned-give-or-take-away-a-role-slice-2)
+- [See who works here: GET /v1/role-grants](#see-who-works-here-get-v1role-grants)
+- [Give a role: POST /v1/role-grants](#give-a-role-post-v1role-grants)
+- [Take a role away: DELETE /v1/role-grants/{id}](#take-a-role-away-delete-v1role-grantsid)
+- [See where I work: GET /v1/me/role-grants](#see-where-i-work-get-v1merole-grants)
+- [When library approves an organisation, or someone joins one](#when-library-approves-an-organisation-or-someone-joins-one)
+- [When the service starts for the first time](#when-the-service-starts-for-the-first-time)
 - [Planned: add a child (slice 9)](#planned-add-a-child-slice-9)
 - [Planned: download my data](#planned-download-my-data)
 
@@ -223,22 +228,141 @@ flowchart TD
   s3 --> s4
 ```
 
-## Planned: give or take away a role (slice 2)
+## See who works here: `GET /v1/role-grants`
 
-Started by: a library owner or school admin.
+Started by: an owner, manager, school admin or platform staff administrator.
 
 ```mermaid
 flowchart TD
   s0(["Request"])
-  s1["Someone accepts an<br/>invitation, or an owner<br/>changes a role"]
+  s1{"Is the token switched to<br/>this organisation, with<br/>one of those roles?"}
   s0 --> s1
-  s2["Save the role for that<br/>person and tenant"]
-  s1 --> s2
-  s3[/"Event:<br/>users.role.granted.v1 or<br/>users.role.revoked.v1"/]
-  s2 --> s3
-  s4(["auth updates its copy, so<br/>the switcher shows the<br/>change"])
-  s3 --> s4
+  r1("403 FORBIDDEN")
+  s1 -->|No| r1
+  s2(["200 with a page of<br/>people, names and roles"])
+  s1 -->|Yes| s2
 ```
+
+- A person with two roles is listed twice.
+
+## Give a role: `POST /v1/role-grants`
+
+Started by: an owner, school admin or platform staff administrator.
+
+```mermaid
+flowchart TD
+  s0(["Request"])
+  s1{"May they give out roles<br/>here?"}
+  s0 --> s1
+  r1("403 FORBIDDEN")
+  s1 -->|No| r1
+  s2{"Is it a role they may<br/>give?"}
+  s1 -->|Yes| s2
+  r2("400 ROLE_INVALID")
+  s2 -->|No| r2
+  s3{"Does the person work<br/>here already?"}
+  s2 -->|Yes| s3
+  r3("404 PERSON_NOT_FOUND")
+  s3 -->|No| r3
+  s4{"Is the role new to them?"}
+  s3 -->|Yes| s4
+  r4("409 ROLE_ALREADY_HELD")
+  s4 -->|No| r4
+  s5["Save the role"]
+  s4 -->|Yes| s5
+  s6[/"users.role.granted.v1<br/>and<br/>audit.action.recorded.v1"/]
+  s5 --> s6
+  s7(["201 with the role"])
+  s6 --> s7
+```
+
+- Someone who does not work here yet is invited instead (`library`), so they can say no.
+- Platform staff administrators can give platform roles to any account.
+- Nobody can give an owner role yet.
+
+## Take a role away: `DELETE /v1/role-grants/{id}`
+
+Started by: an owner or administrator, or the person themselves.
+
+```mermaid
+flowchart TD
+  s0(["Request"])
+  s1{"Is the role theirs, or<br/>in the organisation they<br/>act for?"}
+  s0 --> s1
+  r1("404 NOT_FOUND")
+  s1 -->|No| r1
+  s2{"Is it their own, or do<br/>they run this<br/>organisation?"}
+  s1 -->|Yes| s2
+  r2("403 FORBIDDEN")
+  s2 -->|No| r2
+  s3{"Is someone else still in<br/>charge?"}
+  s2 -->|Yes| s3
+  r3("409 LAST_OWNER")
+  s3 -->|No| r3
+  s4["End the role, and keep<br/>the row"]
+  s3 -->|Yes| s4
+  s5["Publish<br/>users.role.revoked.v1<br/>and<br/>audit.action.recorded.v1"]
+  s4 --> s5
+  s6(["204"])
+  s5 --> s6
+```
+
+- A token already given keeps the role until it ends, at most 10 minutes.
+
+## See where I work: `GET /v1/me/role-grants`
+
+Started by: a signed-in person.
+
+```mermaid
+flowchart TD
+  s0(["Request"])
+  s1(["200 with every role they<br/>hold, and its<br/>organisation"])
+  s0 --> s1
+```
+
+## When library approves an organisation, or someone joins one
+
+Started by: `library.application.decided.v1` or `library.staff-invitation.accepted.v1`.
+
+```mermaid
+flowchart TD
+  s0(["Event"])
+  s1{"Is the event readable<br/>and new?"}
+  s0 --> s1
+  r1("Skipped")
+  s1 -->|No| r1
+  s2{"Approved, or an<br/>invitation to a role<br/>that can be given?"}
+  s1 -->|Yes| s2
+  r2("Nothing to do")
+  s2 -->|No| r2
+  s3{"Does the account still<br/>exist?"}
+  s2 -->|Yes| s3
+  r3("Nothing to do")
+  s3 -->|No| r3
+  s4["Save the role:<br/>library_owner or<br/>school_admin for an<br/>approval, or the role<br/>they were invited to"]
+  s3 -->|Yes| s4
+  s5(["Publish<br/>users.role.granted.v1"])
+  s4 --> s5
+```
+
+- An event can never give a platform role.
+
+## When the service starts for the first time
+
+Started by: the `FIRST_PLATFORM_ADMIN` setting.
+
+```mermaid
+flowchart TD
+  s0(["Start"])
+  s1{"Is there no platform<br/>staff administrator yet?"}
+  s0 --> s1
+  r1("Ignored")
+  s1 -->|No| r1
+  s2(["That account becomes the<br/>first one"])
+  s1 -->|Yes| s2
+```
+
+- They add the others with `POST /v1/role-grants`.
 
 ## Planned: add a child (slice 9)
 

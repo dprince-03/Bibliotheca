@@ -66,7 +66,7 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 | `families` | `id`; `family_members(family_id, account_id, role: parent \| child)` |
 | `child_settings` | `child_account_id`, `age_range`, `daily_goal_minutes`, `approve_purchases`, `approve_clubs` |
 | `consents` | `id`, `account_id`, `subject_account_id`, `type`, `given_at`, `withdrawn_at` |
-| `role_grants` | `account_id`, `tenant_id`, `role` (library_owner, manager, librarian, school_admin, school_librarian, teacher, author_owner, author_member), `granted_at`, `revoked_at` |
+| `role_grants` | `id`, `account_id`, `tenant_id`, `role` (library_owner, manager, librarian, school_admin, school_librarian, teacher, author_owner, author_member, and for platform staff staff.admin, library.review, audit.read), `granted_at`, `granted_by`, `revoked_at`, `revoked_by`. Row-level security, plus: a person sees their own in every tenant |
 | `preferences` | `account_id`, `low_data_mode`, `theme`, `text_size`, `dyslexia_font`, `reduce_motion` (privacy settings later) |
 
 ## `email`
