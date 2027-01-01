@@ -26,7 +26,7 @@ class OutboxDeliveryEvents implements DeliveryEvents {
   @Override
   public void failed(Email email, Reason reason) {
     NewEnvelope e = envelopes.next();
-    DeliveryFailed event =
+    DeliveryFailed.Builder event =
         DeliveryFailed.newBuilder()
             .setEnvelope(
                 Envelope.newBuilder()
@@ -35,10 +35,11 @@ class OutboxDeliveryEvents implements DeliveryEvents {
                     .setProducer(e.producer())
                     .setTraceparent(e.traceparent()))
             .setDeliveryId(email.id().toString())
-            .setAccountId(email.accountId().toString())
             .setTemplate(email.template())
-            .setReasonCode(reason.name())
-            .build();
-    outbox.add(FAILED, email.id().toString(), event.toByteArray());
+            .setReasonCode(reason.name());
+    if (email.accountId() != null) {
+      event.setAccountId(email.accountId().toString());
+    }
+    outbox.add(FAILED, email.id().toString(), event.build().toByteArray());
   }
 }

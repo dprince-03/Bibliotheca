@@ -1,0 +1,9 @@
+You're invited to work with an organisation on Bibliotheca
+
+{tenant_name} would like you to join them on Bibliotheca as {role}.
+
+[See the invitation]
+
+The link works once, for 7 days. Sign in or make an account first; then you choose whether to accept.
+
+If you don't know them, ignore this email. Nothing else will happen.

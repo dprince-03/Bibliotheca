@@ -142,6 +142,28 @@ class SendingTest extends IntegrationTest {
   }
 
   @Test
+  void invitesAnAddressWithNoAccount() throws Exception {
+    byte[] invitation =
+        SendRequested.newBuilder()
+            .setEnvelope(
+                Envelope.newBuilder().setEventId(id.toString()).setProducer("notification"))
+            .setTo(address)
+            .setTemplate("staff_invitation")
+            .setLanguage("en")
+            .setLink(LINK)
+            .putValues("tenant_name", "Ikeja Library")
+            .putValues("role", "librarian")
+            .build()
+            .toByteArray();
+    queue(URGENT, invitation);
+
+    arrived();
+    await()
+        .untilAsserted(() ->
+            assertThat(row()).containsEntry("status", "sent").containsEntry("account_id", null));
+  }
+
+  @Test
   void setsAsideAJobThatMakesNoSense() {
     queue(URGENT, job("newsletter", null));
     assertThat(rabbit.receive(URGENT + ".dlq", 10_000)).isNotNull();

@@ -135,10 +135,11 @@ public class EmailWorker {
     }
     return new Email(
         UUID.fromString(job.getEnvelope().getEventId()),
-        UUID.fromString(job.getAccountId()),
+        job.getAccountId().isEmpty() ? null : UUID.fromString(job.getAccountId()),
         job.getTo(),
         job.getTemplate(),
         job.getLanguage(),
-        job.hasLink() ? job.getLink() : null);
+        job.hasLink() ? job.getLink() : null,
+        job.getValuesMap());
   }
 }
