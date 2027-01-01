@@ -106,6 +106,12 @@ When a school creates children's accounts, the school may become responsible for
 ## Uploads
 
 - Pre-signed uploads to a quarantine bucket; virus scan, type sniffing (not file extension), size limits, EPUB and PDF checks; only then moved to the main bucket.
+- An upload link lasts 15 minutes and works for one type, size and place. A person can start 50 uploads a day (P, 2027-01-01).
+- The file is copied out of the link's reach before it is scanned, so it cannot be swapped after the check (P, 2027-01-01).
+- A late scan never lets a file through. The scan is asked for again (P, 2027-01-01).
+- A download link lasts 5 minutes, and only the owning service decides who gets one. If it does not answer, nobody does. Every link made is in the audit log (P, 2027-01-01).
+- File names are not stored (P, 2027-01-01).
+- Files nobody uses, and refused ones, go after 30 days (P, 2027-01-01).
 - Images re-encoded to strip metadata.
 - Documents are never rendered from user HTML; EPUB content runs in a sandboxed reader.
 

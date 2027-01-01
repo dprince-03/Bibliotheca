@@ -93,6 +93,16 @@ Row-level security here has more than the tenant policy (proposed 2027-01-01). T
 
 PostgreSQL cannot use a PostGIS index under row-level security, because PostGIS's operators are not leakproof. So the search for nearby libraries narrows by plain latitude and longitude first. With 20,000 libraries it took 15 ms instead of 1.9 seconds.
 
+## `files`
+
+| Table | Main columns |
+| --- | --- |
+| `files` | `id`, `account_id` (who uploaded it), `tenant_id` (if they worked for one then), `purpose` (library_document; it decides the owning service, types and size), `content_type`, `size_bytes`, `status` (waiting, checking, ready, blocked, removed), `reason_code`, `sha256`, `scan_key`, `scan_tries`, `next_scan_at`, `created_at`, `upload_expires_at`, `uploaded_at`, `decided_at`, `claimed_at`, `incoming_cleared`, `cleared_at` |
+
+The file itself is in object storage, in the quarantine bucket until it is clean and then in the documents bucket. There is no column for its name.
+
+Row-level security lets a person reach their own uploads. Scan answers, links, the clean-up and the owning services' calls use a second policy, which applies only when the service sets `app.scope` for that one transaction (proposed 2027-01-01).
+
 ## `membership`
 
 | Table | Key columns |

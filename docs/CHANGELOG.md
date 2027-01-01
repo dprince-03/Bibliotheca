@@ -2,6 +2,15 @@
 
 ## 2027-01-01
 
+- `feat/s2-files`: the `files` service. Uploads straight to storage, scan
+  jobs and answers, download links, and claims by the owning service. New
+  job `files.scan-record.requested.v1`; three new fields on
+  `files.scan.requested.v1` and one on `files.file.blocked.v1`. Planned
+  `POST /v1/internal/file-access-checks` in `library`. Updated two
+  contracts, `EVENTS_AND_JOBS.md`, `DATA_MODEL.md`,
+  `SECURITY_AND_PRIVACY.md`, `SERVICES.md`, `APP_FLOW.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md`, the `files` workflow, its README and
+  `PERSONAL_DATA.md`. Marked `feat/s2-library` merged.
 - `feat/s2-library`: the `library` service. Registering and deciding,
   libraries nearby, branches, loan rules, the free plan and staff
   invitations. New event `library.staff-invitation.accepted.v1`; two new
