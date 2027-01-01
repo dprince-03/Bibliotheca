@@ -2,7 +2,7 @@
 
 Decides who is told, on which channel and when.
 
-**Built.** Slice 1. Push comes in slice 5.
+**Built.** Slices 1 and 2. Push comes in slice 5.
 
 ## The whole workflow
 
@@ -35,7 +35,9 @@ flowchart TD
 - [Register a device: PUT /v1/devices/{id}](#register-a-device-put-v1devicesid)
 - [Remove a device: DELETE /v1/devices/{id}](#remove-a-device-delete-v1devicesid)
 - [Send a secret link: POST /v1/internal/account-messages](#send-a-secret-link-post-v1internalaccount-messages)
+- [Send an invitation: POST /v1/internal/invitation-messages](#send-an-invitation-post-v1internalinvitation-messages)
 - [When someone signs in](#when-someone-signs-in)
+- [When staff decide about a registration](#when-staff-decide-about-a-registration)
 - [When an account is deleted](#when-an-account-is-deleted)
 
 ## List messages: `GET /v1/inbox`
@@ -205,6 +207,33 @@ flowchart TD
   s4 -->|Yes| s5
 ```
 
+## Send an invitation: `POST /v1/internal/invitation-messages`
+
+Started by: `library` only, with a service token.
+
+```mermaid
+flowchart TD
+  s0(["Request"])
+  s1{"Is it library's own<br/>service token?"}
+  s0 --> s1
+  r1("401, or 403 for another<br/>service")
+  s1 -->|No| r1
+  s2{"A known type and role,<br/>an address, a web link,<br/>and a plain name?"}
+  s1 -->|Yes| s2
+  r2("400 VALIDATION_FAILED")
+  s2 -->|No| r2
+  s3["Queue an urgent email"]
+  s2 -->|Yes| s3
+  s4{"Did the queue take it?"}
+  s3 --> s4
+  r4("503 QUEUE_UNAVAILABLE")
+  s4 -->|No| r4
+  s5(["202"])
+  s4 -->|Yes| s5
+```
+
+- There is no inbox message: the address may have no account.
+
 ## When someone signs in
 
 Started by: Kafka, not a client.
@@ -228,6 +257,32 @@ flowchart TD
   s5 --> s6
 ```
 
+- If `auth` or the queue is down, the event is tried again until it works.
+
+## When staff decide about a registration
+
+Started by: Kafka, not a client.
+
+```mermaid
+flowchart TD
+  s0(["Start"])
+  s1["Receive<br/>library.application.decided.v1"]
+  s0 --> s1
+  s2["Add the answer to the<br/>inbox of whoever<br/>registered, once per<br/>event"]
+  s1 --> s2
+  s3["Ask auth for the<br/>address, with a service<br/>token"]
+  s2 --> s3
+  s4{"Is the address verified?"}
+  s3 --> s4
+  r4("Inbox only")
+  s4 -->|No| r4
+  s5["Queue an urgent email"]
+  s4 -->|Yes| s5
+  s6(["Done"])
+  s5 --> s6
+```
+
+- The message says approved, not approved, or more is needed. The reason is read in the app.
 - If `auth` or the queue is down, the event is tried again until it works.
 
 ## When an account is deleted
