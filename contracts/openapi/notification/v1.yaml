@@ -100,6 +100,63 @@ paths:
               schema: { $ref: '#/components/schemas/MessagePreferences' }
         '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /devices:
+    get:
+      operationId: listPushDevices
+      summary: The phones and tablets the signed-in person gets push on
+      description: Not their sign-in sessions, which are auth's (GET /v1/sessions).
+      responses:
+        '200':
+          description: The devices, last seen first. A push token is never returned
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/PushDevice' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /devices/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Made by the app when it is installed; random, so nobody can guess it
+        schema: { type: string, format: uuid }
+    put:
+      operationId: registerPushDevice
+      summary: Register this device for push
+      description: >-
+        The app sends this after sign-in and each time it starts. The device then belongs to this
+        person only, so on a shared phone the one before stops getting messages. One that is not
+        registered again for 270 days is removed (proposed).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [platform, push_token]
+              properties:
+                platform: { type: string, enum: [android, ios] }
+                push_token: { type: string, maxLength: 4096, description: From FCM or APNs }
+      responses:
+        '200':
+          description: The device
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PushDevice' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    delete:
+      operationId: removePushDevice
+      summary: Stop push to a device; the app sends this at sign-out
+      responses:
+        '204': { description: Removed }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
   /internal/account-messages:
     post:
       operationId: sendAccountMessage
@@ -132,6 +189,13 @@ components:
       bearerFormat: JWT
       description: A service token from auth, with audience `notification` and `sub` `auth`
   schemas:
+    PushDevice:
+      type: object
+      required: [id, platform, seen_at]
+      properties:
+        id: { type: string, format: uuid }
+        platform: { type: string, enum: [android, ios] }
+        seen_at: { type: string, format: date-time, description: When the app last registered }
     MessagePreferences:
       type: object
       properties:

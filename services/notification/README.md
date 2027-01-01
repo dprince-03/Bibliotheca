@@ -6,6 +6,7 @@ Decides who is told, on which channel and when (slice 1, being built on `feat/s1
 - **Inbox** (`GET /v1/inbox`, `PATCH /v1/inbox/{id}`, `POST /v1/inbox/reads`): in-app messages, kept 90 days. Each holds a type and IDs; the client writes the words and opens the right screen (NTF-04).
 - **New sign-in**, from `auth.session.started.v1`: in the app. Its email waits for a way to ask `auth` for the address (`docs/plan.md`, open question).
 - **Preferences** (`GET`/`PATCH /v1/preferences`, NTF-02): push and email on or off for optional messages, and quiet hours in the person's time zone. Required messages and the in-app list can't be turned off. Quiet hours hold push only, because nothing else makes a sound. No message uses push yet (slice 5), so nothing waits for them so far.
+- **Push devices** (`GET /v1/devices`, `PUT`/`DELETE /v1/devices/{id}`): the app registers after sign-in and at each start, and removes itself at sign-out. A device belongs to whoever registered last. Sending push comes in slice 5.
 - **Erasure** on `users.account.deleted.v1`: everything about the person goes.
 - Handling an event twice changes nothing (a unique index on the event ID), so there is no processed-events collection.
 

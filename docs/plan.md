@@ -996,6 +996,10 @@ Proposed (not agreed):
 - Preferences are one switch for push and one for email, for optional
   messages, plus quiet hours in a named time zone. Choices per kind of
   message wait until a slice has optional messages.
+- The app makes its own device ID when installed and registers at each
+  start. A device belongs to whoever registered last, for shared phones,
+  and is dropped after 270 days without registering. Push tokens are never
+  returned.
 - Quiet hours hold every push until they end, required ones too. Email and
   in-app messages are silent and never wait.
 

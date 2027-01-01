@@ -15,11 +15,13 @@ public class Notifications {
 
   private final Inbox inbox;
   private final PreferenceStore preferences;
+  private final Devices devices;
   private final Clock clock;
 
-  Notifications(Inbox inbox, PreferenceStore preferences, Clock clock) {
+  Notifications(Inbox inbox, PreferenceStore preferences, Devices devices, Clock clock) {
     this.inbox = inbox;
     this.preferences = preferences;
+    this.devices = devices;
     this.clock = clock;
   }
 
@@ -43,5 +45,6 @@ public class Notifications {
   public void erase(UUID accountId) {
     inbox.erase(accountId);
     preferences.erase(accountId);
+    devices.erase(accountId);
   }
 }

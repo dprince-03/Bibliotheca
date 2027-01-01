@@ -2,6 +2,10 @@
 
 ## 2027-01-01
 
+- `feat/s1-notification`, piece 4: push devices. Updated the
+  `notification` contract, `DATA_MODEL.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md` and the `notification` README and
+  `PERSONAL_DATA.md`.
 - `feat/s1-notification`, piece 3: message preferences and quiet hours.
   Updated the `notification` contract, `DATA_MODEL.md`, `docs/plan.md`,
   `docs/BUILD_PLAN.md` and the `notification` README and
