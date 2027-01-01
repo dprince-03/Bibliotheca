@@ -26,6 +26,8 @@ import tools.jackson.databind.ObjectMapper;
 class ServiceTokensTest extends IntegrationTest {
 
   private static final String SECRET = "test-only-notification-secret";
+  private static final String LIBRARY_SECRET = "test-only-library-secret";
+  private static final String FILES_SECRET = "test-only-files-secret";
 
   @Autowired TokenIssuer tokens;
   @Autowired Credentials credentials;
@@ -69,6 +71,17 @@ class ServiceTokensTest extends IntegrationTest {
 
     assertThat(response.statusCode()).isEqualTo(403);
     assertThat(response.body()).contains("AUDIENCE_NOT_ALLOWED");
+  }
+
+  /** ADR 0024: each service may reach only the ones it needs. */
+  @Test
+  void libraryAndFilesMayCallOnlyWhatTheyNeed() throws Exception {
+    assertThat(ask("library", LIBRARY_SECRET, "files").statusCode()).isEqualTo(200);
+    assertThat(ask("library", LIBRARY_SECRET, "notification").statusCode()).isEqualTo(200);
+    assertThat(ask("library", LIBRARY_SECRET, "auth").statusCode()).isEqualTo(403);
+    assertThat(ask("files", FILES_SECRET, "library").statusCode()).isEqualTo(200);
+    assertThat(ask("files", FILES_SECRET, "auth").statusCode()).isEqualTo(403);
+    assertThat(ask("files", LIBRARY_SECRET, "library").statusCode()).isEqualTo(401);
   }
 
   @Test

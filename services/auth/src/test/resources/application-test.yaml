@@ -10,3 +10,7 @@ bibliotheca:
       notification:
         # of "test-only-notification-secret" and "test-only-next-secret"
         secret-hashes: 58412d3ae39310cd37a00ecd6efd1e160abb49289b9dc50fe1c92cb8a508cf2a,97ee98ac8618fa1b294434ccd303286f52d2c976d8e7d539e26a63689ef8fd35
+      library:
+        secret-hashes: 67e7a281ebd090dc91589d0e70a10062f7298595e7b789497c884dc365cff37b # of "test-only-library-secret"
+      files:
+        secret-hashes: 1fd8597deda54eb843d33d69b9afaec7a71ee69e70f3bdaa6b40211e68dc5a68 # of "test-only-files-secret"
