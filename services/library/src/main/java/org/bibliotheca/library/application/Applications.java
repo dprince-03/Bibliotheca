@@ -1,14 +1,17 @@
 package org.bibliotheca.library.application;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.bibliotheca.library.application.ApplicationStore.Full;
 import org.bibliotheca.library.application.ApplicationStore.QueuePosition;
 import org.bibliotheca.library.application.ApplicationStore.Summary;
+import org.bibliotheca.library.application.DocumentFiles.Claim;
 import org.bibliotheca.library.application.Refused.Kind;
 import org.bibliotheca.library.domain.Decision;
 import org.bibliotheca.library.domain.Registration;
@@ -24,7 +27,12 @@ public class Applications {
 
   static final int MAX_UNDECIDED = 5;
 
+  /** Files claimed for an application that then was not sent, such as in a crash. */
+  static final Duration ABANDONED_AFTER = Duration.ofDays(1);
+
   private final ApplicationStore store;
+  private final DocumentStore documentStore;
+  private final DocumentFiles files;
   private final Scopes scopes;
   private final LibraryEvents events;
   private final AuditTrail audit;
@@ -33,12 +41,16 @@ public class Applications {
 
   public Applications(
       ApplicationStore store,
+      DocumentStore documentStore,
+      DocumentFiles files,
       Scopes scopes,
       LibraryEvents events,
       AuditTrail audit,
       TransactionTemplate transactions,
       Clock clock) {
     this.store = store;
+    this.documentStore = documentStore;
+    this.files = files;
     this.scopes = scopes;
     this.events = events;
     this.audit = audit;
@@ -98,34 +110,105 @@ public class Applications {
       if (current.version() != version) {
         throw Refused.stale();
       }
+      documentStore.releaseLater(
+          applicant,
+          documentStore.claimedIn(id).stream()
+              .filter(file -> !form.documents().contains(file))
+              .toList(),
+          now());
       store.replace(current, form, now());
       return store.find(id).orElseThrow();
     });
   }
 
+  /** files is asked between two transactions, so a slow answer holds no database connection. */
   public Full submit(UUID applicant, boolean emailVerified, UUID id) {
-    return transactions.execute(status -> {
-      Summary current = own(applicant, id);
-      requireEditable(current);
-      if (!emailVerified) {
-        throw new Refused(Kind.FORBIDDEN, "EMAIL_NOT_VERIFIED", "Verify your email address first.");
+    List<UUID> asked =
+        transactions.execute(status -> {
+          List<UUID> documents = readyToSubmit(applicant, emailVerified, id).documents();
+          documentStore.releaseLater(applicant, documents, now().plus(ABANDONED_AFTER));
+          return documents;
+        });
+    Map<UUID, Claim> claims = files.claim(applicant, asked);
+    return transactions
+        .execute(status -> {
+          // Saved even when the answer is no, or a second try would find its files deleted.
+          Summary current = own(applicant, id);
+          documentStore.claimed(
+              id,
+              applicant,
+              asked.stream().filter(f -> claims.get(f) == Claim.CLAIMED).toList(),
+              now());
+          Refused no = refusal(asked, claims);
+          if (no != null) {
+            return new Outcome(null, no);
+          }
+          List<UUID> documents = readyToSubmit(applicant, emailVerified, id).documents();
+          if (!documents.equals(asked)) {
+            return new Outcome(null, Refused.stale()); // edited on another screen meanwhile
+          }
+          store.submitted(current, now());
+          return new Outcome(store.find(id).orElseThrow(), null);
+        })
+        .orThrow();
+  }
+
+  /** A refusal that must not undo the transaction it was found in. */
+  private record Outcome(Full full, Refused refused) {
+    Full orThrow() {
+      if (refused != null) {
+        throw refused;
       }
-      Full full = store.find(id).orElseThrow();
-      Registration form =
-          new Registration(
-              current.name(),
-              current.country(),
-              full.branches().stream().map(ApplicationStore.SavedBranch::details).toList(),
-              full.documents());
-      if (!form.complete()) {
-        throw new Refused(
-            Kind.RULE,
-            "APPLICATION_INCOMPLETE",
-            "Add at least one branch, an address and location for each, and a document.");
+      return full;
+    }
+  }
+
+  private Full readyToSubmit(UUID applicant, boolean emailVerified, UUID id) {
+    Summary current = own(applicant, id);
+    requireEditable(current);
+    if (!emailVerified) {
+      throw new Refused(Kind.FORBIDDEN, "EMAIL_NOT_VERIFIED", "Verify your email address first.");
+    }
+    Full full = store.find(id).orElseThrow();
+    Registration form =
+        new Registration(
+            current.name(),
+            current.country(),
+            full.branches().stream().map(ApplicationStore.SavedBranch::details).toList(),
+            full.documents());
+    if (!form.complete()) {
+      throw new Refused(
+          Kind.RULE,
+          "APPLICATION_INCOMPLETE",
+          "Add at least one branch, an address and location for each, and a document.");
+    }
+    return full;
+  }
+
+  private static Refused refusal(List<UUID> asked, Map<UUID, Claim> claims) {
+    for (int i = 0; i < asked.size(); i++) {
+      String which = "Document " + (i + 1);
+      switch (claims.getOrDefault(asked.get(i), Claim.NO_ANSWER)) {
+        case CLAIMED -> {}
+        case UNKNOWN -> {
+          return new Refused(
+              Kind.RULE, "DOCUMENT_NOT_FOUND", which + " is not a file you uploaded.");
+        }
+        case NOT_READY -> {
+          return new Refused(
+              Kind.CONFLICT,
+              "DOCUMENT_NOT_READY",
+              which + " is still being checked, or was refused. See how its upload is doing.");
+        }
+        case NO_ANSWER -> {
+          return new Refused(
+              Kind.UNAVAILABLE,
+              "DOCUMENTS_NOT_CHECKED",
+              "Your documents could not be checked. Nothing was sent; try again.");
+        }
       }
-      store.submitted(current, now());
-      return store.find(id).orElseThrow();
-    });
+    }
+    return null;
   }
 
   public void delete(UUID applicant, UUID id) {
@@ -134,6 +217,7 @@ public class Applications {
       if (current.status() != TenantStatus.DRAFT) {
         throw notEditable();
       }
+      documentStore.releaseLater(applicant, documentStore.claimedIn(id), now());
       store.delete(current);
     });
   }
@@ -179,6 +263,7 @@ public class Applications {
   public void accountDeleted(UUID accountId) {
     transactions.executeWithoutResult(status -> {
       scopes.account(accountId);
+      documentStore.releaseLater(accountId, documentStore.claimedUnapproved(accountId), now());
       store.deleteUnapproved(accountId);
     });
   }

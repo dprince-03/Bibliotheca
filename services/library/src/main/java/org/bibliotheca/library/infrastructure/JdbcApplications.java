@@ -110,8 +110,10 @@ class JdbcApplications implements ApplicationStore {
         .param("id", current.tenantId())
         .update();
     jdbc.sql("delete from branches where tenant_id = ?").param(current.tenantId()).update();
-    jdbc.sql("delete from application_documents where application_id = ?")
+    // Those that stay keep their row, and with it that files confirmed them.
+    jdbc.sql("delete from application_documents where application_id = ? and file_id <> all (?)")
         .param(current.id())
+        .param(form.documents().toArray(UUID[]::new))
         .update();
     saveLists(current.id(), current.tenantId(), form);
   }
@@ -198,7 +200,9 @@ class JdbcApplications implements ApplicationStore {
     for (UUID file : form.documents()) {
       jdbc.sql(
               "insert into application_documents (application_id, tenant_id, file_id, position)"
-                  + " values (?, ?, ?, ?)")
+                  + " values (?, ?, ?, ?)"
+                  + " on conflict (application_id, file_id) do update"
+                  + " set position = excluded.position")
           .param(id)
           .param(tenantId)
           .param(file)

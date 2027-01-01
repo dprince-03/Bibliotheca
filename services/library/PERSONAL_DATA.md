@@ -10,3 +10,5 @@ Every personal field this service stores, and how it goes when a person's accoun
 | `staff_invitations` | `email_hint`, `email_hash` | To tell invitations apart, and notice the same address again | Removed 30 days after the invitation ends, for everyone |
 
 The address an invitation goes to is passed to `notification` and never stored (ADR 0023).
+
+Registration documents are kept by `files`. `document_releases` holds the IDs of those to delete, with the uploader's account ID, until `files` has deleted them.

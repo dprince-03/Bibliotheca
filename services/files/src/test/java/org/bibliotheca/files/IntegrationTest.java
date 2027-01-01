@@ -162,9 +162,9 @@ abstract class IntegrationTest {
   @DynamicPropertySource
   static void otherServices(DynamicPropertyRegistry registry) {
     String url = "http://127.0.0.1:" + JWKS.getAddress().getPort();
-    registry.add("bibliotheca.files.auth-url", () -> url);
+    registry.add("bibliotheca.service-calls.auth-url", () -> url);
     registry.add("bibliotheca.files.owners.library", () -> url);
-    registry.add("bibliotheca.files.service-secret", () -> "test-secret");
+    registry.add("bibliotheca.service-calls.secret", () -> "test-secret");
     registry.add(
         "bibliotheca.files.storage.endpoint",
         () -> "http://" + STORAGE.getHost() + ":" + STORAGE.getMappedPort(8333));

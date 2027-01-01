@@ -2,7 +2,7 @@
 
 Takes uploads straight to object storage, has them scanned, and gives short-lived download links to whoever the owning service says. Every call: [docs/workflows/files.md](../../docs/workflows/files.md).
 
-Not built yet: the Rust worker that scans (`feat/s2-files-workers`), so an upload stays "checking"; and `library`'s answers about who may download (`feat/s2-library-files`), so a link answers 503.
+Not built yet: the Rust worker that scans (`feat/s2-files-workers`), so an upload stays "checking".
 
 | | |
 | --- | --- |

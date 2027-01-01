@@ -25,8 +25,10 @@ import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -77,6 +79,12 @@ abstract class IntegrationTest {
 
   static volatile int notificationStatus = 202;
 
+  /** What files answers when library claims a document; anything else is 200. */
+  static final Map<String, Integer> FILES = new ConcurrentHashMap<>();
+
+  /** Every call to files, such as "PUT 0190…/claim {...}". */
+  static final List<String> FILE_CALLS = new CopyOnWriteArrayList<>();
+
   static {
     POSTGRES.start();
     KAFKA.start();
@@ -109,10 +117,22 @@ abstract class IntegrationTest {
                           + Base64.getEncoder()
                               .encodeToString(
                                   "library:test-secret".getBytes(StandardCharsets.UTF_8)));
-              status = known && sent.contains("\"notification\"") ? 200 : 401;
+              status =
+                  known && (sent.contains("\"notification\"") || sent.contains("\"files\""))
+                      ? 200
+                      : 401;
               answer =
                   "{\"access_token\": \"service-token\", \"expires_in\": 60}"
                       .getBytes(StandardCharsets.UTF_8);
+            } else if (path.startsWith("/v1/internal/files/")) {
+              String file = path.split("/")[4];
+              FILE_CALLS.add(exchange.getRequestMethod() + " " + path.substring(19) + " " + sent);
+              status = FILES.getOrDefault(file, 200);
+              if (!from.equals("Bearer service-token")) {
+                status = 401;
+              } else if (exchange.getRequestMethod().equals("DELETE")) {
+                status = 204;
+              }
             } else {
               status = from.equals("Bearer service-token") ? notificationStatus : 401;
               if (status == 202) {
@@ -149,9 +169,10 @@ abstract class IntegrationTest {
   @DynamicPropertySource
   static void otherServices(DynamicPropertyRegistry registry) {
     String url = "http://127.0.0.1:" + JWKS.getAddress().getPort();
-    registry.add("bibliotheca.library.auth-url", () -> url);
+    registry.add("bibliotheca.service-calls.auth-url", () -> url);
     registry.add("bibliotheca.library.notification-url", () -> url);
-    registry.add("bibliotheca.library.service-secret", () -> "test-secret");
+    registry.add("bibliotheca.library.files-url", () -> url);
+    registry.add("bibliotheca.service-calls.secret", () -> "test-secret");
   }
 
   @TestConfiguration(proxyBeanMethods = false)

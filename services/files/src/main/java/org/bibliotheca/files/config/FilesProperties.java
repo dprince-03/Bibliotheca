@@ -10,8 +10,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param owners each owning service's address
  */
 @ConfigurationProperties("bibliotheca.files")
-public record FilesProperties(
-    URI authUrl, String serviceSecret, Map<String, URI> owners, S3 storage) {
+public record FilesProperties(Map<String, URI> owners, S3 storage) {
 
   public record S3(
       URI endpoint,

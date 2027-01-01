@@ -18,8 +18,8 @@ Not built: when a plan lapses (LIB-06), active-member counts (LIB-05) and custom
 | `KAFKA_BOOTSTRAP_SERVERS` | Events |
 | `TOKEN_JWKS_URI`, `TOKEN_AUDIENCE`, `TOKEN_ISSUER` | The token check |
 | `WEB_URL` | Where invitation links open |
-| `AUTH_URL`, `NOTIFICATION_URL` | A service token, and sending invitations |
-| `SERVICE_SECRET` | This service's own (ADR 0024). Without it everything works except inviting, which answers 503 |
+| `AUTH_URL`, `NOTIFICATION_URL`, `FILES_URL` | A service token, sending invitations, and registration documents |
+| `SERVICE_SECRET` | This service's own (ADR 0024). Without it, inviting staff and sending an application answer 503 |
 
 | | |
 | --- | --- |

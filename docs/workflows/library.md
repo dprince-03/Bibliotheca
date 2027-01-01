@@ -47,6 +47,8 @@ The parts in `users` and `notification` are built on their own branches in slice
 - [Invite staff: POST /v1/staff-invitations](#invite-staff-post-v1staff-invitations)
 - [See what an invitation is for: POST /v1/staff-invitations/previews](#see-what-an-invitation-is-for-post-v1staff-invitationspreviews)
 - [Accept an invitation: POST /v1/staff-invitations/acceptances](#accept-an-invitation-post-v1staff-invitationsacceptances)
+- [Say who may open a document: POST /v1/internal/file-access-checks](#say-who-may-open-a-document-post-v1internalfile-access-checks)
+- [Delete documents nobody uses](#delete-documents-nobody-uses)
 - [When an account is erased](#when-an-account-is-erased)
 - [When a plan lapses](#when-a-plan-lapses)
 
@@ -119,12 +121,27 @@ flowchart TD
   s2 -->|Yes| s3
   r3("422<br/>APPLICATION_INCOMPLETE")
   s3 -->|No| r3
-  s4(["200, waiting for<br/>platform staff"])
+  s4["Claim each document in<br/>files, as this person"]
   s3 -->|Yes| s4
+  s5{"Did files answer?"}
+  s4 --> s5
+  r5("503<br/>DOCUMENTS_NOT_CHECKED")
+  s5 -->|No| r5
+  s6{"Did they upload every<br/>one?"}
+  s5 -->|Yes| s6
+  r6("422 DOCUMENT_NOT_FOUND")
+  s6 -->|No| r6
+  s7{"Has every one passed its<br/>checks?"}
+  s6 -->|Yes| s7
+  r7("409 DOCUMENT_NOT_READY")
+  s7 -->|No| r7
+  s8(["200, waiting for<br/>platform staff"])
+  s7 -->|Yes| s8
 ```
 
 - The same call sends it again after staff asked for more.
-- `library` keeps only the file IDs. `files` checks the files themselves (`feat/s2-files`).
+- `files` keeps the documents; `library` keeps their IDs. A claimed document stays until `library` deletes it.
+- The documents changed on another screen meanwhile: 412.
 
 ## See my applications: `GET /v1/applications`
 
@@ -430,6 +447,53 @@ flowchart TD
 
 - Accepting again gives the same answer.
 - The organisation appears in `GET /v1/me/roles` once `users` and `auth` have heard.
+
+## Say who may open a document: `POST /v1/internal/file-access-checks`
+
+Started by: `files`, when someone asks for a download link. Never a client.
+
+```mermaid
+flowchart TD
+  s0(["Request"])
+  s1{"Is the caller files,<br/>with its service token?"}
+  s0 --> s1
+  r1("401")
+  s1 -->|No| r1
+  s2{"Was this document<br/>claimed for an<br/>application?"}
+  s1 -->|Yes| s2
+  r2("200, allowed: false")
+  s2 -->|No| r2
+  s3{"Is this the applicant,<br/>or platform staff after<br/>it was sent?"}
+  s2 -->|Yes| s3
+  r3("200, allowed: false")
+  s3 -->|No| r3
+  s4(["200, allowed: true"])
+  s3 -->|Yes| s4
+```
+
+- The organisation's other staff may not open them: they can be a person's identity papers.
+- An ID in a draft proves nothing. Only `files` can confirm who uploaded a file, when it is claimed.
+
+## Delete documents nobody uses
+
+Started by: a timer, every minute.
+
+```mermaid
+flowchart TD
+  s0(["Start"])
+  s1["Find documents taken out<br/>of an application, or<br/>whose application is<br/>gone"]
+  s0 --> s1
+  s2{"Does no other<br/>application use it?"}
+  s1 --> s2
+  r2("It stays")
+  s2 -->|No| r2
+  s3{"Did files answer?"}
+  s2 -->|Yes| s3
+  r3("Try again later, waiting<br/>longer each time")
+  s3 -->|No| r3
+  s4(["files deletes it, but<br/>only if this person<br/>uploaded it"])
+  s3 -->|Yes| s4
+```
 
 ## When an account is erased
 

@@ -81,7 +81,8 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 | --- | --- |
 | `tenants` | `id` (the tenant ID everywhere), `type` (library, school), `name`, `country`, `status` (draft, submitted, in_review, needs_information, approved, rejected), `created_by`, `version` |
 | `applications` | `id`, `tenant_id` (one each), `submitted_at`, `reviewer_id` |
-| `application_documents` | `application_id`, `tenant_id`, `file_id`, `position` |
+| `application_documents` | `application_id`, `tenant_id`, `file_id`, `position`, `claimed_at` (when `files` confirmed the applicant uploaded it) |
+| `document_releases` | `file_id`, `account_id`, `due_at`, `tries`: files to delete in `files`, because no application uses them |
 | `application_decisions` | `id`, `application_id`, `tenant_id`, `decision` (approved, rejected, needs_information), `reason_code`, `reason`, `decided_by`, `decided_at`. One row each time, because staff can ask for more several times |
 | `branches` | `id`, `tenant_id`, `name`, `address`, `latitude`, `longitude`, `location geography(Point)` (made from the two numbers), `opening_hours jsonb`, `version`, `closed_at` |
 | `loan_rules` | `tenant_id`, `loan_days`, `max_loans`, `max_renewals`, `collect_days`, `fines_enabled`, `fine_per_day_minor`, `currency`, `version`. No row means the platform's defaults |

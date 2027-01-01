@@ -1,3 +1,4 @@
+org.bibliotheca.platform.calls.PlatformServiceCallsAutoConfiguration
 org.bibliotheca.platform.events.PlatformEventsAutoConfiguration
 org.bibliotheca.platform.problem.PlatformProblemAutoConfiguration
 org.bibliotheca.platform.security.PlatformSecurityAutoConfiguration
