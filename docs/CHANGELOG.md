@@ -2,6 +2,10 @@
 
 ## 2027-01-01
 
+- `feat/s1-notification`, piece 2: the inbox, the "new sign-in" message
+  and erasure. Updated the `notification` contract, `DATA_MODEL.md`,
+  `docs/plan.md`, `docs/BUILD_PLAN.md` and the `notification` README and
+  `PERSONAL_DATA.md`.
 - `feat/s1-notification`, piece 1: messages from `auth`, queued as urgent
   emails, and service tokens for `/v1/internal/**`. Updated the
   `notification` and `email` contracts, `API.md`, `EVENTS_AND_JOBS.md`,

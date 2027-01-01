@@ -8,6 +8,68 @@ servers:
 security:
   - bearer: []
 paths:
+  /inbox:
+    get:
+      operationId: listInbox
+      summary: The signed-in person's in-app messages, newest first
+      description: >-
+        Messages are kept 90 days (proposed). Cursor pagination (docs/API.md); next_cursor is null
+        on the last page.
+      parameters:
+        - $ref: '../common/v1.yaml#/components/parameters/Cursor'
+        - $ref: '../common/v1.yaml#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of messages
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InboxPage' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /inbox/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    patch:
+      operationId: markInboxMessage
+      summary: Mark one message read or unread
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              type: object
+              required: [read]
+              properties:
+                read: { type: boolean }
+      responses:
+        '200':
+          description: The message as it now is
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InboxMessage' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /inbox/reads:
+    post:
+      operationId: markInboxReadUpTo
+      summary: Mark a message and every older one read
+      description: >-
+        For "mark all as read". Send the newest message the person was shown, so one that arrived
+        since stays unread.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [up_to]
+              properties:
+                up_to: { type: string, format: uuid, description: A message ID }
+      responses:
+        '204': { description: Done }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
   /internal/account-messages:
     post:
       operationId: sendAccountMessage
@@ -40,6 +102,30 @@ components:
       bearerFormat: JWT
       description: A service token from auth, with audience `notification` and `sub` `auth`
   schemas:
+    InboxPage:
+      type: object
+      required: [items, next_cursor, unread_count]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/InboxMessage' }
+        next_cursor: { type: [string, 'null'] }
+        unread_count: { type: integer, description: Unread messages in the whole inbox }
+    InboxMessage:
+      type: object
+      description: >-
+        A type and IDs, never text. The client writes the words in the person's language and opens
+        the screen where they can act (NTF-04).
+      required: [id, type, payload_ids, created_at, read_at]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, examples: [new_sign_in] }
+        payload_ids:
+          type: object
+          additionalProperties: { type: string }
+          description: What it is about. new_sign_in has session_id
+        created_at: { type: string, format: date-time }
+        read_at: { type: [string, 'null'], format: date-time }
     AccountMessage:
       type: object
       required: [account_id, type, email]

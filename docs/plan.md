@@ -989,11 +989,16 @@ Proposed (not agreed):
   counted and not retried (ADR 0022).
 - Email jobs go to `email.send.requested.v1.urgent` or `.bulk`, and carry
   the address, a template code, a language and, for some, the link.
+- The inbox keeps a type and IDs, never text, for 90 days. "Mark all as
+  read" names the newest message the person saw, so later ones stay unread.
+- Repeated events are caught by a unique index on the event ID, not a
+  processed-events collection: the platform library's needs PostgreSQL.
 
 Explicitly open questions:
 
 - How does a service other than `auth` get a service token?
-  `notification` needs one to ask `auth` for an address (ADR 0023).
+  `notification` needs one to ask `auth` for an address (ADR 0023). The
+  "new sign-in" email waits for this; the in-app message works.
 - Which language does a message use? The person's language is in `users`;
   until this is settled, every email is in English.
 

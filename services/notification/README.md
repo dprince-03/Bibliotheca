@@ -3,6 +3,10 @@
 Decides who is told, on which channel and when (slice 1, being built on `feat/s1-notification`).
 
 - **Messages from `auth`** (`POST /v1/internal/account-messages`, ADR 0022): verify email, already registered, sign-in locked, reset password, password changed. Queued for the `email` service as urgent; 202 only once RabbitMQ has the job. Takes a service token from `auth` and nothing else.
+- **Inbox** (`GET /v1/inbox`, `PATCH /v1/inbox/{id}`, `POST /v1/inbox/reads`): in-app messages, kept 90 days. Each holds a type and IDs; the client writes the words and opens the right screen (NTF-04).
+- **New sign-in**, from `auth.session.started.v1`: in the app. Its email waits for a way to ask `auth` for the address (`docs/plan.md`, open question).
+- **Erasure** on `users.account.deleted.v1`: everything about the person goes.
+- Handling an event twice changes nothing (a unique index on the event ID), so there is no processed-events collection.
 
 Settings (environment variables): `MONGODB_URI`, `KAFKA_BOOTSTRAP_SERVERS`, `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `TOKEN_JWKS_URI`, `TOKEN_AUDIENCE`, `TOKEN_ISSUER`.
 
