@@ -35,6 +35,29 @@ services:
     volumes:
       - ./envoy.yaml:/etc/envoy/envoy.yaml:ro
 
+  # The admin gateway, open to private networks as in local work.
+  admin:
+    image: envoyproxy/envoy:v1.40.2
+    command: ["-c", "/etc/envoy/admin.yaml", "--log-level", "warn"]
+    volumes:
+      - ./admin.yaml:/etc/envoy/admin.yaml:ro
+      - ./admin-addresses.yaml:/etc/envoy/admin/addresses.yaml:ro
+
+  # The same, open only to an address no one here has.
+  admin-elsewhere:
+    image: envoyproxy/envoy:v1.40.2
+    command: ["-c", "/etc/envoy/admin.yaml", "--log-level", "warn"]
+    volumes:
+      - ./admin.yaml:/etc/envoy/admin.yaml:ro
+      - ./test/elsewhere.yaml:/etc/envoy/admin/addresses.yaml:ro
+
+  audit:
+    <<: *go
+    command: go run ./cmd/stub
+    environment:
+      CGO_ENABLED: "0"
+      SERVICE_NAME: audit
+
   search:
     <<: *go
     command: go run ./cmd/stub
@@ -45,6 +68,11 @@ services:
   tests:
     <<: *go
     profiles: [test]
+    volumes:
+      - ./test:/src:ro
+      - ./envoy.yaml:/config/envoy.yaml:ro
+      - ./admin.yaml:/config/admin.yaml:ro
+      - go-cache:/root/.cache/go-build
     networks:
       default:
         aliases: [auth]

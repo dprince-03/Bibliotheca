@@ -20,11 +20,25 @@ The public entry point: Envoy configuration, not code (ADR 0016, proposed). Ship
 - **Access log:** one JSON line per request with the trace ID, request ID, method, path without the query string, status, time and upstream. No IP address, user agent or query string.
 - **Health:** answers `/healthz` and `/readyz` itself.
 
+## The admin gateway
+
+`admin.yaml` is a second gateway, run from the same image as its own deployment (`gateway-admin`), for platform staff (ADR 0017, ADR 0026). It does what the public one does, and:
+
+- lets in only the addresses in `/etc/envoy/admin/addresses.yaml`. Anyone else gets 403, except for the health checks. Without the file it does not start;
+- routes only signing in, `/v1/role-grants`, `/v1/applications`, `/v1/files` and `/v1/audit-events`;
+- past sign-in, lets through only a token for the platform's own organisation.
+
+The public gateway refuses that token, except on `/v1/sessions`, `/v1/tokens` and `/v1/me/roles`.
+
+Envoy files cannot include one another, so the parts both share are copies. Change both; a test compares them. Set the trusted proxies (below) before putting a load balancer in front, or every caller is refused.
+
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `envoy.yaml` | The gateway configuration, copied into the image |
+| `admin.yaml` | The admin gateway, also in the image |
+| `admin-addresses.yaml` | Who may call it in local work: private networks. Other environments mount their own |
 | `ratelimit/config.yaml` | Limits for the rate-limit service |
 | `compose.test.yml` | Envoy, the rate-limit service, Redis and a stub `search` service, for the tests |
 | `compose.dev.yml` | The same without the stubs, for `make dev` |
@@ -34,7 +48,7 @@ The public entry point: Envoy configuration, not code (ADR 0016, proposed). Ship
 
 - `make lint`: validate the configuration with Envoy, and format and vet the test code.
 - `make test`: run the tests in `test/` against a real Envoy, rate-limit service and Redis. Needs only Docker. They check routing, the new trace, forged and verified claim headers, bad tokens, service tokens, internal paths, problem details, both rate limits, and that requests still pass with the rate-limit service stopped.
-- `make dev`: run the gateway on port 8080.
+- `make dev`: run the gateway on port 8080 and the admin gateway on 8081.
 
 ## Not done yet
 
@@ -43,8 +57,7 @@ The public entry point: Envoy configuration, not code (ADR 0016, proposed). Ship
 - **Trusted proxies:** `xff_num_trusted_hops` is 0. Set it per environment once the load balancer is chosen, or every signed-out visitor shares one rate limit.
 - **Per-tenant limits:** the tenant is sent to the rate-limit service, but no limit is set yet. Imports and exports get theirs when they exist.
 - **Deploying the rate-limit service and Redis** to staging and production: with the provider. The local cluster runs them (`deploy/local`).
-- **`/v1/audit-events`** is routed here for now, so slice 0 can be checked end to end. It moves to the admin gateway in slice 2 (proposed). `audit` checks the `audit.read` role either way.
-- **The admin gateway:** slice 2.
+- **The admin gateway's addresses and domain:** neither is chosen. Staging and production start closed.
 
 ## Resource names claimed by two services
 

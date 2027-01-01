@@ -98,10 +98,6 @@ static_resources:
                         # encoded percent sign. Services refuse them too, less clearly.
                         - match: { safe_regex: { regex: "(?i).*(%0[0ad]|%25|%3b|;|%5c|%7f).*" } }
                           direct_response: { status: 400 }
-                        # Staff only (audit.read role, checked by audit). Moves to the admin
-                        # gateway in slice 2 (proposed 2026-12-28).
-                        - match: { path_separated_prefix: "/v1/audit-events" }
-                          route: { cluster: audit, timeout: 5s }
                         - match: { path_separated_prefix: "/v1/me/school" }
                           route: { cluster: classroom, timeout: 2s }
                         - match: { path_separated_prefix: "/v1/me/roles" }  # the account switcher
@@ -309,6 +305,27 @@ static_resources:
                           detail: The access token is missing, expired or not valid.
                           instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
                           requestId: "%REQ(X-REQUEST-ID)%"
+                    # Refused by one of the gateway's own access rules (RBAC).
+                    - filter:
+                        extension_filter:
+                          name: envoy.access_loggers.extension_filters.cel
+                          typed_config:
+                            "@type": type.googleapis.com/envoy.extensions.access_loggers.filters.cel.v3.ExpressionFilter
+                            expression: response.code == 403 && response.code_details.startsWith('rbac_access_denied')
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Not allowed here
+                          status: "%RESPONSE_CODE%"
+                          code: NOT_ALLOWED_HERE
+                          detail: This address does not accept this request.
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
                     # Envoy answers 403 to a token meant for someone else; to a client it is
                     # one more token that is not valid.
                     - filter: { status_code_filter: { comparison: { op: EQ, value: { default_value: 403, runtime_key: gateway.local_reply.403 } } } }
@@ -482,6 +499,22 @@ static_resources:
                       rate_limit_service:
                         transport_api_version: V3
                         grpc_service: { envoy_grpc: { cluster_name: ratelimit }, timeout: 0.1s }
+                  # Platform staff work through the admin gateway only (admin.yaml), which
+                  # knows where they are. Here their token does no more than manage the
+                  # session: switch back, renew or sign out.
+                  - name: platform-staff
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBAC
+                      rules:
+                        action: DENY
+                        policies:
+                          platform-staff:
+                            permissions:
+                              - not_rule:
+                                  url_path: { path: { safe_regex: { regex: "/v1/(sessions|tokens|me/roles)(/.*)?" } } }
+                            principals:
+                              # The platform's own organisation (services/platform, Roles.PLATFORM).
+                              - header: { name: x-tenant-id, string_match: { exact: 00000000-0000-7000-8000-000000000001 } }
                   - name: envoy.filters.http.router
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
@@ -495,14 +528,6 @@ static_resources:
         endpoints:
           - lb_endpoints:
               - endpoint: { address: { socket_address: { address: analytics, port_value: 8080 } } }
-    - name: audit
-      type: STRICT_DNS
-      connect_timeout: 1s
-      load_assignment:
-        cluster_name: audit
-        endpoints:
-          - lb_endpoints:
-              - endpoint: { address: { socket_address: { address: audit, port_value: 8080 } } }
     - name: auth
       type: STRICT_DNS
       connect_timeout: 1s

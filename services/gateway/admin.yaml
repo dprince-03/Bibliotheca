@@ -1,0 +1,452 @@
+# The admin gateway: the only way in for platform staff (ADR 0017, ADR 0026). It runs as its
+# own deployment on its own domain, from the same image as the public gateway (envoy.yaml).
+#
+# It adds three rules:
+#   - only callers from the addresses in admin-addresses.yaml get past the health checks;
+#   - only the paths staff need are routed;
+#   - past sign-in, only a token for the platform's own organisation is let through. `auth`
+#     gives that token to platform staff who passed two-step sign-in, and to no one else.
+# Services still check the role. The parts it shares with envoy.yaml must stay the same:
+# the tests in test/ compare them.
+# Envoy asks for a name when it reads part of its configuration from another file.
+node: { id: gateway-admin, cluster: gateway-admin }
+
+admin:
+  address: { socket_address: { address: 127.0.0.1, port_value: 9901 } }
+
+static_resources:
+  listeners:
+    - name: admin
+      address: { socket_address: { address: 0.0.0.0, port_value: 8080 } }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: admin
+                use_remote_address: true
+                # The number of proxies in front of the gateway that add
+                # X-Forwarded-For. 0 locally; set it per environment once the
+                # load balancer is chosen, or every visitor shares one
+                # signed-out rate limit.
+                xff_num_trusted_hops: 0
+                # Clean the path before routing, so what the gateway checks is what the
+                # service sees: no "..", no "//", no hidden slash.
+                normalize_path: true
+                merge_slashes: true
+                path_with_escaped_slashes_action: REJECT_REQUEST
+                generate_request_id: true
+                always_set_request_id_in_response: true
+                # Runs before tracing and before any filter, so a public client
+                # can neither choose the trace nor fake a verified claim.
+                early_header_mutation_extensions:
+                  - name: envoy.http.early_header_mutation.header_mutation
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.http.early_header_mutation.header_mutation.v3.HeaderMutation
+                      mutations:
+                        - remove: traceparent
+                        - remove: tracestate
+                        - remove: baggage
+                        - remove: x-account-id
+                        - remove: x-tenant-id
+                # No IP address, user agent or query string: they can be
+                # personal data (docs/SECURITY_AND_PRIVACY.md).
+                access_log:
+                  - name: envoy.access_loggers.stdout
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+                      log_format:
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          time: "%START_TIME%"
+                          trace_id: "%TRACE_ID%"
+                          request_id: "%REQ(X-REQUEST-ID)%"
+                          method: "%REQ(:METHOD)%"
+                          path: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          status: "%RESPONSE_CODE%"
+                          flags: "%RESPONSE_FLAGS%"
+                          duration_ms: "%DURATION%"
+                          upstream: "%UPSTREAM_CLUSTER%"
+                          bytes_sent: "%BYTES_SENT%"
+                tracing:
+                  provider:
+                    name: envoy.tracers.opentelemetry
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.config.trace.v3.OpenTelemetryConfig
+                      service_name: gateway-admin
+                      grpc_service: { envoy_grpc: { cluster_name: otel-collector }, timeout: 1s }
+                route_config:
+                  name: api
+                  virtual_hosts:
+                    - name: api
+                      domains: ["*"]
+                      # Limits are in ratelimit/config.yaml (docs/API.md).
+                      rate_limits:
+                        # Signed in: per account.
+                        - actions:
+                            - request_headers: { header_name: x-account-id, descriptor_key: account }
+                        # Signed out: per IP address.
+                        - actions:
+                            - header_value_match:
+                                descriptor_key: anonymous
+                                descriptor_value: "true"
+                                expect_match: false
+                                headers: [{ name: x-account-id, present_match: true }]
+                            - remote_address: {}
+                        # Staff tokens: per tenant. No limit is set yet.
+                        - actions:
+                            - request_headers: { header_name: x-tenant-id, descriptor_key: tenant }
+                      routes:
+                        - match: { path: "/healthz" }
+                          direct_response: { status: 200 }
+                        - match: { path: "/readyz" }
+                          direct_response: { status: 200 }
+                        # No address holds a NUL, a line break, a semicolon, a backslash or an
+                        # encoded percent sign. Services refuse them too, less clearly.
+                        - match: { safe_regex: { regex: "(?i).*(%0[0ad]|%25|%3b|;|%5c|%7f).*" } }
+                          direct_response: { status: 400 }
+                        # Signing in, two-step sign-in, and switching to the platform's organisation.
+                        - match: { path_separated_prefix: "/v1/sessions" }
+                          route: { cluster: auth, timeout: 2s }
+                        - match: { path_separated_prefix: "/v1/tokens" }
+                          route: { cluster: auth, timeout: 2s }
+                        - match: { path_separated_prefix: "/v1/mfa" }
+                          route: { cluster: auth, timeout: 2s }
+                        - match: { path_separated_prefix: "/v1/me/roles" }
+                          route: { cluster: auth, timeout: 2s }
+                        # Platform staff and their roles (ADM-04).
+                        - match: { path_separated_prefix: "/v1/role-grants" }
+                          route: { cluster: users, timeout: 2s }
+                        # Registrations to review, and their documents (ADM-02).
+                        - match: { path_separated_prefix: "/v1/applications" }
+                          route: { cluster: library, timeout: 2s }
+                        - match: { path_separated_prefix: "/v1/files" }
+                          route: { cluster: files, timeout: 2s }
+                        # The record of sensitive actions (ADM-04).
+                        - match: { path_separated_prefix: "/v1/audit-events" }
+                          route: { cluster: audit, timeout: 5s }
+                # Errors the gateway makes itself become RFC 9457 problem
+                # details (docs/API.md). Errors from services pass through.
+                # Envoy cannot read the trace ID here, so these carry the
+                # request ID; the access log pairs it with the trace ID.
+                local_reply_config:
+                  mappers:
+                    - filter: { status_code_filter: { comparison: { op: EQ, value: { default_value: 400, runtime_key: gateway.local_reply.400 } } } }
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Bad request
+                          status: "%RESPONSE_CODE%"
+                          code: BAD_REQUEST
+                          detail: The request could not be read.
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
+                    - filter: { status_code_filter: { comparison: { op: EQ, value: { default_value: 401, runtime_key: gateway.local_reply.401 } } } }
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Not signed in
+                          status: "%RESPONSE_CODE%"
+                          code: UNAUTHENTICATED
+                          detail: The access token is missing, expired or not valid.
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
+                    # Refused by one of the gateway's own access rules (RBAC).
+                    - filter:
+                        extension_filter:
+                          name: envoy.access_loggers.extension_filters.cel
+                          typed_config:
+                            "@type": type.googleapis.com/envoy.extensions.access_loggers.filters.cel.v3.ExpressionFilter
+                            expression: response.code == 403 && response.code_details.startsWith('rbac_access_denied')
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Not allowed here
+                          status: "%RESPONSE_CODE%"
+                          code: NOT_ALLOWED_HERE
+                          detail: This address does not accept this request.
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
+                    # Envoy answers 403 to a token meant for someone else; to a client it is
+                    # one more token that is not valid.
+                    - filter: { status_code_filter: { comparison: { op: EQ, value: { default_value: 403, runtime_key: gateway.local_reply.403 } } } }
+                      status_code: 401
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Not signed in
+                          status: 401
+                          code: UNAUTHENTICATED
+                          detail: The access token is missing, expired or not valid.
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
+                    - filter: { status_code_filter: { comparison: { op: EQ, value: { default_value: 404, runtime_key: gateway.local_reply.404 } } } }
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Not found
+                          status: "%RESPONSE_CODE%"
+                          code: NOT_FOUND
+                          detail: There is nothing at this address.
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
+                    - filter: { status_code_filter: { comparison: { op: EQ, value: { default_value: 413, runtime_key: gateway.local_reply.413 } } } }
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Request too large
+                          status: "%RESPONSE_CODE%"
+                          code: PAYLOAD_TOO_LARGE
+                          detail: The request body is too large.
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
+                    - filter: { status_code_filter: { comparison: { op: EQ, value: { default_value: 429, runtime_key: gateway.local_reply.429 } } } }
+                      headers_to_add:
+                        - header: { key: retry-after, value: "%RESP(X-RATELIMIT-RESET)%" }
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Too many requests
+                          status: "%RESPONSE_CODE%"
+                          code: RATE_LIMITED
+                          detail: Too many requests. Try again after the time in Retry-After.
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
+                    - filter: { status_code_filter: { comparison: { op: EQ, value: { default_value: 502, runtime_key: gateway.local_reply.502 } } } }
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Service unavailable
+                          status: "%RESPONSE_CODE%"
+                          code: UPSTREAM_FAILED
+                          detail: A service did not answer correctly. Try again.
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
+                    - filter: { status_code_filter: { comparison: { op: EQ, value: { default_value: 503, runtime_key: gateway.local_reply.503 } } } }
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Service unavailable
+                          status: "%RESPONSE_CODE%"
+                          code: SERVICE_UNAVAILABLE
+                          detail: A service is not available. Try again.
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
+                    - filter: { status_code_filter: { comparison: { op: EQ, value: { default_value: 504, runtime_key: gateway.local_reply.504 } } } }
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Service timed out
+                          status: "%RESPONSE_CODE%"
+                          code: UPSTREAM_TIMEOUT
+                          detail: A service took too long to answer. Try again.
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
+                    - filter: { status_code_filter: { comparison: { op: GE, value: { default_value: 400, runtime_key: gateway.local_reply.other } } } }
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Request failed
+                          status: "%RESPONSE_CODE%"
+                          code: GATEWAY_ERROR
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
+                http_filters:
+                  # First of all: who may call at all. The addresses differ in each environment,
+                  # so they are a file of their own. Without it, nothing is let through.
+                  - name: allowed-addresses
+                    config_discovery:
+                      config_source:
+                        resource_api_version: V3
+                        path_config_source: { path: /etc/envoy/admin/addresses.yaml }
+                      type_urls: [type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBAC]
+                  # Services read a whole body into memory, so a large one could
+                  # stop them (proposed 2027-01-01). Uploads go to object storage,
+                  # not through here. First: a body that arrives while a later
+                  # filter waits for an answer would pass without being measured.
+                  - name: envoy.filters.http.buffer
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.buffer.v3.Buffer
+                      max_request_bytes: 262144
+                  - name: envoy.filters.http.jwt_authn
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.JwtAuthentication
+                      providers:
+                        auth:
+                          # docs/API.md: auth's public key set, cached for 5 minutes.
+                          remote_jwks:
+                            http_uri: { uri: "http://auth:8080/v1/jwks", cluster: auth, timeout: 2s }
+                            cache_duration: 300s
+                            async_fetch: {}
+                          # Only tokens for clients. A service's own token names
+                          # the service it calls (ADR 0024), so it is refused here.
+                          audiences: [bibliotheca]
+                          # Services check the token again, so it is passed on.
+                          forward: true
+                          # Verified claims for services and for rate limits.
+                          # The early header mutation removes client copies.
+                          claim_to_headers:
+                            - { header_name: x-account-id, claim_name: sub }
+                            - { header_name: x-tenant-id, claim_name: tenant_id }
+                      rules:
+                        # A missing token is allowed (public endpoints); an invalid one is refused.
+                        - match: { prefix: "/v1" }
+                          requires:
+                            requires_any:
+                              requirements:
+                                - provider_name: auth
+                                - allow_missing: {}
+                  - name: envoy.filters.http.ratelimit
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.ratelimit.v3.RateLimit
+                      domain: gateway
+                      timeout: 0.1s
+                      # If the rate-limit service is down, let requests
+                      # through (decided 2026-12-25); an alert fires instead.
+                      failure_mode_deny: false
+                      enable_x_ratelimit_headers: DRAFT_VERSION_03
+                      rate_limit_service:
+                        transport_api_version: V3
+                        grpc_service: { envoy_grpc: { cluster_name: ratelimit }, timeout: 0.1s }
+                  # Past sign-in, only the platform's own organisation (Roles.PLATFORM).
+                  - name: platform-staff
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBAC
+                      rules:
+                        action: ALLOW
+                        policies:
+                          signing-in:
+                            permissions:
+                              - url_path: { path: { safe_regex: { regex: "/healthz|/readyz|/v1/(sessions|tokens|mfa|me/roles)(/.*)?" } } }
+                            principals: [{ any: true }]
+                          platform-staff:
+                            permissions: [{ any: true }]
+                            principals:
+                              - header: { name: x-tenant-id, string_match: { exact: 00000000-0000-7000-8000-000000000001 } }
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+  clusters:
+    - name: audit
+      type: STRICT_DNS
+      connect_timeout: 1s
+      load_assignment:
+        cluster_name: audit
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: audit, port_value: 8080 } } }
+    - name: auth
+      type: STRICT_DNS
+      connect_timeout: 1s
+      load_assignment:
+        cluster_name: auth
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: auth, port_value: 8080 } } }
+    - name: files
+      type: STRICT_DNS
+      connect_timeout: 1s
+      load_assignment:
+        cluster_name: files
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: files, port_value: 8080 } } }
+    - name: library
+      type: STRICT_DNS
+      connect_timeout: 1s
+      load_assignment:
+        cluster_name: library
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: library, port_value: 8080 } } }
+    - name: users
+      type: STRICT_DNS
+      connect_timeout: 1s
+      load_assignment:
+        cluster_name: users
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: users, port_value: 8080 } } }
+    - name: ratelimit
+      type: STRICT_DNS
+      connect_timeout: 1s
+      typed_extension_protocol_options:
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          explicit_http_config: { http2_protocol_options: {} }
+      load_assignment:
+        cluster_name: ratelimit
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: ratelimit, port_value: 8081 } } }
+    - name: otel-collector
+      type: STRICT_DNS
+      connect_timeout: 1s
+      typed_extension_protocol_options:
+        envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+          "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+          explicit_http_config: { http2_protocol_options: {} }
+      load_assignment:
+        cluster_name: otel-collector
+        endpoints:
+          - lb_endpoints:
+              - endpoint: { address: { socket_address: { address: otel-collector, port_value: 4317 } } }

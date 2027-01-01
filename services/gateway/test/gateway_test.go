@@ -25,6 +25,7 @@ import (
 
 var (
 	gateway = envOr("GATEWAY_URL", "http://envoy:8080")
+	admin   = envOr("ADMIN_URL", "http://admin:8080")
 	key     *rsa.PrivateKey
 )
 
@@ -51,7 +52,7 @@ func TestMain(m *testing.M) {
 			return false
 		}
 		resp.Body.Close()
-		return resp.StatusCode == http.StatusOK
+		return resp.StatusCode == http.StatusOK && adminReady()
 	}); err != nil {
 		fmt.Println("gateway not ready:", err)
 		os.Exit(1)
@@ -319,7 +320,11 @@ func jwks(pub *rsa.PublicKey, kid string) []byte {
 var client = &http.Client{Timeout: 5 * time.Second}
 
 func get(path string, headers map[string]string) (*http.Response, error) {
-	req, err := http.NewRequest(http.MethodGet, gateway+path, nil)
+	return getFrom(gateway, path, headers)
+}
+
+func getFrom(base, path string, headers map[string]string) (*http.Response, error) {
+	req, err := http.NewRequest(http.MethodGet, base+path, nil)
 	if err != nil {
 		return nil, err
 	}

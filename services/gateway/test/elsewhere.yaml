@@ -1,0 +1,18 @@
+# For the tests: an allowlist that holds only an address kept for documentation (RFC 5737).
+resources:
+  - "@type": type.googleapis.com/envoy.config.core.v3.TypedExtensionConfig
+    name: allowed-addresses
+    typed_config:
+      "@type": type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBAC
+      rules:
+        action: ALLOW
+        policies:
+          health:
+            permissions:
+              - url_path: { path: { exact: /healthz } }
+              - url_path: { path: { exact: /readyz } }
+            principals: [{ any: true }]
+          staff:
+            permissions: [{ any: true }]
+            principals:
+              - remote_ip: { address_prefix: 203.0.113.0, prefix_len: 24 }
