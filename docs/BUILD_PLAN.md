@@ -19,7 +19,8 @@ Updated 2027-01-01. Tick a row's **Done** box when its branch is merged.
 | `feat/s1-notification` | Merged (PR #113), pushed piece by piece | 1. Messages from `auth` and service tokens: done. 2. Inbox, new sign-in and erasure: done. 3. Preferences and quiet hours: done. 4. Push devices: done. 5. Service tokens from `auth` (ADR 0024) and the "new sign-in" email: done |
 | `feat/s1-email` | Merged (PR #114), pushed piece by piece | 1. Sending, retries, dead letters and history: done. 2. Erasure and clean-up: done |
 | `feat/s1-gateway` | Merged (PR #115) | The gateway checks that a token is made for clients, so services' own tokens are refused. Checked against the real `auth`. CORS waits for the domains |
-| `fix/s1-security-testing` | Written; pull request open | The slice 1 APIs attacked on a local copy, and the bugs fixed, each with a test. Findings are in `docs/plan.md` |
+| `fix/s1-security-testing` | Merged (PR #116) | The slice 1 APIs attacked on a local copy, and the bugs fixed, each with a test. Findings are in `docs/plan.md` |
+| `feat/s1-remember-device` | Written; pull request open | "Remember this device" for two-step sign-in, in `auth` only. The owner said not to build the web app yet (2027-01-01) |
 | `chore/s0-contracts` | Merged (PR #107) | The name check (`make -C contracts names`, in CI). It found one bad name, `push.send.requested.v1`, now `notification.push.requested.v1` |
 
 **Next:**
@@ -27,7 +28,7 @@ Updated 2027-01-01. Tick a row's **Done** box when its branch is merged.
 **Slice 0 is done** (2026-12-28): the local cluster's smoke test, which checks its "done when", passes in CI.
 
 1. Tag `platform-v0.1.0` to publish the library.
-2. Slice 1 (accounts): the services are built; `feat/s1-web` and `feat/s1-mobile` are left. Each branch's pull request is merged before the next branch starts (the owner's rule, 2026-12-28).
+2. Slice 1 (accounts): the services are built; `feat/s1-web` and `feat/s1-mobile` are left. The owner said not to build the web app yet, and to work on the backend (2027-01-01). Each branch's pull request is merged before the next branch starts (the owner's rule, 2026-12-28).
 3. Decisions G to J below are still open. None blocks slice 1.
 
 **Left open on the gateway** (listed in `services/gateway/README.md`): CORS, the token issuer, trusted proxies per environment, per-tenant limits, and the admin gateway (slice 2).

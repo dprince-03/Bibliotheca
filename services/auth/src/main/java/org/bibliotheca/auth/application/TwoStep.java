@@ -32,6 +32,7 @@ public class TwoStep {
   private final Credentials credentials;
   private final PasswordHasher hasher;
   private final SessionStore sessions;
+  private final TrustedDevices devices;
   private final SignInFailures failures;
   private final SignInThrottle throttle;
   private final AuditTrail audit;
@@ -44,6 +45,7 @@ public class TwoStep {
       Credentials credentials,
       PasswordHasher hasher,
       SessionStore sessions,
+      TrustedDevices devices,
       SignInFailures failures,
       SignInThrottle throttle,
       AuditTrail audit,
@@ -54,6 +56,7 @@ public class TwoStep {
     this.credentials = credentials;
     this.hasher = hasher;
     this.sessions = sessions;
+    this.devices = devices;
     this.failures = failures;
     this.throttle = throttle;
     this.audit = audit;
@@ -139,6 +142,7 @@ public class TwoStep {
           if (wrong.isEmpty()) {
             factors.remove(accountId);
             sessions.endTwoStep(accountId);
+            devices.forgetAll(accountId);
             audit.recorded("auth.mfa.disabled", accountId);
           }
           return wrong; // thrown after the commit, or the failure would not be counted

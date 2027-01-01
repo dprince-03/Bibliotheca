@@ -2,6 +2,9 @@
 
 ## 2027-01-01
 
+- `feat/s1-remember-device`: "remember this device" in `auth`. Updated the
+  contract, `SECURITY_AND_PRIVACY.md`, `DATA_MODEL.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md` and the `auth` workflow.
 - `fix/s1-security-testing`: the slice 1 APIs attacked and the bugs fixed.
   New limits, and 768 MB for each Java service. Updated
   `SECURITY_AND_PRIVACY.md`, `API.md`, `DATA_MODEL.md`, `docs/plan.md`,

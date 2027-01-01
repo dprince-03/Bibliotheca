@@ -138,7 +138,7 @@ flowchart TD
   s3 --> s4
   r4("403 ACCOUNT_SUSPENDED")
   s4 -->|No| r4
-  s5{"Is two-step sign-in on?"}
+  s5{"Is two-step sign-in on,<br/>and the device not<br/>remembered?"}
   s4 -->|Yes| s5
   r5("202 with a challenge that<br/>lasts 5 minutes")
   s5 -->|Yes| r5
@@ -150,6 +150,8 @@ flowchart TD
   s7 --> s8
 ```
 
+- A device is remembered for 30 days after a code was entered there with "remember this device". The password is still needed.
+- Someone with a role in an organisation always needs a code. A session that skipped it can't act for an organisation.
 - Ten failures in 15 minutes lock the address for 15 minutes. The owner is told by email.
 - An address with no account takes as long and gives the same answer as a wrong password.
 - Only a few passwords are checked at once, because each check needs much memory. A request that waits over a second gets 503 TOO_BUSY. Sign-up and password reset share this limit.
@@ -183,6 +185,7 @@ flowchart TD
   s6 --> s7
 ```
 
+- With `remember_device`, the answer also holds a device token for 30 days. Staff get none.
 - Ten wrong codes in 15 minutes, here or in the two-step settings, lock codes for that account for 15 minutes.
 
 ## Stay signed in: `POST /v1/tokens`
@@ -284,7 +287,7 @@ flowchart TD
   s0 --> s1
   r1("400 NOT_A_SESSION_TOKEN")
   s1 -->|No| r1
-  s2["End every session but<br/>this one"]
+  s2["End every session but<br/>this one, and forget every<br/>remembered device"]
   s1 -->|Yes| s2
   s3(["204"])
   s2 --> s3
@@ -329,7 +332,7 @@ flowchart TD
   s2 -->|No| r2
   s3["Save the password, and<br/>mark the email verified"]
   s2 -->|Yes| s3
-  s4["End every session and<br/>lift any lock"]
+  s4["End every session, forget<br/>every remembered device<br/>and lift any lock"]
   s3 --> s4
   s5[/"Event:<br/>audit.action.recorded.v1:<br/>auth.password.reset"/]
   s4 --> s5
@@ -420,7 +423,7 @@ flowchart TD
   s1 -->|Yes| s2
   r2("400 MFA_CODE_INVALID, and<br/>the try is counted; 429<br/>MFA_LOCKED after 10")
   s2 -->|No| r2
-  s3["Remove the app and its<br/>backup codes"]
+  s3["Remove the app, its backup<br/>codes and every remembered<br/>device"]
   s2 -->|Yes| s3
   s4[/"Event:<br/>audit.action.recorded.v1:<br/>auth.mfa.disabled"/]
   s3 --> s4

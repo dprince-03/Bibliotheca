@@ -49,6 +49,7 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 | `role_grants` | `account_id`, `tenant_id`, `role`: auth's copy, kept from `users.role.granted.v1` and `revoked.v1`, to put roles in tokens. No row-level security: it is read across tenants for one person (proposed 2026-12-29) |
 | `sessions` | `id`, `account_id`, `device_name` (from the client app), `two_step`, `tenant_id` (chosen with the account switcher), `created_at`, `last_used_at`, `ended_at`, `end_reason` |
 | `refresh_tokens` | `token_hash`, `session_id`, `issued_at`, `used_at` (a second use ends the session) |
+| `trusted_devices` | `token_hash`, `account_id`, `expires_at` ("remember this device") |
 | `message_counts` | `account_id`, `type`, `window_started_at`, `sent` |
 | `sign_in_failures` | `address_hash` (SHA-256 of the address, or of the account ID for two-step codes), `failures`, `first_failed_at`, `locked_until` |
 | `pupil_credentials` | `account_id`, `tenant_id`, `school_code`, `qr_token_hash`, `picture_password_hash`, `revoked_at` |

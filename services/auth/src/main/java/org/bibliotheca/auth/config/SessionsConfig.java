@@ -9,6 +9,7 @@ import org.bibliotheca.auth.application.SessionStore;
 import org.bibliotheca.auth.application.SignInFailures;
 import org.bibliotheca.auth.application.SigningKeys;
 import org.bibliotheca.auth.application.TokenIssuer;
+import org.bibliotheca.auth.application.TrustedDevices;
 import org.bibliotheca.auth.application.TwoStep;
 import org.bibliotheca.auth.domain.SessionPolicy;
 import org.bibliotheca.auth.domain.SignInThrottle;
@@ -48,6 +49,7 @@ class SessionsConfig {
       Credentials credentials,
       PasswordHasher hasher,
       SessionStore sessions,
+      TrustedDevices devices,
       SignInFailures failures,
       SignInThrottle throttle,
       AuditTrail audit,
@@ -58,6 +60,7 @@ class SessionsConfig {
         credentials,
         hasher,
         sessions,
+        devices,
         failures,
         throttle,
         audit,

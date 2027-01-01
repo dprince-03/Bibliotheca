@@ -172,6 +172,86 @@ class TwoStepTest extends IntegrationTest {
   }
 
   @Test
+  void aRememberedDeviceSkipsTheCodeForThirtyDays() throws Exception {
+    String email = account();
+    String device = remembered(email, turnOn(email));
+
+    HttpResponse<String> skipped = signInOn(email, PASSWORD, device);
+    assertThat(skipped.statusCode()).isEqualTo(201);
+    assertThat(decoder.decode(accessToken(skipped)).getClaimAsStringList("amr"))
+        .as("no code was entered")
+        .containsExactly("pwd");
+    assertThat(json(skipped).has("device_token")).as("the 30 days do not start again").isFalse();
+
+    assertThat(signInOn(email, "not the right password", device).statusCode()).isEqualTo(401);
+    assertThat(signIn(email).statusCode()).as("another device").isEqualTo(202);
+    assertThat(signInOn(email, PASSWORD, "made-up").statusCode()).isEqualTo(202);
+    assertThat(signInOn(email, PASSWORD, "x".repeat(5000)).statusCode()).isEqualTo(202);
+
+    CLOCK.advance(Duration.ofDays(30).minusMinutes(2));
+    assertThat(signInOn(email, PASSWORD, device).statusCode()).isEqualTo(201);
+    CLOCK.advance(Duration.ofMinutes(3));
+    assertThat(signInOn(email, PASSWORD, device).statusCode()).isEqualTo(202);
+  }
+
+  @Test
+  void aDeviceIsRememberedOnlyWhenAskedAndOnlyForItsOwnAccount() throws Exception {
+    String mine = account();
+    byte[] secret = turnOn(mine);
+    CLOCK.advance(Duration.ofSeconds(60));
+    assertThat(json(twoStep(challenge(mine), now(secret))).has("device_token")).isFalse();
+    String device = remembered(mine, secret);
+
+    String theirs = account();
+    turnOn(theirs);
+    assertThat(signInOn(theirs, PASSWORD, device).statusCode()).isEqualTo(202);
+  }
+
+  @Test
+  void signingOutEverywhereElseOrTurningTwoStepOffForgetsEveryDevice() throws Exception {
+    String email = account();
+    byte[] secret = turnOn(email);
+    String device = remembered(email, secret);
+    String token = accessToken(signInOn(email, PASSWORD, device));
+
+    assertThat(call("POST", "/v1/sessions/others/removals", token, null).statusCode())
+        .isEqualTo(204);
+    assertThat(signInOn(email, PASSWORD, device).statusCode()).isEqualTo(202);
+
+    String again = remembered(email, secret);
+    CLOCK.advance(Duration.ofSeconds(60));
+    assertThat(
+            call("POST", "/v1/mfa/totp/removals", token, "{\"code\":\"" + now(secret) + "\"}")
+                .statusCode())
+        .isEqualTo(204);
+    turnOn(email);
+    assertThat(signInOn(email, PASSWORD, again).statusCode())
+        .as("remembered before it was turned off")
+        .isEqualTo(202);
+  }
+
+  @Test
+  void aPasswordResetForgetsEveryDevice() throws Exception {
+    String email = account();
+    String device = remembered(email, turnOn(email));
+
+    post("/v1/password-reset-links", "{\"email\":\"" + email + "\"}");
+    String link = mailbox.last(EmailAddress.parse(email).orElseThrow()).orElseThrow().link();
+    String fresh = "a brand new password";
+    assertThat(
+            post(
+                    "/v1/password-resets",
+                    "{\"token\":\""
+                        + link.substring(link.indexOf("#token=") + 7)
+                        + "\",\"password\":\""
+                        + fresh
+                        + "\"}")
+                .statusCode())
+        .isEqualTo(204);
+    assertThat(signInOn(email, fresh, device).statusCode()).isEqualTo(202);
+  }
+
+  @Test
   void everyCallNeedsAToken() throws Exception {
     assertThat(call("GET", "/v1/mfa", null, null).statusCode()).isEqualTo(401);
     assertThat(call("POST", "/v1/mfa/totp", null, null).statusCode()).isEqualTo(401);
@@ -209,6 +289,33 @@ class TwoStepTest extends IntegrationTest {
 
   private HttpResponse<String> signIn(String email) throws Exception {
     return post("/v1/sessions", "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD + "\"}");
+  }
+
+  private HttpResponse<String> signInOn(String email, String password, String device)
+      throws Exception {
+    return post(
+        "/v1/sessions",
+        JSON.writeValueAsString(
+            java.util.Map.of("email", email, "password", password, "device_token", device)));
+  }
+
+  /** Signs in with a code, asks to be remembered, and returns the device's token. */
+  private String remembered(String email, byte[] secret) throws Exception {
+    CLOCK.advance(Duration.ofSeconds(60));
+    JsonNode tokens =
+        json(
+            post(
+                "/v1/sessions/two-step",
+                JSON.writeValueAsString(
+                    java.util.Map.of(
+                        "challenge",
+                        challenge(email),
+                        "code",
+                        now(secret),
+                        "remember_device",
+                        true))));
+    assertThat(tokens.get("device_token_expires_in").asLong()).isEqualTo(30 * 24 * 60 * 60);
+    return tokens.get("device_token").asString();
   }
 
   private String challenge(String email) throws Exception {
