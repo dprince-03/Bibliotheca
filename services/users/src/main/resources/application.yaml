@@ -26,6 +26,9 @@ bibliotheca: # the platform library (services/platform/README.md)
     issuer: ${TOKEN_ISSUER:}
   outbox:
     enabled: true
+  users:
+    # The account that becomes the first platform staff administrator. Ignored once there is one.
+    first-platform-admin: ${FIRST_PLATFORM_ADMIN:}
 
 server:
   port: ${PORT:8080}

@@ -27,6 +27,7 @@ public class Deletions {
 
   private final Me me;
   private final People people;
+  private final RoleGrants grants;
   private final AccountEvents events;
   private final AuditTrail audit;
   private final TransactionTemplate transactions;
@@ -35,12 +36,14 @@ public class Deletions {
   public Deletions(
       Me me,
       People people,
+      RoleGrants grants,
       AccountEvents events,
       AuditTrail audit,
       TransactionTemplate transactions,
       Clock clock) {
     this.me = me;
     this.people = people;
+    this.grants = grants;
     this.events = events;
     this.audit = audit;
     this.transactions = transactions;
@@ -104,6 +107,8 @@ public class Deletions {
           transactions.execute(status -> {
             List<UUID> due = people.lockDueForErasure(clock.instant(), BATCH);
             for (UUID accountId : due) {
+              grants.actFor(accountId);
+              grants.deleteAll(accountId); // auth drops its copy on the event below
               people.erase(accountId);
               events.deleted(accountId);
               audit.byService("users.account.erased", accountId);

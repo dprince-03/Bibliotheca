@@ -43,6 +43,8 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 - PostgreSQL row-level security on `tenant_id` as a second line of defence (P).
 - Staff tokens are scoped to one tenant at a time; switching tenants issues a new token (P). Switching to a tenant needs a session that passed two-step sign-in, and is sent to audit as `auth.staff.signed-in` (P, 2026-12-29).
 - Platform staff decide applications with the `library.review` role (proposed name), and never their own application (P, 2027-01-01).
+- Platform staff belong to the platform's own organisation, a fixed tenant ID, so they sign in like other staff: two-step sign-in, and one organisation at a time. A `staff.admin` decides who they are. The first one is named in a setting of `users`, which is ignored once there is one (P, 2027-01-01).
+- An organisation always keeps at least one owner: the last one cannot give the role up (P, 2027-01-01).
 - Staff invitations: a link that works once, for 7 days, kept only as a hash. At most 100 a day for an organisation and 5 a day to one address. Accepting needs a verified email address, but it need not be the address invited, because `library` does not keep that one (P, 2027-01-01).
 - A search for nearby libraries takes a place rounded to 2 decimals, about 1 km. More is refused, so nobody's exact position reaches an address, a cache or a log (P, 2027-01-01).
 - Platform staff access by team (verification, moderation, support, finance, growth, system admins) (P).

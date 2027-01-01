@@ -57,7 +57,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @ActiveProfiles("test")
 abstract class IntegrationTest {
 
-  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18-alpine");
+  static final PostgreSQLContainer POSTGRES =
+      new PostgreSQLContainer("postgres:18-alpine").withInitScript("init-app-role.sql");
   static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.0.0");
   static final RSAKey KEY;
   static final HttpServer JWKS;
@@ -93,8 +94,8 @@ abstract class IntegrationTest {
   @DynamicPropertySource
   static void properties(DynamicPropertyRegistry registry) {
     registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
-    registry.add("spring.datasource.username", POSTGRES::getUsername);
-    registry.add("spring.datasource.password", POSTGRES::getPassword);
+    registry.add("spring.datasource.username", () -> "app_user");
+    registry.add("spring.datasource.password", () -> "app_password");
     registry.add("spring.kafka.bootstrap-servers", KAFKA::getBootstrapServers);
     registry.add(
         "bibliotheca.security.jwk-set-uri",
@@ -116,13 +117,19 @@ abstract class IntegrationTest {
 
   /** A reader's token, as auth issues it. */
   static String token(UUID account) {
+    return token(account, null);
+  }
+
+  /** A token switched to an organisation. */
+  static String token(UUID account, UUID tenant, String... roles) {
     try {
       JWTClaimsSet claims =
           new JWTClaimsSet.Builder()
               .subject(account.toString())
               .audience("test-audience")
               .expirationTime(new Date(System.currentTimeMillis() + 600_000))
-              .claim("roles", List.of())
+              .claim("roles", List.of(roles))
+              .claim("tenant_id", tenant == null ? null : tenant.toString())
               .build();
       SignedJWT jwt =
           new SignedJWT(
@@ -140,16 +147,23 @@ abstract class IntegrationTest {
 
   HttpResponse<String> call(String method, String path, UUID account, String body)
       throws Exception {
+    return callWith(method, path, account == null ? null : token(account), body);
+  }
+
+  HttpResponse<String> callWith(String method, String path, String token, String body)
+      throws Exception {
     HttpRequest.Builder request =
         HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
-            .header("Content-Type", "application/merge-patch+json")
+            .header(
+                "Content-Type",
+                method.equals("PATCH") ? "application/merge-patch+json" : "application/json")
             .method(
                 method,
                 body == null
                     ? HttpRequest.BodyPublishers.noBody()
                     : HttpRequest.BodyPublishers.ofString(body));
-    if (account != null) {
-      request.header("Authorization", "Bearer " + token(account));
+    if (token != null) {
+      request.header("Authorization", "Bearer " + token);
     }
     return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
   }

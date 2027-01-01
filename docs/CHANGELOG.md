@@ -2,6 +2,13 @@
 
 ## 2027-01-01
 
+- `feat/s2-users`: roles in organisations. `users` gives them when `library`
+  approves an organisation or someone accepts an invitation, and owners run
+  their team. Platform staff belong to the platform's own organisation. New
+  field `grant_id` on the two role events. Updated the `users` contract,
+  `DATA_MODEL.md`, `SECURITY_AND_PRIVACY.md`, `EVENTS_AND_JOBS.md`,
+  `docs/plan.md`, `docs/BUILD_PLAN.md`, the `users` workflow, its README and
+  `PERSONAL_DATA.md`. Marked `feat/s2-library-files` merged.
 - `feat/s2-library-files`: `library` claims an application's documents in
   `files`, says who may open them, and deletes those nobody uses. Calling
   another service moved into the `platform` library. Updated the `library`
