@@ -10,7 +10,10 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -22,10 +25,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Base64;
 import java.util.Date;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -60,6 +67,7 @@ abstract class IntegrationTest {
   static final RSAKey KEY;
   static final HttpServer JWKS;
   static final KafkaProducer<String, byte[]> PRODUCER;
+  static final FakeAuth AUTH = new FakeAuth();
   static final TestClock CLOCK = new TestClock();
 
   static {
@@ -76,6 +84,7 @@ abstract class IntegrationTest {
             exchange.getResponseBody().write(jwks);
             exchange.close();
           });
+      JWKS.createContext("/v1/internal/", AUTH);
       JWKS.start();
     } catch (Exception e) {
       throw new ExceptionInInitializerError(e);
@@ -96,6 +105,8 @@ abstract class IntegrationTest {
     registry.add("RABBITMQ_PORT", RABBIT::getAmqpPort);
     registry.add("RABBITMQ_USER", RABBIT::getAdminUsername);
     registry.add("RABBITMQ_PASSWORD", RABBIT::getAdminPassword);
+    registry.add("AUTH_URL", () -> "http://127.0.0.1:" + JWKS.getAddress().getPort());
+    registry.add("SERVICE_SECRET", () -> FakeAuth.SECRET);
     registry.add(
         "bibliotheca.security.jwk-set-uri",
         () -> "http://127.0.0.1:" + JWKS.getAddress().getPort() + "/v1/jwks");
@@ -175,6 +186,48 @@ abstract class IntegrationTest {
       PRODUCER.send(new ProducerRecord<>(topic, key, message)).get();
     } catch (Exception e) {
       throw new IllegalStateException(e);
+    }
+  }
+
+  /** auth's internal paths: a token for the right secret, and the addresses a test adds. */
+  static final class FakeAuth implements HttpHandler {
+
+    static final String SECRET = "test-only-secret";
+    private static final String BASIC =
+        "Basic "
+            + Base64.getEncoder()
+                .encodeToString(("notification:" + SECRET).getBytes(StandardCharsets.UTF_8));
+
+    final Map<UUID, String> verified = new ConcurrentHashMap<>();
+    final Map<UUID, String> unverified = new ConcurrentHashMap<>();
+    final AtomicInteger failuresLeft = new AtomicInteger();
+
+    @Override
+    public void handle(HttpExchange exchange) throws IOException {
+      String path = exchange.getRequestURI().getPath();
+      String authorization = exchange.getRequestHeaders().getFirst("Authorization");
+      if (path.equals("/v1/internal/service-tokens")) {
+        boolean right = BASIC.equals(authorization);
+        answer(exchange, right ? 200 : 401, "{\"access_token\":\"st\",\"expires_in\":60}");
+      } else if (!"Bearer st".equals(authorization)) {
+        answer(exchange, 401, "{}");
+      } else if (failuresLeft.getAndUpdate(n -> Math.max(0, n - 1)) > 0) {
+        answer(exchange, 503, "{}");
+      } else {
+        UUID account = UUID.fromString(path.split("/")[4]);
+        String email = verified.getOrDefault(account, unverified.get(account));
+        answer(
+            exchange,
+            email == null ? 404 : 200,
+            "{\"email\":\"" + email + "\",\"verified\":" + verified.containsKey(account) + "}");
+      }
+    }
+
+    private static void answer(HttpExchange exchange, int status, String body) throws IOException {
+      byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(status, bytes.length);
+      exchange.getResponseBody().write(bytes);
+      exchange.close();
     }
   }
 

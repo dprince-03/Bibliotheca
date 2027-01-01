@@ -12,9 +12,10 @@ public interface EmailQueue {
   }
 
   /**
+   * @param id the same for a repeat of the same email, so the email service sends it once
    * @param link a secret link, or null
    */
-  record Email(UUID accountId, String to, String template, String language, String link) {
+  record Email(UUID id, UUID accountId, String to, String template, String language, String link) {
 
     /** The address and the link stay out of logs. */
     @Override

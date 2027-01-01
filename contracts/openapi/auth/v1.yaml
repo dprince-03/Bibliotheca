@@ -435,8 +435,82 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/JwkSet' }
+  /internal/service-tokens:
+    post:
+      operationId: createServiceToken
+      summary: A token for one service to call another (internal)
+      description: >-
+        For other services only, never through the gateway (ADR 0024). The service's name and its
+        secret are sent as HTTP Basic. The token lasts a minute and opens only the service named.
+      security:
+        - serviceSecret: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [audience]
+              properties:
+                audience: { type: string, description: The service to call, examples: [auth] }
+      responses:
+        '200':
+          description: The token (Cache-Control no-store)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [access_token, token_type, expires_in]
+                properties:
+                  access_token: { type: string }
+                  token_type: { type: string, const: Bearer }
+                  expires_in: { type: integer, description: Seconds }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401':
+          description: SERVICE_SECRET_INVALID, for an unknown service too
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '403':
+          description: AUDIENCE_NOT_ALLOWED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /internal/accounts/{account_id}/email-address:
+    get:
+      operationId: getEmailAddress
+      summary: The address to write to (internal)
+      description: >-
+        For notification only, with a service token (ADR 0023). The caller must not store or log
+        the address.
+      security:
+        - service: []
+      parameters:
+        - { name: account_id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The address (Cache-Control no-store)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [email, verified]
+                properties:
+                  email: { type: string, format: email }
+                  verified: { type: boolean, description: Whether the person proved it is theirs }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
 components:
   securitySchemes:
+    serviceSecret:
+      type: http
+      scheme: basic
+      description: A service's name and its own secret
+    service:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: A service token from auth, with audience `auth` and `sub` `notification`
     bearer:
       type: http
       scheme: bearer

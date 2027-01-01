@@ -22,6 +22,8 @@ spring:
 bibliotheca:
   security: # the platform library (services/platform/README.md)
     audience: ${TOKEN_AUDIENCE:bibliotheca}
+    service-audience: auth # /v1/internal/** takes service tokens for auth
+    service-callers: [notification]
     public-paths: # no token yet: signing up, verifying, and the key set
       - /v1/jwks
       - /v1/accounts
@@ -44,6 +46,11 @@ bibliotheca:
     breached-passwords-url: ${BREACHED_PASSWORDS_URL:https://api.pwnedpasswords.com/range/}
     notification-url: ${NOTIFICATION_URL:http://127.0.0.1:8082}
     dev-mailbox: ${AUTH_DEV_MAILBOX:false} # true only on a developer's machine
+    service-clients: # who may ask for a service token (ADR 0024)
+      notification:
+        # SHA-256 in hex of its SERVICE_SECRET; two with a comma while one replaces the other
+        secret-hashes: ${SERVICE_NOTIFICATION_SECRET_SHA256:}
+        may-call: [auth]
 
 server:
   port: ${PORT:8080}

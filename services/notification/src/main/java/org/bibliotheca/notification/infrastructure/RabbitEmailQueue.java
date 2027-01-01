@@ -36,11 +36,12 @@ class RabbitEmailQueue implements EmailQueue {
   @Override
   public void send(Email email, Priority priority) {
     NewEnvelope e = envelopes.next();
+    String id = email.id().toString();
     SendRequested.Builder job =
         SendRequested.newBuilder()
             .setEnvelope(
                 Envelope.newBuilder()
-                    .setEventId(e.eventId())
+                    .setEventId(id)
                     .setOccurredAt(e.occurredAt())
                     .setProducer(e.producer())
                     .setTraceparent(e.traceparent()))
@@ -53,12 +54,12 @@ class RabbitEmailQueue implements EmailQueue {
     }
     Message message =
         MessageBuilder.withBody(job.build().toByteArray())
-            .setMessageId(e.eventId())
+            .setMessageId(id)
             .setType(JOB)
             .setContentType("application/x-protobuf")
             .setDeliveryMode(MessageDeliveryMode.PERSISTENT)
             .build();
-    CorrelationData confirm = new CorrelationData(e.eventId());
+    CorrelationData confirm = new CorrelationData(id);
     try {
       // The default exchange: the routing key is the queue's name.
       rabbit.send("", priority == Priority.URGENT ? URGENT : BULK, message, confirm);

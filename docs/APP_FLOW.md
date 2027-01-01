@@ -142,6 +142,8 @@ sequenceDiagram
 | `GET /mfa`, `POST /mfa/totp`, `.../confirmations`, `.../removals`, `POST /mfa/backup-codes` | Two-step sign-in settings |
 | `GET /me/roles`, `PUT /sessions/current/tenant` | The account switcher |
 | `GET /jwks` | Public keys that check access tokens |
+| `POST /internal/service-tokens` | For services only: a one-minute token, for the service's own secret |
+| `GET /internal/accounts/{account_id}/email-address` | For `notification` only: the address to write to |
 
 #### Sign up and verify the email
 
@@ -201,11 +203,14 @@ sequenceDiagram
   end
   A-)N: auth.session.started.v1
   N->>N: Add a "new sign-in" message to the inbox
+  N->>A: Ask for a service token, then the address
+  N->>N: Queue the email, if the address is verified
 ```
 
 - A lock lasts 15 minutes, and the account's owner is told by email.
 - Five wrong codes end the challenge, and the password is needed again.
 - The event is sent only when a session starts.
+- If `auth` or the queue is down, `notification` tries the event again until the email is queued.
 
 #### Stay signed in, and sign out
 
@@ -328,7 +333,7 @@ flowchart TD
 ```
 
 - Solid parts work today. The preference and quiet-hour rules are written and tested, but no message uses them until slice 5 adds push.
-- The "new sign-in" message is in-app only for now. Its email waits for a decision on how `notification` proves itself to `auth` (see `plan.md`).
+- The "new sign-in" message goes to the inbox, and by email to a verified address. `notification` asks `auth` for the address each time and never stores it (ADR 0023).
 - Inbox messages are kept 90 days, and devices 270 days after the app last registered (both proposed).
 
 **Devices.** The app registers after sign-in and at each start, and removes itself at sign-out. A device belongs to whoever registered last, so a shared phone stops getting the previous person's messages.

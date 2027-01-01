@@ -16,18 +16,30 @@ public class Notifications {
   private final Inbox inbox;
   private final PreferenceStore preferences;
   private final Devices devices;
+  private final AddressBook addresses;
+  private final EmailQueue emails;
   private final Clock clock;
 
-  Notifications(Inbox inbox, PreferenceStore preferences, Devices devices, Clock clock) {
+  Notifications(
+      Inbox inbox,
+      PreferenceStore preferences,
+      Devices devices,
+      AddressBook addresses,
+      EmailQueue emails,
+      Clock clock) {
     this.inbox = inbox;
     this.preferences = preferences;
     this.devices = devices;
+    this.addresses = addresses;
+    this.emails = emails;
     this.clock = clock;
   }
 
   /**
-   * "New sign-in": required, in the app and by email (design brief, Notifications). The email waits
-   * for a way to ask auth for the address (ADR 0023; docs/plan.md, open question).
+   * "New sign-in": required, in the app and by email (design brief, Notifications). Only a verified
+   * address gets the email: until then it may be a stranger's. The event comes again if auth or the
+   * queue is down, and both halves then do nothing twice: the inbox keeps one item per event, and
+   * the email has the event's ID.
    */
   public void signedIn(UUID eventId, UUID accountId, UUID sessionId) {
     inbox.add(
@@ -39,6 +51,19 @@ public class Notifications {
             clock.instant(),
             null),
         eventId);
+    addresses
+        .of(accountId)
+        .filter(AddressBook.Address::verified)
+        .ifPresent(a ->
+            emails.send(
+                new EmailQueue.Email(
+                    eventId,
+                    accountId,
+                    a.email(),
+                    NEW_SIGN_IN,
+                    AccountMessages.DEFAULT_LANGUAGE,
+                    null),
+                EmailQueue.Priority.URGENT));
   }
 
   /** The account was deleted after its 30-day wait: everything kept about the person goes. */

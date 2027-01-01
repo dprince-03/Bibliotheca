@@ -41,6 +41,10 @@ public final class TokenIssuer {
     this.clock = clock;
   }
 
+  public long serviceTokenSeconds() {
+    return SERVICE_TOKEN.toSeconds();
+  }
+
   public long lifetimeSeconds() {
     return policy.accessToken().toSeconds();
   }
@@ -77,15 +81,15 @@ public final class TokenIssuer {
   }
 
   /**
-   * A service token (docs/API.md): auth calling another service's {@code /v1/internal} paths. It
-   * names that service as its audience, so it opens nothing else, and lasts a minute.
+   * A service token (docs/API.md), for one service calling another's {@code /v1/internal} paths. It
+   * names the called service as its audience, so it opens nothing else, and lasts a minute.
    */
-  public String issueForService(String service) {
+  public String issueForService(String caller, String service) {
     Instant now = clock.instant();
     return sign(
         new JWTClaimsSet.Builder()
             .issuer(issuer)
-            .subject("auth")
+            .subject(caller)
             .audience(service)
             .issueTime(Date.from(now))
             .expirationTime(Date.from(now.plus(SERVICE_TOKEN)))

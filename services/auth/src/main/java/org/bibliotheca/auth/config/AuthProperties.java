@@ -1,6 +1,8 @@
 package org.bibliotheca.auth.config;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -14,6 +16,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param notificationUrl the notification service, which sends messages to people
  * @param devMailbox keep messages in memory for {@code GET /v1/dev/mailbox} instead of sending
  *     them; local only
+ * @param serviceClients the services that may ask for a service token, by name
  */
 @ConfigurationProperties("bibliotheca.auth")
 public record AuthProperties(
@@ -23,7 +26,25 @@ public record AuthProperties(
     String webUrl,
     String breachedPasswordsUrl,
     String notificationUrl,
-    boolean devMailbox) {
+    boolean devMailbox,
+    Map<String, ServiceClient> serviceClients) {
+
+  public AuthProperties {
+    serviceClients = serviceClients == null ? Map.of() : Map.copyOf(serviceClients);
+  }
+
+  /**
+   * A service that may ask for a token (ADR 0024).
+   *
+   * @param secretHashes SHA-256 in hex of each secret that works now; empty means no tokens
+   * @param mayCall the services it may call
+   */
+  public record ServiceClient(List<String> secretHashes, List<String> mayCall) {
+    public ServiceClient {
+      secretHashes = secretHashes == null ? List.of() : List.copyOf(secretHashes);
+      mayCall = mayCall == null ? List.of() : List.copyOf(mayCall);
+    }
+  }
 
   /**
    * @param signingPeriod how long one key signs

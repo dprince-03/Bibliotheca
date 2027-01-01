@@ -4,6 +4,7 @@ import java.util.UUID;
 import org.bibliotheca.notification.application.EmailQueue.Email;
 import org.bibliotheca.notification.application.EmailQueue.Priority;
 import org.bibliotheca.notification.domain.AccountMessageType;
+import org.bibliotheca.platform.ids.Ids;
 import org.springframework.stereotype.Service;
 
 /** Messages auth hands over directly: always sent, always by email, always urgent. */
@@ -24,6 +25,8 @@ public class AccountMessages {
       throw new IllegalArgumentException(
           type.code() + (link == null ? " needs" : " has no") + " link");
     }
-    emails.send(new Email(accountId, to, type.code(), DEFAULT_LANGUAGE, link), Priority.URGENT);
+    emails.send(
+        new Email(Ids.newId(), accountId, to, type.code(), DEFAULT_LANGUAGE, link),
+        Priority.URGENT);
   }
 }

@@ -60,7 +60,7 @@ class AccountsConfig {
         http,
         URI.create(properties.notificationUrl()),
         Duration.ofSeconds(10),
-        () -> tokens.issueForService("notification"),
+        () -> tokens.issueForService("auth", "notification"),
         meters);
   }
 

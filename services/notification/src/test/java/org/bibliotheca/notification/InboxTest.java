@@ -138,7 +138,7 @@ class InboxTest extends IntegrationTest {
     return json(call("GET", "/v1/inbox" + query, account, null));
   }
 
-  private static byte[] started(UUID account, UUID session) {
+  static byte[] started(UUID account, UUID session) {
     return SessionStarted.newBuilder()
         .setEnvelope(envelope("auth"))
         .setAccountId(account.toString())

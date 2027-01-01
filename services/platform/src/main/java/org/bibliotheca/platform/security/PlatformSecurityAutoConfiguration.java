@@ -2,6 +2,7 @@ package org.bibliotheca.platform.security;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -99,6 +100,7 @@ public class PlatformSecurityAutoConfiguration {
   SecurityFilterChain platformInternalFilterChain(
       HttpSecurity http,
       PlatformSecurityProperties properties,
+      ObjectProvider<ServiceTokenDecoder> ownDecoder,
       @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver)
       throws Exception {
     AuthenticationEntryPoint entryPoint =
@@ -114,32 +116,20 @@ public class PlatformSecurityAutoConfiguration {
     if (audience == null || audience.isBlank()) {
       return http.authorizeHttpRequests(auth -> auth.anyRequest().denyAll()).build();
     }
-    JwtDecoder decoder = serviceTokenDecoder(properties);
+    JwtDecoder decoder = ownDecoder.getIfAvailable(() -> serviceTokenDecoder(properties)).decoder();
     return http.authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
         .oauth2ResourceServer(
             o -> o.jwt(jwt -> jwt.decoder(decoder)).authenticationEntryPoint(entryPoint))
         .build();
   }
 
-  private static JwtDecoder serviceTokenDecoder(PlatformSecurityProperties properties) {
+  private static ServiceTokenDecoder serviceTokenDecoder(PlatformSecurityProperties properties) {
     require(properties.jwkSetUri(), "bibliotheca.security.jwk-set-uri");
-    String audience = properties.serviceAudience();
-    if (audience.equals(properties.audience())) {
-      throw new IllegalStateException(
-          "bibliotheca.security.service-audience must differ from audience:"
-              + " a person's token would open internal paths");
-    }
     NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(properties.jwkSetUri()).build();
     decoder.setJwtValidator(
         new DelegatingOAuth2TokenValidator<>(
-            List.of(
-                issuerAndTimes(properties),
-                new JwtClaimValidator<List<String>>(
-                    JwtClaimNames.AUD, aud -> aud != null && aud.contains(audience)),
-                new JwtClaimValidator<String>(
-                    JwtClaimNames.SUB,
-                    sub -> sub != null && properties.serviceCallers().contains(sub)))));
-    return decoder;
+            List.of(issuerAndTimes(properties), ServiceTokenDecoder.callers(properties))));
+    return new ServiceTokenDecoder(decoder);
   }
 
   private static OAuth2TokenValidator<Jwt> issuerAndTimes(PlatformSecurityProperties properties) {

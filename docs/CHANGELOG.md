@@ -2,6 +2,11 @@
 
 ## 2027-01-01
 
+- `feat/s1-notification`, piece 5: services get tokens from `auth` with
+  their own secret (ADR 0024, decided by the owner), and the "new
+  sign-in" email. Updated the `auth` contract, `API.md`, `APP_FLOW.md`,
+  `SECURITY_AND_PRIVACY.md`, `docs/plan.md`, `docs/BUILD_PLAN.md` and the
+  `auth`, `notification` and `platform` READMEs.
 - New `docs/APP_FLOW.md`: the flow of the whole application and of each
   API, asked for by the owner. Corrected the sign-in flow in
   `SYSTEM_DESIGN.md` to match the code, and removed a settled path clash

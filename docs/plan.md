@@ -978,6 +978,11 @@ Explicitly open questions:
 
 ### notification, slice 1 (2027-01-01)
 
+Decisions (chosen by the project owner):
+
+- Services prove who they are with tokens from `auth`, each with its own
+  secret (ADR 0024).
+
 Proposed (not agreed):
 
 - `feat/s1-notification` is written and pushed one piece at a time.
@@ -1000,14 +1005,16 @@ Proposed (not agreed):
   start. A device belongs to whoever registered last, for shared phones,
   and is dropped after 270 days without registering. Push tokens are never
   returned.
+- The "new sign-in" email goes only to a verified address, because until
+  then it may be a stranger's. It carries the event's ID, so the `email`
+  service can send a repeat once.
+- `auth` keeps hashes of the secrets, a list of who may call whom, and
+  accepts two secrets at once while one replaces the other.
 - Quiet hours hold every push until they end, required ones too. Email and
   in-app messages are silent and never wait.
 
 Explicitly open questions:
 
-- How does a service other than `auth` get a service token?
-  `notification` needs one to ask `auth` for an address (ADR 0023). The
-  "new sign-in" email waits for this; the in-app message works.
 - Which language does a message use? The person's language is in `users`;
   until this is settled, every email is in English.
 
