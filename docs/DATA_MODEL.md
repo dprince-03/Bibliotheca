@@ -79,13 +79,19 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 
 | Table | Key columns |
 | --- | --- |
-| `tenants` | `id`, `type` (library, school), `name`, `country`, `status` (draft, submitted, in_review, needs_information, approved, rejected) |
-| `applications` | `tenant_id`, `submitted_at`, `decided_at`, `decided_by`, `decision`, `reason` |
-| `application_documents` | `application_id`, `file_id` |
-| `branches` | `id`, `tenant_id`, `name`, `address`, `location geography(Point)`, `opening_hours jsonb` |
-| `platform_plans` | `tenant_id`, `plan` (community, starter, growth, network, school_band_n), `status` (unpaid, active, grace, over_limit, restricted), `period_end_at` |
-| `active_member_counts` | `tenant_id`, `day`, `count` |
-| `loan_rules` | `tenant_id`, `loan_days`, `max_loans`, `max_renewals`, `collect_days`, `fines_enabled`, `fine_per_day_minor`, `currency` |
+| `tenants` | `id` (the tenant ID everywhere), `type` (library, school), `name`, `country`, `status` (draft, submitted, in_review, needs_information, approved, rejected), `created_by`, `version` |
+| `applications` | `id`, `tenant_id` (one each), `submitted_at`, `reviewer_id` |
+| `application_documents` | `application_id`, `tenant_id`, `file_id`, `position` |
+| `application_decisions` | `id`, `application_id`, `tenant_id`, `decision` (approved, rejected, needs_information), `reason_code`, `reason`, `decided_by`, `decided_at`. One row each time, because staff can ask for more several times |
+| `branches` | `id`, `tenant_id`, `name`, `address`, `latitude`, `longitude`, `location geography(Point)` (made from the two numbers), `opening_hours jsonb`, `version`, `closed_at` |
+| `loan_rules` | `tenant_id`, `loan_days`, `max_loans`, `max_renewals`, `collect_days`, `fines_enabled`, `fine_per_day_minor`, `currency`, `version`. No row means the platform's defaults |
+| `platform_plans` | `tenant_id`, `plan` (community, starter, growth, network; schools later), `status` (unpaid, active, grace, over_limit, restricted), `period_end_at` |
+| `staff_invitations` | `id`, `tenant_id`, `role`, `email_hash`, `email_hint`, `token_hash`, `invited_by`, `created_at`, `expires_at`, `accepted_at`, `accepted_by`, `revoked_at`. Removed 30 days after they end |
+| `active_member_counts` | `tenant_id`, `day`, `count`. Not built: with `membership` |
+
+Row-level security here has more than the tenant policy (proposed 2027-01-01). The person who registers sees their own application before they have a tenant. Platform staff (`review`), public library pages (`public`) and the clean-up (`sweep`) each have a policy that applies only when the service sets `app.scope` for that one transaction.
+
+PostgreSQL cannot use a PostGIS index under row-level security, because PostGIS's operators are not leakproof. So the search for nearby libraries narrows by plain latitude and longitude first. With 20,000 libraries it took 15 ms instead of 1.9 seconds.
 
 ## `membership`
 

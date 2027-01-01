@@ -1103,6 +1103,39 @@ Known and accepted for now:
 - Anyone can lock sign-in for an address for 15 minutes by guessing. A
   password reset lifts the lock.
 
+### The `library` service (2027-01-01)
+
+The owner asked for it next, backend only (`feat/s2-library`).
+
+Proposed (not agreed):
+
+- A registration is a draft until the person sends it. A person can have 5
+  undecided ones at once.
+- Platform staff need the `library.review` role. Nobody decides their own
+  application. Saying no, or asking for more, needs a reason code and a
+  reason.
+- `library` accepts invitations, not `users`, because it owns them. It
+  publishes `library.staff-invitation.accepted.v1`, and `users` gives the
+  role when it hears that. The same for the owner's role, from
+  `library.application.decided.v1`. So no service passes the secret link on.
+- Owners invite managers and librarians; school admins invite school
+  librarians and teachers. Nobody can invite a second owner yet.
+- The limits on invitations and on exact places in
+  `SECURITY_AND_PRIVACY.md`.
+- Only the free Community plan can be chosen until payments are built.
+- An erased person's unapproved applications go with them. An approved
+  library stays.
+- Changes to things people edit need `If-Match`, or the answer is 428.
+
+Open questions:
+
+- What happens to an approved library whose only owner leaves or is erased,
+  and how a second owner is added.
+- Changing a library's name or country after approval: does it need a new
+  review?
+- How `borrow` gets a library's loan rules (slice 4).
+- Plans for schools, and the member limits of Starter, Growth and Network.
+
 ### Contracts (2026-12-28)
 
 Proposed (not agreed):

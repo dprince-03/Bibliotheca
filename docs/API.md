@@ -30,6 +30,7 @@ Rules every REST API follows. Specs live in `contracts/openapi/<service>/v1.yaml
 | Not found, or not visible to you | 404 |
 | Conflict (state or version) | 409 |
 | Precondition failed (`If-Match` mismatch) | 412 |
+| A change that needs `If-Match` came without it | 428 (proposed 2027-01-01) |
 | Business rule refused | 422 |
 | Rate limited | 429 with `Retry-After` |
 | Body over 256 KB | 413, from the gateway. Uploads go to object storage (proposed 2027-01-01) |
