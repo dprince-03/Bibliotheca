@@ -110,6 +110,7 @@ When a school creates children's accounts, the school may become responsible for
 - The file is copied out of the link's reach before it is scanned, so it cannot be swapped after the check (P, 2027-01-01).
 - A late scan never lets a file through. The scan is asked for again (P, 2027-01-01).
 - A download link lasts 5 minutes, and only the owning service decides who gets one. If it does not answer, nobody does. Every link made is in the audit log (P, 2027-01-01).
+- Registration documents open only for the person who applied, and for platform staff once the application was sent. Not for the library's other staff (P, 2027-01-01).
 - File names are not stored (P, 2027-01-01).
 - Files nobody uses, and refused ones, go after 30 days (P, 2027-01-01).
 - Images re-encoded to strip metadata.

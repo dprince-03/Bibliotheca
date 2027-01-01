@@ -29,7 +29,7 @@ sequenceDiagram
   F-->>C: A link for 5 minutes
 ```
 
-The worker, and the calls that `library` makes and answers, are built on their own branches in slice 2. Until the worker is, every upload stays "checking".
+The worker is built on its own branch. Until then, every upload stays "checking".
 
 ## Contents
 
@@ -163,7 +163,7 @@ flowchart TD
 
 - The uploader is asked about like anyone else.
 - The browser saves the file and never opens it on a page of ours.
-- `library` answers this question once `feat/s2-library-files` is built. Until then nobody gets a link.
+- For a library document, the applicant may, and platform staff once the application was sent.
 
 ## Start using a file: `PUT /v1/internal/files/{id}/claim`
 

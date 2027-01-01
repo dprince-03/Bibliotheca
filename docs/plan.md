@@ -1136,6 +1136,13 @@ Open questions:
 - How `borrow` gets a library's loan rules (slice 4).
 - Plans for schools, and the member limits of Starter, Growth and Network.
 
+### Which services next (2027-01-01)
+
+Decisions (chosen by the project owner):
+
+- Build all the remaining Java services, one after another. The Rust and
+  Python ones wait.
+
 ### The `files` service (2027-01-01)
 
 The owner asked for it next, backend only (`feat/s2-files`).
@@ -1155,7 +1162,13 @@ Proposed (not agreed):
 - `files` asks the owning service each time a link is wanted, and never
   keeps the answer. Someone who may not have a file gets the same 404 as
   for a file that does not exist.
-- `library` gets its side in its own branch, `feat/s2-library-files`.
+- `library` claims an applicant's documents when the application is sent.
+  Until `files` has confirmed who uploaded a file, `library` lets nobody
+  open it and never deletes it.
+- Only the applicant and platform staff can open registration documents,
+  not the library's other staff.
+- Calling another service, with its token from `auth`, is part of the
+  `platform` library (ADR 0020), because most services will need it.
 
 Open questions:
 

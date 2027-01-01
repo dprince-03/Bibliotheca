@@ -2,6 +2,12 @@
 
 ## 2027-01-01
 
+- `feat/s2-library-files`: `library` claims an application's documents in
+  `files`, says who may open them, and deletes those nobody uses. Calling
+  another service moved into the `platform` library. Updated the `library`
+  contract, `DATA_MODEL.md`, `SECURITY_AND_PRIVACY.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md`, the `library` and `files` workflows and four
+  READMEs. Marked `feat/s2-files` merged.
 - `feat/s2-files`: the `files` service. Uploads straight to storage, scan
   jobs and answers, download links, and claims by the owning service. New
   job `files.scan-record.requested.v1`; three new fields on
