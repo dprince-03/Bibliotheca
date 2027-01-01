@@ -51,6 +51,12 @@ bibliotheca:
         # SHA-256 in hex of its SERVICE_SECRET; two with a comma while one replaces the other
         secret-hashes: ${SERVICE_NOTIFICATION_SECRET_SHA256:}
         may-call: [auth]
+      library:
+        secret-hashes: ${SERVICE_LIBRARY_SECRET_SHA256:}
+        may-call: [notification, files]
+      files:
+        secret-hashes: ${SERVICE_FILES_SECRET_SHA256:}
+        may-call: [library]
 
 server:
   port: ${PORT:8080}

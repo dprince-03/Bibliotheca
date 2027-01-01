@@ -12,6 +12,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.bibliotheca.auth.application.AccountLifecycle;
+import org.bibliotheca.auth.application.RoleGrants.Grant;
 import org.bibliotheca.platform.events.EventEnvelope;
 import org.bibliotheca.platform.events.ProcessedEvents;
 import org.slf4j.Logger;
@@ -72,15 +73,12 @@ class UsersEventsListener {
         lifecycle::deleted);
   }
 
-  /** One role in one tenant, as both role events carry it. */
-  private record Grant(UUID accountId, UUID tenantId, String role) {
-
-    static Grant of(String accountId, String tenantId, String role) {
-      if (role.isBlank() || !role.matches("[a-z][a-z0-9_.]{0,62}")) {
-        throw new IllegalArgumentException("not a role code");
-      }
-      return new Grant(UUID.fromString(accountId), UUID.fromString(tenantId), role);
+  private static Grant grant(String id, String accountId, String tenantId, String role) {
+    if (!role.matches("[a-z][a-z0-9_.]{0,62}")) {
+      throw new IllegalArgumentException("not a role code");
     }
+    return new Grant(
+        UUID.fromString(id), UUID.fromString(accountId), UUID.fromString(tenantId), role);
   }
 
   @KafkaListener(topics = ROLE_GRANTED)
@@ -91,12 +89,12 @@ class UsersEventsListener {
         () -> {
           try {
             RoleGranted e = RoleGranted.parseFrom(message.value());
-            return Grant.of(e.getAccountId(), e.getTenantId(), e.getRole());
+            return grant(e.getGrantId(), e.getAccountId(), e.getTenantId(), e.getRole());
           } catch (InvalidProtocolBufferException e) {
             throw new IllegalArgumentException("not a RoleGranted message");
           }
         },
-        g -> lifecycle.roleGranted(g.accountId(), g.tenantId(), g.role()));
+        lifecycle::roleGranted);
   }
 
   @KafkaListener(topics = ROLE_REVOKED)
@@ -107,12 +105,12 @@ class UsersEventsListener {
         () -> {
           try {
             RoleRevoked e = RoleRevoked.parseFrom(message.value());
-            return Grant.of(e.getAccountId(), e.getTenantId(), e.getRole());
+            return grant(e.getGrantId(), e.getAccountId(), e.getTenantId(), e.getRole());
           } catch (InvalidProtocolBufferException e) {
             throw new IllegalArgumentException("not a RoleRevoked message");
           }
         },
-        g -> lifecycle.roleRevoked(g.accountId(), g.tenantId(), g.role()));
+        lifecycle::roleRevoked);
   }
 
   /**

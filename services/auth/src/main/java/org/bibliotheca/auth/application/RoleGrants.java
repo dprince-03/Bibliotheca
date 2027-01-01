@@ -1,5 +1,6 @@
 package org.bibliotheca.auth.application;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -11,9 +12,14 @@ import java.util.UUID;
  */
 public interface RoleGrants {
 
-  void grant(UUID accountId, UUID tenantId, String role);
+  /** One role in one tenant; {@code id} is users' own. */
+  record Grant(UUID id, UUID accountId, UUID tenantId, String role) {}
 
-  void revoke(UUID accountId, UUID tenantId, String role);
+  /** Changes nothing for a grant that already ended, or an account that was deleted. */
+  void grant(Grant grant);
+
+  /** Ends the grant, also if it has not arrived yet. */
+  void revoke(Grant grant, Instant now);
 
   /** The account's roles in one tenant, sorted; empty if none. */
   List<String> rolesIn(UUID accountId, UUID tenantId);

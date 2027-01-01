@@ -2,6 +2,10 @@
 
 ## 2027-01-01
 
+- `feat/s2-auth`: `library` and `files` may get service tokens, and a role
+  given after its own end is not brought back. Updated `DATA_MODEL.md`,
+  `docs/plan.md`, `docs/BUILD_PLAN.md`, the `auth` workflow, its README and
+  `PERSONAL_DATA.md`. Marked `feat/s2-users` merged.
 - `feat/s2-users`: roles in organisations. `users` gives them when `library`
   approves an organisation or someone accepts an invitation, and owners run
   their team. Platform staff belong to the platform's own organisation. New

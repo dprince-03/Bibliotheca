@@ -470,7 +470,7 @@ flowchart TD
   s1 --> s2
 ```
 
-- The copy comes from `users.role.granted.v1` and `users.role.revoked.v1`. `users` sends those from slice 2, so the list is empty today.
+- The copy comes from `users.role.granted.v1` and `users.role.revoked.v1`. Each names its grant, so a role that arrives after its own end is not brought back.
 
 ## Switch role: `PUT /v1/sessions/current/tenant`
 
@@ -540,6 +540,8 @@ flowchart TD
   s4(["200 with a token that<br/>lasts one minute"])
   s3 --> s4
 ```
+
+- `notification` may call `auth`, `library` may call `notification` and `files`, and `files` may call `library`.
 
 ## Give an address: `GET /v1/internal/accounts/{account_id}/email-address`
 
