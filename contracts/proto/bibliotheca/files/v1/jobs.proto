@@ -7,9 +7,24 @@ import "bibliotheca/common/v1/envelope.proto";
 // RabbitMQ jobs files owns. Workers must be idempotent: a repeat job does nothing new.
 
 // Queue: files.scan.requested.v1. Sent by files, done by Rust files worker. Virus scan, type and size checks.
+// Answered with ScanRecordRequested. The same file can come more than once.
 message ScanRequested {
   bibliotheca.common.v1.Envelope envelope = 1;
   string file_id = 2; // UUIDv7
+  string object_key = 3; // where it is in the quarantine bucket
+  string content_type = 4; // what the uploader said it is, such as application/pdf
+  int64 size_bytes = 5;
+}
+
+// Queue: files.scan-record.requested.v1. Sent by Rust files worker, done by files. Record what a
+// scan found. The worker opens hostile files, so it gets no way into the database.
+message ScanRecordRequested {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string file_id = 2; // UUIDv7
+  string object_key = 3; // the object it scanned, as ScanRequested gave it
+  bool clean = 4;
+  optional string reason_code = 5; // why not, such as VIRUS_FOUND. Missing when clean
+  string sha256 = 6; // of what was scanned, in lowercase hex
 }
 
 // Queue: files.epub.inspect.requested.v1. Sent by files, done by Rust files worker. Read EPUB or PDF metadata.

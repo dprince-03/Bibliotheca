@@ -80,13 +80,14 @@ message Envelope {
 | `classroom.student.graduated.v1` / `transferred.v1` | classroom | account_id, tenant_id | borrow, notification, analytics |
 | `support.report.created.v1` | support | report_id, content_ref | notification |
 | `support.content.actioned.v1` | support | content_ref, action | books, classroom, chat (B2) |
-| `files.file.ready.v1` / `blocked.v1` | files | file_id, owner_service | owner service |
+| `files.file.ready.v1` / `blocked.v1` | files | file_id, owner_service; blocked adds reason_code | owner service |
 
 ## Release 1 jobs
 
 | Job | Producer | Worker | Notes |
 | --- | --- | --- | --- |
 | `files.scan.requested.v1` | files | Rust files worker | Virus scan, type and size checks |
+| `files.scan-record.requested.v1` | Rust files worker | files | Record what a scan found. The worker has no database access (proposed 2027-01-01) |
 | `files.epub.inspect.requested.v1` | files | Rust files worker | Read EPUB or PDF metadata |
 | `files.lcp.protect.requested.v1` | files | Rust files worker | Encrypt with LCP |
 | `books.import.requested.v1` | books | Rust import worker | CSV and MARC imports, row report |

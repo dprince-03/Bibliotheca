@@ -698,12 +698,38 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /internal/file-access-checks:
+    post:
+      operationId: checkFileAccess
+      summary: Whether a person may download one of this service's files (internal)
+      description: >-
+        Planned: built in feat/s2-library-files. Called by files only, with a service token. Every
+        service that owns files answers this same path. Anything but 200 with allowed true is a no.
+      security:
+        - service: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FileAccessQuestion' }
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileAccessAnswer' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
 components:
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    service:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: A service token from auth, with audience `library` and `sub` `files`
   parameters:
     IfMatch:
       name: If-Match
@@ -968,3 +994,22 @@ components:
         tenant_id: { type: string, format: uuid }
         tenant_name: { type: string }
         role: { $ref: '#/components/schemas/StaffRole' }
+    FileAccessQuestion:
+      type: object
+      required: [file_id, account_id, roles]
+      properties:
+        file_id: { type: string, format: uuid }
+        account_id: { type: string, format: uuid, description: Who wants it }
+        tenant_id:
+          type: [string, 'null']
+          format: uuid
+          description: The organisation their token is switched to
+        roles:
+          type: array
+          description: The roles in their token, which files has checked
+          items: { type: string }
+    FileAccessAnswer:
+      type: object
+      required: [allowed]
+      properties:
+        allowed: { type: boolean }
