@@ -29,13 +29,17 @@ bibliotheca: # the platform library (services/platform/README.md)
     public-paths: # anyone may find a library; only GET exists there
       - /v1/tenants
       - /v1/tenants/*
+    service-audience: library
+    service-callers: [files]
   outbox:
     enabled: true
+  service-calls:
+    auth-url: ${AUTH_URL:http://127.0.0.1:8081} # gives service tokens (ADR 0024)
+    secret: ${SERVICE_SECRET:} # library's own; without it nothing is sent for review and no invitation goes out
   library:
     web-url: ${WEB_URL:http://localhost:3000} # where invitation links open
-    auth-url: ${AUTH_URL:http://127.0.0.1:8081} # gives service tokens (ADR 0024)
     notification-url: ${NOTIFICATION_URL:http://127.0.0.1:8082}
-    service-secret: ${SERVICE_SECRET:} # library's own; without it no invitation is sent
+    files-url: ${FILES_URL:http://127.0.0.1:8084}
 
 server:
   port: ${PORT:8080}

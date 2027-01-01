@@ -173,7 +173,9 @@ paths:
       summary: Send it for review
       description: >-
         Needs a verified email address, at least one branch, an address and location for every
-        branch, and at least one document. Also sends it again after more information was asked for.
+        branch, and at least one document. Each document must be a file this person uploaded to
+        `files` and that passed its checks. Also sends it again after more information was asked
+        for.
       parameters:
         - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
       responses:
@@ -194,13 +196,25 @@ paths:
         '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '409':
           description: >-
-            APPLICATION_NOT_EDITABLE
+            APPLICATION_NOT_EDITABLE, DOCUMENT_NOT_READY
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '412':
+          description: >-
+            PRECONDITION_FAILED: the documents were changed meanwhile
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
         '422':
           description: >-
-            APPLICATION_INCOMPLETE
+            APPLICATION_INCOMPLETE, DOCUMENT_NOT_FOUND
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '503':
+          description: >-
+            DOCUMENTS_NOT_CHECKED: files did not answer. Nothing was sent
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
@@ -703,7 +717,7 @@ paths:
       operationId: checkFileAccess
       summary: Whether a person may download one of this service's files (internal)
       description: >-
-        Planned: built in feat/s2-library-files. Called by files only, with a service token. Every
+        Called by files only, with a service token. Every
         service that owns files answers this same path. Anything but 200 with allowed true is a no.
       security:
         - service: []
