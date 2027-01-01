@@ -25,7 +25,9 @@ Updated 2027-01-01. Tick a row's **Done** box when its branch is merged.
 | `feat/s2-files` | Merged (PR #119) | 1. Uploads and scan answers: done. 2. Download links, claims and deleting: done. Files become ready once `feat/s2-files-workers` exists. Links work once `feat/s2-library-files` and `feat/s2-auth` do |
 | `feat/s2-library-files` | Merged (PR #120) | Documents are claimed, opened by the right people and deleted. Needs `library` and `files` as service clients in `auth` (`feat/s2-auth`). Until `feat/s2-files-workers` exists no document passes its check, so no application can be sent |
 | `feat/s2-users` | Merged (PR #121) | Owners and invited staff get their roles, and owners run the team. The first platform administrator comes from a setting |
-| `feat/s2-auth` | Written; pull request open | `library` and `files` can call the services they need. Two-step sign-in for staff and one library per token were already built in slice 1 |
+| `feat/s2-auth` | Merged (PR #122) | `library` and `files` can call the services they need. Two-step sign-in for staff and one library per token were already built in slice 1 |
+| `feat/s2-audit` | Skipped | `library`, `users` and `files` send their own audit events, and `audit` already keeps them |
+| `feat/s2-notification` | Written; pull request open | Answers to a registration, and invitations by email. The words wait for the owner |
 | `chore/s0-contracts` | Merged (PR #107) | The name check (`make -C contracts names`, in CI). It found one bad name, `push.send.requested.v1`, now `notification.push.requested.v1` |
 
 **Next:**
@@ -116,8 +118,8 @@ Each one blocks the slice shown. The owner decides. A to E were decided on 2026-
 | [ ] | `feat/s2-files-workers` | `files/workers` (Rust) | `files.scan.requested`: virus scan, type and size checks. Answers with `files.scan-record.requested`; no database access. Takes hidden details, such as where a photo was taken, out of images (proposed) |
 | [x] | `feat/s2-library-files` | `library` | Answers `files` about who may download a document, claims documents when an application is sent, and deletes them with it |
 | [x] | `feat/s2-users` | `users` | Role grants for library staff, from `library.application.decided` (the owner) and `library.staff-invitation.accepted` (ACC-09; `library` takes the acceptance, proposed). Publishes `users.role.granted`, `users.role.revoked` |
-| [ ] | `feat/s2-auth` | `auth` | `library` as a service client that may call `notification` and `files`, and `files` as one that may call `library`. Staff tokens scoped to one library at a time. Two-step sign-in required for staff roles (ACC-03) |
-| [ ] | `feat/s2-audit` | `audit` | Probably nothing: `library` and `users` publish `audit.action.recorded.v1` for application decisions and role changes on their own branches. Kept until slice 2 confirms it |
+| [x] | `feat/s2-auth` | `auth` | `library` as a service client that may call `notification` and `files`, and `files` as one that may call `library`. Staff tokens scoped to one library at a time. Two-step sign-in required for staff roles (ACC-03) |
+| [x] | `feat/s2-audit` | `audit` | Probably nothing: `library` and `users` publish `audit.action.recorded.v1` for application decisions and role changes on their own branches. Kept until slice 2 confirms it |
 | [ ] | `feat/s2-notification` | `notification` | Messages: application decided, staff invitation (`POST /v1/internal/invitation-messages`, already in the contract) |
 | [ ] | `feat/s2-gateway` | `gateway` | The admin gateway: its own domain, behind an IP allowlist or VPN |
 | [ ] | `feat/s2-admin` | `clients/admin` | Staff sign-in. The library application queue (ADM-02). The audit log view (ADM-04) |

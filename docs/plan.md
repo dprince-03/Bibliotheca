@@ -1154,6 +1154,18 @@ Proposed (not agreed):
 - `auth` keeps an ended role for 90 days, so a late event cannot bring it
   back. Kafka does not keep two topics in order with each other.
 
+### Messages from `library`, slice 2 (2027-01-01)
+
+Proposed (not agreed):
+
+- The answer to a registration is a required message, in the app and by
+  email. It does not give the reason; the app does.
+- An invitation email names the organisation and the role. A name with
+  hidden or line-breaking characters is refused.
+- Each internal path takes one service's token only: `auth`'s for account
+  messages, `library`'s for invitations.
+- The words of the four new emails (`services/email`, `templates/en`).
+
 ### Which services next (2027-01-01)
 
 Decisions (chosen by the project owner):

@@ -72,6 +72,7 @@ class AccountMessagesTest extends IntegrationTest {
     assertThat(send("POST", PATH, null, body).statusCode()).isEqualTo(401);
     assertThat(send("POST", PATH, token(account), body).statusCode()).isEqualTo(401);
     assertThat(send("POST", PATH, serviceToken("chat"), body).statusCode()).isEqualTo(401);
+    assertThat(send("POST", PATH, serviceToken("library"), body).statusCode()).isEqualTo(403);
   }
 
   private String body(String type, String link) {

@@ -73,7 +73,7 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 
 | Table | Key columns |
 | --- | --- |
-| `deliveries` | `id` (the job's event ID, so a repeat is the same row), `account_id`, `template`, `language`, `status` (trying, sent, failed), `attempts`, `reason_code`, `created_at`, `updated_at`. Never the address, the words or the link. Kept 90 days (P) |
+| `deliveries` | `id` (the job's event ID, so a repeat is the same row), `account_id` (empty for an invitation, whose address may have no account), `template`, `language`, `status` (trying, sent, failed), `attempts`, `reason_code`, `created_at`, `updated_at`. Never the address, the words or the link. Kept 90 days (P) |
 
 ## `library`
 

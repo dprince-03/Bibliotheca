@@ -10,6 +10,8 @@ import org.bibliotheca.notification.application.EmailQueue.QueueUnavailable;
 import org.bibliotheca.notification.domain.AccountMessageType;
 import org.bibliotheca.platform.problem.ProblemException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -40,7 +42,8 @@ class AccountMessagesController {
 
   @PostMapping("/v1/internal/account-messages")
   @ResponseStatus(HttpStatus.ACCEPTED)
-  void send(@Valid @RequestBody AccountMessage message) {
+  void send(@AuthenticationPrincipal Jwt caller, @Valid @RequestBody AccountMessage message) {
+    Callers.only("auth", caller);
     AccountMessageType type =
         AccountMessageType.of(message.type())
             .orElseThrow(() -> invalid("MESSAGE_TYPE_UNKNOWN", "No message has this type."));

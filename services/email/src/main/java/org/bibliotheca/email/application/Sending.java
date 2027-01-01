@@ -52,7 +52,8 @@ public class Sending {
       if (!deliveries.start(email)) {
         return Optional.empty();
       }
-      Rendered words = templates.render(email.template(), email.language(), email.link());
+      Rendered words =
+          templates.render(email.template(), email.language(), email.link(), email.values());
       mailer.send(email.id(), email.to(), words);
     } catch (NotSent e) {
       return Optional.of(notSent(email, e.reason(), last));

@@ -32,10 +32,11 @@ bibliotheca: # the platform library (services/platform/README.md)
     audience: ${TOKEN_AUDIENCE:bibliotheca}
     issuer: ${TOKEN_ISSUER:}
     service-audience: notification # /v1/internal/** takes service tokens for this service
-    service-callers: [auth]
-  notification:
-    auth-url: ${AUTH_URL:http://127.0.0.1:8081} # asked for people's addresses (ADR 0023)
-    service-secret: ${SERVICE_SECRET:} # notification's own (ADR 0024); it won't start without it
+    service-callers: [auth, library] # each endpoint names the one that may call it
+  service-calls:
+    auth-url: ${AUTH_URL:http://127.0.0.1:8081} # also asked for people's addresses (ADR 0023)
+    secret: ${SERVICE_SECRET:} # notification's own (ADR 0024); it won't start without it
+    timeout: 2s # nobody waits for these calls
 
 server:
   port: ${PORT:8080}

@@ -45,10 +45,13 @@ class RabbitEmailQueue implements EmailQueue {
                     .setOccurredAt(e.occurredAt())
                     .setProducer(e.producer())
                     .setTraceparent(e.traceparent()))
-            .setAccountId(email.accountId().toString())
             .setTo(email.to())
             .setTemplate(email.template())
-            .setLanguage(email.language());
+            .setLanguage(email.language())
+            .putAllValues(email.values());
+    if (email.accountId() != null) {
+      job.setAccountId(email.accountId().toString());
+    }
     if (email.link() != null) {
       job.setLink(email.link());
     }

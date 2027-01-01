@@ -2,6 +2,12 @@
 
 ## 2027-01-01
 
+- `feat/s2-notification`: messages about a registration, and staff
+  invitations by email. `email` can name an organisation and a role in its
+  words, and write to an address with no account. Updated the
+  `notification` contract, the email job, `DATA_MODEL.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md`, the `notification` and `library` workflows and two
+  READMEs. Marked `feat/s2-auth` merged.
 - `feat/s2-auth`: `library` and `files` may get service tokens, and a role
   given after its own end is not brought back. Updated `DATA_MODEL.md`,
   `docs/plan.md`, `docs/BUILD_PLAN.md`, the `auth` workflow, its README and

@@ -404,7 +404,7 @@ flowchart TD
 ```
 
 - The address is not kept: only a hash, and a hint such as `a•••@example.org`.
-- `notification` answers this call from `feat/s2-notification`. Until then, every invitation ends in 503.
+- `notification` emails the link. The email names the organisation and the role.
 - `GET` lists them, and `DELETE /v1/staff-invitations/{id}` takes one back.
 
 ## See what an invitation is for: `POST /v1/staff-invitations/previews`

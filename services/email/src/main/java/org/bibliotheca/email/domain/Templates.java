@@ -5,11 +5,14 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.bibliotheca.email.domain.NotSent.Reason;
 
 /**
@@ -22,37 +25,95 @@ public final class Templates {
 
   private static final String DEFAULT_LANGUAGE = "en";
 
-  /** Every template, and whether it carries a link. */
-  private static final Map<String, Boolean> HAS_LINK =
-      Map.of(
-          "verify_email", true,
-          "reset_password", true,
-          "already_registered", false,
-          "sign_in_locked", false,
-          "password_changed", false,
-          "new_sign_in", false);
+  /** What a template needs besides words: a secret link, and the values its words name. */
+  private record Needs(boolean link, Set<String> values) {}
+
+  private static final Needs LINK = new Needs(true, Set.of());
+  private static final Needs NOTHING = new Needs(false, Set.of());
+
+  private static final Map<String, Needs> NEEDS =
+      Map.ofEntries(
+          Map.entry("verify_email", LINK),
+          Map.entry("reset_password", LINK),
+          Map.entry("already_registered", NOTHING),
+          Map.entry("sign_in_locked", NOTHING),
+          Map.entry("password_changed", NOTHING),
+          Map.entry("new_sign_in", NOTHING),
+          Map.entry("staff_invitation", new Needs(true, Set.of("tenant_name", "role"))),
+          Map.entry("application_approved", NOTHING),
+          Map.entry("application_rejected", NOTHING),
+          Map.entry("application_needs_information", NOTHING));
+
+  /** In a template's words, such as {@code {tenant_name}}. Never in a subject. */
+  private static final Pattern VALUE = Pattern.compile("\\{([a-z_]+)}");
+
+  private static final int VALUE_MAX = 200;
 
   private record Source(String language, String subject, List<String> paragraphs) {}
 
   private final Map<String, Source> sources = new ConcurrentHashMap<>();
 
   public static Set<String> codes() {
-    return HAS_LINK.keySet();
+    return NEEDS.keySet();
   }
 
   /**
    * The language asked for, then its base ({@code pt} for {@code pt-BR}), then English.
    *
-   * @throws NotSent {@code JOB_INVALID} for an unknown template, or a link missing, unexpected or
-   *     not a web address
+   * @throws NotSent {@code JOB_INVALID} for an unknown template, a link missing, unexpected or not
+   *     a web address, or values that are not the ones the words name
    */
-  public Rendered render(String template, String language, String link) {
-    Boolean hasLink = HAS_LINK.get(template);
-    if (hasLink == null || hasLink != (link != null) || (link != null && !isWebAddress(link))) {
+  public Rendered render(
+      String template, String language, String link, Map<String, String> values) {
+    Needs needs = NEEDS.get(template);
+    if (needs == null
+        || needs.link() != (link != null)
+        || (link != null && !isWebAddress(link))
+        || !needs.values().equals(values.keySet())
+        || !values.values().stream().allMatch(Templates::isPlain)) {
       throw new NotSent(Reason.JOB_INVALID);
     }
     Source source = source(template, language);
-    return new Rendered(source.subject(), text(source, link), html(source, link));
+    if (source == null) {
+      throw new IllegalStateException("no English words for template " + template);
+    }
+    Map<String, String> words = words(source.language(), values);
+    return new Rendered(source.subject(), text(source, link, words), html(source, link, words));
+  }
+
+  /** People chose some of these, so nothing that could hide or break up the words around them. */
+  private static boolean isPlain(String value) {
+    return !value.isBlank()
+        && value.length() <= VALUE_MAX
+        && value
+            .codePoints()
+            .noneMatch(c ->
+                Character.isISOControl(c)
+                    || Character.getType(c) == Character.FORMAT
+                    || Character.getType(c) == Character.LINE_SEPARATOR
+                    || Character.getType(c) == Character.PARAGRAPH_SEPARATOR);
+  }
+
+  /** A role code becomes that language's words for it. */
+  private Map<String, String> words(String language, Map<String, String> values) {
+    String role = values.get("role");
+    if (role == null) {
+      return values;
+    }
+    Source named = role.matches("[a-z_]+") ? source("role." + role, language) : null;
+    if (named == null) {
+      throw new NotSent(Reason.JOB_INVALID);
+    }
+    Map<String, String> out = new HashMap<>(values);
+    out.put("role", named.subject());
+    return out;
+  }
+
+  /** Once over the template's own words, so a value that looks like a name stays as it is. */
+  private static String fill(String paragraph, Map<String, String> words) {
+    return VALUE
+        .matcher(paragraph)
+        .replaceAll(m -> Matcher.quoteReplacement(words.get(m.group(1))));
   }
 
   private static boolean isWebAddress(String link) {
@@ -80,7 +141,7 @@ public final class Templates {
         return found;
       }
     }
-    throw new IllegalStateException("no English words for template " + template);
+    return null;
   }
 
   private static Source read(String language, String path) {
@@ -104,16 +165,16 @@ public final class Templates {
     return paragraph.substring(1, paragraph.length() - 1);
   }
 
-  private static String text(Source source, String link) {
+  private static String text(Source source, String link, Map<String, String> words) {
     StringBuilder out = new StringBuilder();
     for (String p : source.paragraphs()) {
-      out.append(isButton(p) ? label(p) + ":\n" + link : p).append("\n\n");
+      out.append(isButton(p) ? label(p) + ":\n" + link : fill(p, words)).append("\n\n");
     }
     return out.toString().strip() + "\n";
   }
 
   /** Plain HTML that reads well at any size and contrast; the designer's layout comes later. */
-  private static String html(Source source, String link) {
+  private static String html(Source source, String link, Map<String, String> words) {
     StringBuilder body = new StringBuilder();
     for (String p : source.paragraphs()) {
       if (isButton(p)) {
@@ -125,7 +186,7 @@ public final class Templates {
             .append(escape(label(p)))
             .append("</a></p>\n");
       } else {
-        body.append("<p>").append(escape(p).replace("\n", " ")).append("</p>\n");
+        body.append("<p>").append(escape(fill(p, words)).replace("\n", " ")).append("</p>\n");
       }
     }
     return "<!doctype html>\n<html lang=\""

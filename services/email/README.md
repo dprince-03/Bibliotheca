@@ -5,7 +5,7 @@ Sends the emails `notification` asks for, and keeps a delivery history (slice 1)
 - **Two queues**, `email.send.requested.v1.urgent` and `.bulk`, with separate workers, so bulk email never holds up a password reset (NTF-03).
 - **Sent once.** The job's event ID is the row in `deliveries`. The provider gets it too, as `Resend-Idempotency-Key`, for a crash between sending and recording.
 - **Tried again** after 30 s, 2 min, 10 min, 1 h and 6 h if the mail server is down or busy. Then, or at once if trying again can't help, the email is marked failed, `email.delivery.failed.v1` is published and the job goes to the queue's `.dlq` ([runbook](../../docs/runbooks/dead-letter-queue.md)). A job whose address is refused is dropped instead.
-- **Words** are in `src/main/resources/templates/<language>/<template>.txt`, one plain file per email: subject first, and `[Label]` for the button. The text and HTML versions both come from it. A missing language falls back to English.
+- **Words** are in `src/main/resources/templates/<language>/<template>.txt`, one plain file per email: subject first, `[Label]` for the button, and `{tenant_name}` or `{role}` for a value in the job. `role.<code>.txt` holds the words for a role. The text and HTML versions both come from it. A missing language falls back to English.
 - **Erasure** on `users.account.deleted.v1`; every row goes after 90 days.
 - Never logs or stores an address, the words or a link.
 

@@ -12,7 +12,7 @@ import "bibliotheca/common/v1/envelope.proto";
 message DeliveryFailed {
   bibliotheca.common.v1.Envelope envelope = 1;
   string delivery_id = 2; // UUIDv7, the event ID of the job
-  string account_id = 3; // UUIDv7
+  string account_id = 3; // UUIDv7; empty when the address may have no account
   string template = 4; // template code, such as verify_email
   string reason_code = 5; // such as ADDRESS_REFUSED or PROVIDER_UNAVAILABLE
 }

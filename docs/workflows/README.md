@@ -23,7 +23,7 @@ flowchart TD
 | [gateway](gateway.md) | The front door. Every request from a client passes it first | Slice 0. Envoy configuration, no code | 1 |
 | [auth](auth.md) | Proves who a person is: credentials, sessions, tokens and two-step sign-in | Slice 1. Pupil sign-in comes in slice 10 | 23 |
 | [users](users.md) | Who a person is: profile, settings, where they work, and account deletion | Slices 1 and 2. Families in slice 9 | 17 |
-| [notification](notification.md) | Decides who is told, on which channel and when | Slice 1. Push comes in slice 5 | 11 |
+| [notification](notification.md) | Decides who is told, on which channel and when | Slices 1 and 2. Push comes in slice 5 | 13 |
 | [audit](audit.md) | Keeps a record of sensitive actions that nobody can change | Slice 0 | 2 |
 | [library](library.md) | Registers libraries and schools, and keeps their branches, staff and plans | Slice 2. Lapsed plans come with billing | 20 |
 | [files](files.md) | Keeps every file, checks it, and gives short-lived links | Slice 2. Protected books in slice 6 | 12 |

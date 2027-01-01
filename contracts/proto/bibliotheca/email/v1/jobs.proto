@@ -10,9 +10,10 @@ import "bibliotheca/common/v1/envelope.proto";
 // This job holds an address and sometimes a secret link (ADR 0022): never log it or keep it after sending.
 message SendRequested {
   bibliotheca.common.v1.Envelope envelope = 1;
-  string account_id = 2; // UUIDv7
+  string account_id = 2; // UUIDv7; empty when the address may have no account, as with an invitation
   string to = 3; // the address to write to
   string template = 4; // template code, such as verify_email
   string language = 5; // BCP 47
   optional string link = 6; // the secret link, for templates that have one
+  map<string, string> values = 7; // what the words name, such as tenant_name, for templates that do
 }
