@@ -125,6 +125,35 @@ class AttacksTest extends IntegrationTest {
   }
 
   @Test
+  void noSignInWithTheOldPasswordOutlivesAReset() throws Exception {
+    for (int round = 0; round < 8; round++) {
+      String email = verified();
+      post("/v1/password-reset-links", json("email", email));
+      String link = token(email);
+      List<HttpResponse<String>> signIns;
+      try (ExecutorService other = Executors.newSingleThreadExecutor()) {
+        int pause = 5 * round;
+        Future<?> reset =
+            other.submit(() -> {
+              Thread.sleep(pause);
+              reset(link, "a password only the owner knows");
+              return null;
+            });
+        signIns = atOnce(4, () -> signIn(email, PASSWORD));
+        reset.get();
+      }
+      for (HttpResponse<String> r : signIns) {
+        if (r.statusCode() == 201) {
+          String refresh = body(r).get("refresh_token").asString();
+          assertThat(post("/v1/tokens", json("refresh_token", refresh)).statusCode())
+              .as("a session from the old password, after the reset")
+              .isEqualTo(401);
+        }
+      }
+    }
+  }
+
+  @Test
   void rightSignInsAtTheSameMomentAfterAFailureAllWork() throws Exception {
     String email = verified();
     signIn(email, "a typing mistake");

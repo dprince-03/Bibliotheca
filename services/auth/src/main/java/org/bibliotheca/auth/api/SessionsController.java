@@ -1,5 +1,6 @@
 package org.bibliotheca.auth.api;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.time.Instant;
@@ -33,12 +34,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class SessionsController {
 
-  /** {@code device_name} is optional, chosen by the app, such as "Firefox on Linux". */
-  record SignIn(String email, String password, String deviceName) {}
+  /**
+   * {@code device_name} is optional, chosen by the app, such as "Firefox on Linux". {@code
+   * device_token} is what an earlier two-step sign-in gave this device, if it was remembered.
+   */
+  record SignIn(String email, String password, String deviceName, String deviceToken) {}
 
   record Refresh(String refreshToken) {}
 
-  record TwoStepCode(String challenge, String code, String deviceName) {}
+  record TwoStepCode(String challenge, String code, String deviceName, Boolean rememberDevice) {}
 
   record SessionView(
       String id,
@@ -63,8 +67,16 @@ class SessionsController {
   /** Two-step sign-in is on: send a code with this challenge. */
   record ChallengeBody(boolean mfaRequired, String challenge, long expiresIn) {}
 
+  /** The device fields are there only when this sign-in had the device remembered. */
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   record TokenPair(
-      String sessionId, String accessToken, String tokenType, long expiresIn, String refreshToken) {
+      String sessionId,
+      String accessToken,
+      String tokenType,
+      long expiresIn,
+      String refreshToken,
+      String deviceToken,
+      Long deviceTokenExpiresIn) {
 
     static TokenPair of(Sessions.Tokens tokens) {
       return new TokenPair(
@@ -72,7 +84,9 @@ class SessionsController {
           tokens.accessToken(),
           "Bearer",
           tokens.expiresIn(),
-          tokens.refreshToken());
+          tokens.refreshToken(),
+          tokens.device() == null ? null : tokens.device().token(),
+          tokens.device() == null ? null : tokens.device().expiresIn());
     }
   }
 
@@ -88,7 +102,8 @@ class SessionsController {
    */
   @PostMapping("/v1/sessions")
   ResponseEntity<?> signIn(@RequestBody SignIn body) {
-    return switch (sessions.signIn(body.email(), body.password(), body.deviceName())) {
+    return switch (sessions.signIn(
+        body.email(), body.password(), body.deviceName(), body.deviceToken())) {
       case Sessions.Tokens tokens -> created(tokens);
       case Sessions.Challenge challenge ->
           ResponseEntity.accepted()
@@ -100,7 +115,12 @@ class SessionsController {
   /** Public: the challenge is the proof of the password. */
   @PostMapping("/v1/sessions/two-step")
   ResponseEntity<TokenPair> twoStep(@RequestBody TwoStepCode body) {
-    return created(sessions.completeTwoStep(body.challenge(), body.code(), body.deviceName()));
+    return created(
+        sessions.completeTwoStep(
+            body.challenge(),
+            body.code(),
+            body.deviceName(),
+            Boolean.TRUE.equals(body.rememberDevice())));
   }
 
   private static ResponseEntity<TokenPair> created(Sessions.Tokens tokens) {

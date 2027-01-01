@@ -38,6 +38,7 @@ public class CleanUp {
         Timestamp.from(now));
     Timestamp expired = Timestamp.from(now.minus(EXPIRED_FOR));
     jdbc.update("delete from mfa_challenges where expires_at < ?", expired);
+    jdbc.update("delete from trusted_devices where expires_at < ?", expired);
     jdbc.update("delete from password_resets where expires_at < ?", expired);
     jdbc.update("delete from email_verifications where expires_at < ?", expired);
   }

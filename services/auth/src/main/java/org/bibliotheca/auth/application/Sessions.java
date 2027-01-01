@@ -31,8 +31,16 @@ public class Sessions {
   public sealed interface SignInResult {}
 
   /** A short access token and a refresh token for the next one. */
-  public record Tokens(UUID sessionId, String accessToken, long expiresIn, String refreshToken)
+  public record Tokens(
+      UUID sessionId,
+      String accessToken,
+      long expiresIn,
+      String refreshToken,
+      RememberedDevice device)
       implements SignInResult {}
+
+  /** The token that lets a device skip the code at sign-in; null when it is not remembered. */
+  public record RememberedDevice(String token, long expiresIn) {}
 
   /** The token to send with the app or backup code, to {@code POST /v1/sessions/two-step}. */
   public record Challenge(String token, long expiresIn) implements SignInResult {}
@@ -43,8 +51,12 @@ public class Sessions {
   /** Wrong codes before a challenge stops working and the password is needed again. */
   public static final int CHALLENGE_ATTEMPTS = 5;
 
+  /** How long a device skips the code, counted from the code (decided 2027-01-01). */
+  public static final Duration DEVICE_REMEMBERED_FOR = Duration.ofDays(30);
+
   private final Credentials credentials;
   private final SessionStore sessions;
+  private final TrustedDevices devices;
   private final SignInFailures failures;
   private final TwoStep twoStep;
   private final RoleGrants roles;
@@ -65,6 +77,7 @@ public class Sessions {
   public Sessions(
       Credentials credentials,
       SessionStore sessions,
+      TrustedDevices devices,
       SignInFailures failures,
       TwoStep twoStep,
       RoleGrants roles,
@@ -80,6 +93,7 @@ public class Sessions {
       Clock clock) {
     this.credentials = credentials;
     this.sessions = sessions;
+    this.devices = devices;
     this.failures = failures;
     this.twoStep = twoStep;
     this.roles = roles;
@@ -103,11 +117,13 @@ public class Sessions {
   private record Refused(SignInRefused refusal) implements Outcome {}
 
   /**
+   * @param deviceToken from an earlier two-step sign-in on this device, or null
    * @return tokens, or a challenge when the account has two-step sign-in on
    * @throws SignInRefused {@code SIGN_IN_FAILED}, {@code SIGN_IN_LOCKED} or {@code
    *     ACCOUNT_SUSPENDED}
    */
-  public SignInResult signIn(String rawEmail, String rawPassword, String rawDeviceName) {
+  public SignInResult signIn(
+      String rawEmail, String rawPassword, String rawDeviceName, String deviceToken) {
     String deviceName = DeviceName.clean(rawDeviceName).orElse(null);
     Optional<EmailAddress> parsed = EmailAddress.parse(rawEmail);
     if (parsed.isEmpty()
@@ -149,13 +165,14 @@ public class Sessions {
               if (credential.suspendedAt() != null) {
                 return new Refused(new SignInRefused(Reason.ACCOUNT_SUSPENDED));
               }
-              if (twoStep.on(credential.accountId())) {
+              if (twoStep.on(credential.accountId())
+                  && !remembered(credential.accountId(), deviceToken, now)) {
                 String token = SecretToken.create();
                 challenges.create(
                     SecretToken.hash(token), credential.accountId(), now.plus(CHALLENGE_LIFETIME));
                 return new Started(new Challenge(token, CHALLENGE_LIFETIME.toSeconds()));
               }
-              return new Started(start(credential, now, false, deviceName));
+              return new Started(start(credential, now, false, deviceName, null));
             }));
     return switch (outcome) {
       case Started started -> started.result();
@@ -164,12 +181,33 @@ public class Sessions {
   }
 
   /**
+   * Whether the device may skip the code. Never for someone with a role in an organisation: staff
+   * enter a code at every sign-in (ACC-03). A session that skips it does not count as two-step.
+   */
+  private boolean remembered(UUID accountId, String deviceToken, Instant now) {
+    return deviceToken != null
+        && deviceToken.length() <= 100
+        && roles.all(accountId).isEmpty()
+        && devices.trusts(accountId, SecretToken.hash(deviceToken), now);
+  }
+
+  private RememberedDevice remember(UUID accountId, Instant now) {
+    if (!roles.all(accountId).isEmpty()) {
+      return null; // staff: it would never be used
+    }
+    String token = SecretToken.create();
+    devices.add(SecretToken.hash(token), accountId, now.plus(DEVICE_REMEMBERED_FOR));
+    return new RememberedDevice(token, DEVICE_REMEMBERED_FOR.toSeconds());
+  }
+
+  /**
    * The second step: an app code or a backup code for a challenge from {@link #signIn}.
    *
    * @throws SignInRefused {@code MFA_CODE_INVALID} (try again), {@code MFA_LOCKED} (too many wrong
    *     codes) or {@code MFA_CHALLENGE_INVALID} (sign in again)
    */
-  public Tokens completeTwoStep(String challengeToken, String code, String rawDeviceName) {
+  public Tokens completeTwoStep(
+      String challengeToken, String code, String rawDeviceName, boolean rememberDevice) {
     String deviceName = DeviceName.clean(rawDeviceName).orElse(null);
     if (challengeToken == null || challengeToken.length() > 100) {
       throw new SignInRefused(Reason.MFA_CHALLENGE_INVALID);
@@ -203,7 +241,8 @@ public class Sessions {
             return new Refused(new SignInRefused(Reason.MFA_CODE_INVALID));
           }
           challenges.markUsed(hash, now);
-          return new Started(start(credential.get(), now, true, deviceName));
+          RememberedDevice device = rememberDevice ? remember(accountId, now) : null;
+          return new Started(start(credential.get(), now, true, deviceName, device));
         });
     return switch (outcome) {
       case Started started -> (Tokens) started.result();
@@ -255,7 +294,8 @@ public class Sessions {
                       context.tenantId(),
                       context.roles()),
                   tokens.lifetimeSeconds(),
-                  next));
+                  next,
+                  null));
         });
     return switch (outcome) {
       case Started started -> (Tokens) started.result();
@@ -359,15 +399,23 @@ public class Sessions {
             .toList());
   }
 
-  /** Signs out every session but this one ("sign out everywhere else"). */
+  /**
+   * Signs out every session but this one ("sign out everywhere else"). Every remembered device
+   * needs a code again: the person may have lost one of them.
+   */
   public void signOutOthers(UUID accountId, UUID current) {
-    transactions.executeWithoutResult(status ->
-        sessions.endAllExcept(
-            accountId, current, SessionStore.EndReason.SIGNED_OUT, clock.instant()));
+    transactions.executeWithoutResult(status -> {
+      sessions.endAllExcept(accountId, current, SessionStore.EndReason.SIGNED_OUT, clock.instant());
+      devices.forgetAll(accountId);
+    });
   }
 
   private Tokens start(
-      Credentials.Credential credential, Instant now, boolean passedTwoStep, String deviceName) {
+      Credentials.Credential credential,
+      Instant now,
+      boolean passedTwoStep,
+      String deviceName,
+      RememberedDevice device) {
     UUID sessionId = Ids.newId();
     String refreshToken = SecretToken.create();
     sessions.create(
@@ -385,7 +433,8 @@ public class Sessions {
             null,
             List.of()),
         tokens.lifetimeSeconds(),
-        refreshToken);
+        refreshToken,
+        device);
   }
 
   private static Refused refusedRefresh() {

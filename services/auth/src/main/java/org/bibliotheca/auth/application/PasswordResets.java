@@ -29,6 +29,7 @@ public class PasswordResets {
   private final SignInFailures failures;
   private final MfaChallenges challenges;
   private final MfaFactors factors;
+  private final TrustedDevices devices;
   private final MessageLimits limits;
   private final AccountMessages messages;
   private final AuditTrail audit;
@@ -44,6 +45,7 @@ public class PasswordResets {
       SignInFailures failures,
       MfaChallenges challenges,
       MfaFactors factors,
+      TrustedDevices devices,
       MessageLimits limits,
       AccountMessages messages,
       AuditTrail audit,
@@ -57,6 +59,7 @@ public class PasswordResets {
     this.failures = failures;
     this.challenges = challenges;
     this.factors = factors;
+    this.devices = devices;
     this.limits = limits;
     this.messages = messages;
     this.audit = audit;
@@ -113,6 +116,11 @@ public class PasswordResets {
             return false;
           }
           Credentials.Credential c = credential.get();
+          // Wait for sign-ins under way with the old password, so that what they start is ended
+          // below. New ones wait for this to finish, and then need the new password.
+          byte[] addressHash = SecretToken.hash(c.email().key());
+          failures.lock(addressHash);
+          challenges.endAll(c.accountId());
           credentials.changePassword(c.accountId(), hash);
           if (c.verifiedAt() == null) {
             credentials.markVerified(c.accountId(), now); // the link proved the address
@@ -121,8 +129,8 @@ public class PasswordResets {
             factors.remove(c.accountId());
           }
           sessions.endAll(c.accountId(), SessionStore.EndReason.PASSWORD_RESET, now);
-          challenges.endAll(c.accountId());
-          failures.clear(SecretToken.hash(c.email().key()));
+          devices.forgetAll(c.accountId());
+          failures.clear(addressHash);
           audit.recorded("auth.password.reset", c.accountId());
           AfterCommit.run(() -> messages.passwordChanged(c.accountId(), c.email()));
           return true;

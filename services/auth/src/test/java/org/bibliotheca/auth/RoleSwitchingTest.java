@@ -130,6 +130,29 @@ class RoleSwitchingTest extends IntegrationTest {
   }
 
   @Test
+  void staffEnterACodeAtEverySignInEvenOnARememberedDevice() throws Exception {
+    Staff staff = staffWithTwoStep();
+    CLOCK.advance(Duration.ofSeconds(60));
+    JsonNode asReader = finish(staff);
+    String device = asReader.get("device_token").asString();
+    HttpResponse<String> skipped = signInOn(staff.email, device);
+    assertThat(skipped.statusCode()).as("still only a reader").isEqualTo(201);
+
+    UUID library = UUID.randomUUID();
+    grant(staff.accountId, library, "librarian");
+    awaitRoles(staff, 1);
+
+    HttpResponse<String> switched = switchTo(access(json(skipped)), library);
+    assertThat(switched.statusCode()).as("that sign-in had no code").isEqualTo(403);
+    assertThat(json(switched).get("code").asString()).isEqualTo("TWO_STEP_REQUIRED");
+    assertThat(signInOn(staff.email, device).statusCode()).isEqualTo(202);
+    CLOCK.advance(Duration.ofSeconds(60));
+    JsonNode asStaff = finish(staff);
+    assertThat(asStaff.has("device_token")).as("staff devices are not remembered").isFalse();
+    assertThat(switchTo(access(asStaff), library).statusCode()).isEqualTo(200);
+  }
+
+  @Test
   void needsAToken() throws Exception {
     assertThat(call("GET", "/v1/me/roles", null, null).statusCode()).isEqualTo(401);
     assertThat(
@@ -139,7 +162,32 @@ class RoleSwitchingTest extends IntegrationTest {
 
   // Helpers
 
-  private record Staff(UUID accountId, String access, String refresh) {}
+  private record Staff(
+      UUID accountId, String access, String refresh, String email, byte[] secret) {}
+
+  /** Signs in with a code, asking for the device to be remembered. */
+  private JsonNode finish(Staff staff) throws Exception {
+    return json(
+        post(
+            "/v1/sessions/two-step",
+            "{\"challenge\":\""
+                + json(signIn(staff.email)).get("challenge").asString()
+                + "\",\"code\":\""
+                + code(staff.secret)
+                + "\",\"remember_device\":true}"));
+  }
+
+  private HttpResponse<String> signInOn(String email, String device) throws Exception {
+    return post(
+        "/v1/sessions",
+        "{\"email\":\""
+            + email
+            + "\",\"password\":\""
+            + PASSWORD
+            + "\",\"device_token\":\""
+            + device
+            + "\"}");
+  }
 
   /** An account with two-step sign-in on, signed in with it. */
   private Staff staffWithTwoStep() throws Exception {
@@ -161,7 +209,9 @@ class RoleSwitchingTest extends IntegrationTest {
     return new Staff(
         UUID.fromString(decoder.decode(access(tokens)).getSubject()),
         access(tokens),
-        tokens.get("refresh_token").asString());
+        tokens.get("refresh_token").asString(),
+        email,
+        secret);
   }
 
   private void awaitRoles(Staff staff, int tenants) {
