@@ -67,7 +67,9 @@ class SigningKeysTest extends IntegrationTest {
     assertThat(rows).hasSize(1);
     byte[] sealed = (byte[]) rows.getFirst().get("private_jwk_sealed");
     assertThat(sealed[0]).isEqualTo((byte) 1);
-    assertThat(new String(sealed, StandardCharsets.ISO_8859_1)).doesNotContain("\"d\"", "RSA");
+    // Long enough not to turn up by chance: sealed bytes are random, and "RSA" alone did once.
+    assertThat(new String(sealed, StandardCharsets.ISO_8859_1))
+        .doesNotContain("\"d\":\"", "\"kty\":\"RSA\"", keys.signingKey().orElseThrow().getKeyID());
     assertThat((String) rows.getFirst().get("pub")).doesNotContain("\"d\"");
   }
 
