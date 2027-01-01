@@ -41,14 +41,14 @@ class JdbcSessions implements SessionStore {
 
   @Override
   public Optional<RefreshToken> lockByRefreshToken(byte[] hash) {
-    // The session row is locked: two refreshes with one token run one after the other, so the
-    // second always sees the first's use.
+    // Both rows are locked. With only the session locked, a refresh that waited for another would
+    // still read the token as it was before, unused, and one token would work many times.
     return jdbc
         .query(
             "select s.id, s.account_id, s.created_at, s.last_used_at, s.ended_at, s.two_step,"
                 + " s.device_name, s.tenant_id, t.used_at"
                 + " from refresh_tokens t join sessions s on s.id = t.session_id"
-                + " where t.token_hash = ? for update of s",
+                + " where t.token_hash = ? for update",
             (rs, n) -> new RefreshToken(session(rs), instant(rs, "used_at")),
             hash)
         .stream()
@@ -132,6 +132,14 @@ class JdbcSessions implements SessionStore {
   @Override
   public void setTenant(UUID sessionId, UUID tenantIdOrNull) {
     jdbc.update("update sessions set tenant_id = ? where id = ?", tenantIdOrNull, sessionId);
+  }
+
+  @Override
+  public void endTwoStep(UUID accountId) {
+    jdbc.update(
+        "update sessions set two_step = false, tenant_id = null"
+            + " where account_id = ? and ended_at is null",
+        accountId);
   }
 
   @Override

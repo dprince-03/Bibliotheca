@@ -20,6 +20,7 @@ public class Accounts {
   private final Credentials credentials;
   private final EmailVerifications verifications;
   private final NewPasswords passwords;
+  private final MessageLimits limits;
   private final AccountMessages messages;
   private final AccountEvents events;
   private final Links links;
@@ -30,6 +31,7 @@ public class Accounts {
       Credentials credentials,
       EmailVerifications verifications,
       NewPasswords passwords,
+      MessageLimits limits,
       AccountMessages messages,
       AccountEvents events,
       Links links,
@@ -38,6 +40,7 @@ public class Accounts {
     this.credentials = credentials;
     this.verifications = verifications;
     this.passwords = passwords;
+    this.limits = limits;
     this.messages = messages;
     this.events = events;
     this.links = links;
@@ -67,10 +70,13 @@ public class Accounts {
     transactions.executeWithoutResult(status -> {
       if (!credentials.add(accountId, email, hash)) {
         UUID owner = credentials.byEmail(email).orElseThrow().accountId();
-        AfterCommit.run(() -> messages.alreadyRegistered(owner, email));
+        if (limits.allow(owner, MessageLimits.Type.ALREADY_REGISTERED, clock.instant())) {
+          AfterCommit.run(() -> messages.alreadyRegistered(owner, email));
+        }
         return;
       }
       events.registered(accountId);
+      limits.allow(accountId, MessageLimits.Type.VERIFY_EMAIL, clock.instant()); // the first
       String link = issueVerification(accountId);
       AfterCommit.run(() -> messages.verifyEmail(accountId, email, link));
     });
@@ -78,7 +84,8 @@ public class Accounts {
 
   /**
    * Sends a new verification link, if the address has an unverified account. The answer is the same
-   * whatever the address, so it reveals nothing.
+   * whatever the address, so it reveals nothing. Past the limit nothing is sent and the last link
+   * keeps working.
    */
   public void resendVerification(String rawEmail) {
     EmailAddress.parse(rawEmail)
@@ -87,6 +94,9 @@ public class Accounts {
                 credentials
                     .byEmail(email)
                     .filter(c -> c.verifiedAt() == null)
+                    .filter(c ->
+                        limits.allow(
+                            c.accountId(), MessageLimits.Type.VERIFY_EMAIL, clock.instant()))
                     .ifPresent(c -> {
                       String link = issueVerification(c.accountId());
                       AfterCommit.run(() -> messages.verifyEmail(c.accountId(), c.email(), link));

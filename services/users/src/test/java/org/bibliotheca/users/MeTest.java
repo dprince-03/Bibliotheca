@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import bibliotheca.auth.v1.Events.AccountRegistered;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
 import org.bibliotheca.platform.ids.Ids;
 import org.junit.jupiter.api.Test;
@@ -50,6 +51,28 @@ class MeTest extends IntegrationTest {
 
     assertThat(call("GET", "/v1/me", account, null).statusCode()).isEqualTo(200);
     assertThat(exists(account)).isTrue();
+  }
+
+  @Test
+  void refusesNamesThatMisleadAndHugeLanguages() throws Exception {
+    UUID account = Ids.newId();
+    for (String name : List.of("Ada\\u202egnp.exe", "\\u200b\\u200b", "a\\u0000b", "\\ud800")) {
+      HttpResponse<String> response =
+          call("PATCH", "/v1/me", account, "{\"display_name\":\"" + name + "\"}");
+      assertThat(response.statusCode()).as(name).isEqualTo(400);
+      assertThat(response.body()).contains("DISPLAY_NAME_INVALID");
+    }
+    HttpResponse<String> huge =
+        call("PATCH", "/v1/me", account, "{\"language\":\"en" + "-aaaaaaaa".repeat(20_000) + "\"}");
+    assertThat(huge.statusCode()).isEqualTo(400);
+
+    for (String name :
+        List.of("أحمد", "👩‍👩‍👧 Ada", "O'Brien")) { // the family emoji holds joiners
+      assertThat(
+              call("PATCH", "/v1/me", account, "{\"display_name\":\"" + name + "\"}").statusCode())
+          .as(name)
+          .isEqualTo(200);
+    }
   }
 
   @Test

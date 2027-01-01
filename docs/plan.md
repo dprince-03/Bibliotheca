@@ -1035,7 +1035,9 @@ Proposed (not agreed):
 
 Explicitly open questions:
 
-- What domain do emails come from? Resend must verify it first.
+- What domain do emails come from? Resend must verify it first. The owner
+  has no domain yet and expects to use a subdomain of it when there is one
+  (2027-01-01). Until then email goes only to the local mail catcher.
 - Should a retry stop once the link in the email has expired? A reset link
   lasts 30 minutes, but the last try is about 7 hours later.
 - Resend accepts an email before the mailbox does. Later bounces reach us
@@ -1049,6 +1051,55 @@ Proposed (not agreed):
   service's own token (ADR 0024) opens nothing from outside.
 - It answers 401, as for any bad token.
 - CORS and the `iss` check wait until the domains are chosen.
+
+### web sign-in (2027-01-01)
+
+Decisions (chosen by the project owner):
+
+- The web app keeps sign-in tokens on its server. The browser holds only a
+  session ID, in a cookie page scripts cannot read (ADR 0025).
+
+Proposed (not agreed):
+
+- The Next.js server keeps the tokens, in Redis. Details are in ADR 0025.
+
+### Remember this device (2027-01-01)
+
+Decisions (chosen by the project owner):
+
+- After a two-step sign-in, a person can choose to have the device
+  remembered. Signing in there again then needs only the password. Not
+  built yet.
+- Turning two-step sign-in on asks for the password again, so a stolen
+  access token cannot lock the owner out.
+
+Proposed (not agreed):
+
+- It lasts 30 days. A password reset, or turning two-step sign-in off,
+  forgets every device.
+- It is for readers. Acting for an organisation still needs a code at
+  sign-in (ACC-03).
+
+### Security testing of slice 1 (2027-01-01)
+
+The owner asked for every API to be attacked, and for the bugs to be fixed.
+The worst were account takeover by signing up with someone else's address,
+endless guessing of two-step codes, a refresh token that worked many times
+at once, flooding a mailbox, and `auth` running out of memory.
+
+Proposed (not agreed):
+
+- The limits in `SECURITY_AND_PRIVACY.md` dated 2027-01-01, a 256 KB limit
+  on bodies at the gateway, and 20 push devices a person.
+- A Java service gets 768 MB, with 40% for its heap. `auth` was measured at
+  about 650 MB under load, and the old 512 MB limit killed it.
+
+Known and accepted for now:
+
+- An access token works until it expires, up to 10 minutes after sign-out
+  or the loss of a role.
+- Anyone can lock sign-in for an address for 15 minutes by guessing. A
+  password reset lifts the lock.
 
 ### Contracts (2026-12-28)
 

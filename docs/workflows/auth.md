@@ -74,6 +74,7 @@ flowchart TD
   s7 --> s8
 ```
 
+- Its owner is told at most 3 times in 30 minutes.
 - Both answers are the same 202, so sign-up never shows who has an account.
 - If the breach check can't be reached, it is skipped.
 
@@ -84,7 +85,7 @@ Started by: anyone.
 ```mermaid
 flowchart TD
   s0(["Request"])
-  s1{"No account, or already<br/>verified?"}
+  s1{"No account, already<br/>verified, or 3 sent in 30<br/>minutes?"}
   s0 --> s1
   r1("202, and nothing is sent")
   s1 -->|Yes| r1
@@ -95,6 +96,9 @@ flowchart TD
   s4(["202"])
   s3 --> s4
 ```
+
+- The 202 is sent first and the rest happens in the background, so the time it takes says nothing.
+- Past the limit, the last link keeps working.
 
 ## Verify an email: `POST /v1/email-verifications`
 
@@ -148,6 +152,7 @@ flowchart TD
 
 - Ten failures in 15 minutes lock the address for 15 minutes. The owner is told by email.
 - An address with no account takes as long and gives the same answer as a wrong password.
+- Only a few passwords are checked at once, because each check needs much memory. A request that waits over a second gets 503 TOO_BUSY. Sign-up and password reset share this limit.
 
 ## Finish with a code: `POST /v1/sessions/two-step`
 
@@ -166,7 +171,7 @@ flowchart TD
   s2 -->|No| r2
   s3{"Is the app code or backup<br/>code right?"}
   s2 -->|Yes| s3
-  r3("401 MFA_CODE_INVALID, and<br/>the try is counted")
+  r3("401 MFA_CODE_INVALID, and<br/>the try is counted; 429<br/>MFA_LOCKED after 10")
   s3 -->|No| r3
   s4["Use up the code and the<br/>challenge"]
   s3 -->|Yes| s4
@@ -177,6 +182,8 @@ flowchart TD
   s7(["201 with an access token<br/>and a refresh token"])
   s6 --> s7
 ```
+
+- Ten wrong codes in 15 minutes, here or in the two-step settings, lock codes for that account for 15 minutes.
 
 ## Stay signed in: `POST /v1/tokens`
 
@@ -290,7 +297,7 @@ Started by: anyone.
 ```mermaid
 flowchart TD
   s0(["Request"])
-  s1{"No account, or a suspended<br/>one?"}
+  s1{"No account, a suspended<br/>one, or 3 sent in 30<br/>minutes?"}
   s0 --> s1
   r1("202, and nothing is sent")
   s1 -->|Yes| r1
@@ -301,6 +308,9 @@ flowchart TD
   s4(["202"])
   s3 --> s4
 ```
+
+- The 202 is sent first and the rest happens in the background, so the time it takes says nothing.
+- Past the limit, the last link keeps working.
 
 ## Set a new password: `POST /v1/password-resets`
 
@@ -330,6 +340,7 @@ flowchart TD
 ```
 
 - Two-step sign-in stays on. A reset proves the mailbox, not the authenticator app.
+- The exception is an address nobody had verified. Someone else may have signed up with it, so the reset turns two-step sign-in off.
 
 ## See two-step status: `GET /v1/mfa`
 
@@ -355,11 +366,17 @@ flowchart TD
   s0 --> s1
   r1("409 MFA_ALREADY_ON")
   s1 -->|No| r1
+  s4{"Is the password right?"}
+  s1 -->|Yes| s4
+  r4("400 PASSWORD_WRONG, and<br/>the try is counted; 429<br/>MFA_LOCKED after 10")
+  s4 -->|No| r4
   s2["Make a secret and save it<br/>as not yet confirmed"]
-  s1 -->|Yes| s2
+  s4 -->|Yes| s2
   s3(["201 with the secret and<br/>the link for a QR code,<br/>shown once"])
   s2 --> s3
 ```
+
+- It asks for the password again, so a stolen access token alone can't lock the owner out.
 
 ## Turn two-step on: `POST /v1/mfa/totp/confirmations`
 
@@ -401,7 +418,7 @@ flowchart TD
   s1 -->|No| r1
   s2{"Is the app code or backup<br/>code right?"}
   s1 -->|Yes| s2
-  r2("400 MFA_CODE_INVALID")
+  r2("400 MFA_CODE_INVALID, and<br/>the try is counted; 429<br/>MFA_LOCKED after 10")
   s2 -->|No| r2
   s3["Remove the app and its<br/>backup codes"]
   s2 -->|Yes| s3
@@ -411,6 +428,7 @@ flowchart TD
   s4 --> s5
 ```
 
+- Sessions acting for an organisation go back to reader, because staff roles need two-step sign-in.
 - It needs a code, so a stolen session alone can't turn it off.
 
 ## Replace backup codes: `POST /v1/mfa/backup-codes`
@@ -426,7 +444,7 @@ flowchart TD
   s1 -->|No| r1
   s2{"Is the app code or backup<br/>code right?"}
   s1 -->|Yes| s2
-  r2("400 MFA_CODE_INVALID")
+  r2("400 MFA_CODE_INVALID, and<br/>the try is counted; 429<br/>MFA_LOCKED after 10")
   s2 -->|No| r2
   s3["Replace the old codes<br/>with ten new ones"]
   s2 -->|Yes| s3

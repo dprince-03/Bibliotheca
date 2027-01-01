@@ -2,6 +2,7 @@ package org.bibliotheca.notification.api;
 
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -59,19 +60,15 @@ class PreferencesController {
   PreferencesBody change(@AuthenticationPrincipal Jwt token, @RequestBody JsonNode patch) {
     checkFields(patch, FIELDS);
     UUID account = TokenClaims.accountId(token);
-    Preferences now = store.of(account);
-    Preferences changed =
-        new Preferences(
-            flag(patch, "push", now.push()),
-            flag(patch, "email", now.email()),
-            quietHours(patch, now.quietHours()));
-    store.save(account, changed);
-    return PreferencesBody.of(changed);
+    return PreferencesBody.of(
+        store.change(
+            account, flag(patch, "push"), flag(patch, "email"), quietHours(patch, account)));
   }
 
-  private static boolean flag(JsonNode patch, String name, boolean current) {
+  /** Null if it was not sent. */
+  private static Boolean flag(JsonNode patch, String name) {
     if (!patch.has(name)) {
-      return current;
+      return null;
     }
     if (!patch.get(name).isBoolean()) {
       throw invalid("FIELD_INVALID", name + " must be true or false.");
@@ -79,23 +76,27 @@ class PreferencesController {
     return patch.get(name).asBoolean();
   }
 
-  /** Null turns them off. A part left out keeps its value, as merge patch asks. */
-  private static QuietHours quietHours(JsonNode patch, QuietHours current) {
+  /**
+   * Null if they were not sent; empty turns them off. A part left out keeps its value, as merge
+   * patch asks.
+   */
+  private Optional<QuietHours> quietHours(JsonNode patch, UUID account) {
     if (!patch.has("quiet_hours")) {
-      return current;
+      return null;
     }
     JsonNode q = patch.get("quiet_hours");
     if (q.isNull()) {
-      return null;
+      return Optional.empty();
     }
     checkFields(q, QUIET_FIELDS);
+    QuietHours current = store.of(account).quietHours();
     LocalTime start = time(q, "start", current == null ? null : current.start());
     LocalTime end = time(q, "end", current == null ? null : current.end());
     ZoneId zone = zone(q, current == null ? null : current.zone());
     if (start.equals(end)) {
       throw invalid("QUIET_HOURS_INVALID", "Quiet hours must start and end at different times.");
     }
-    return new QuietHours(start, end, zone);
+    return Optional.of(new QuietHours(start, end, zone));
   }
 
   private static LocalTime time(JsonNode q, String name, LocalTime current) {

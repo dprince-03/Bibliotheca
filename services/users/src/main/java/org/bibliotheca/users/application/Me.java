@@ -118,7 +118,7 @@ public class Me {
   private static String message(String code) {
     return switch (code) {
       case "DISPLAY_NAME_INVALID" ->
-          "Use 1 to " + Profile.DISPLAY_NAME_MAX + " characters, with no control characters.";
+          "Use 1 to " + Profile.DISPLAY_NAME_MAX + " characters that people can see.";
       case "LANGUAGE_INVALID" -> "Use a language tag such as en or pt-BR.";
       case "COUNTRY_INVALID" -> "Use a two-letter country code such as NG.";
       case "THEME_INVALID" -> "Use one of: " + String.join(", ", Preferences.THEMES) + ".";

@@ -161,8 +161,11 @@ components:
       type: object
       additionalProperties: false
       properties:
-        display_name: { type: [string, 'null'], maxLength: 80 }
-        language: { type: [string, 'null'] }
+        display_name:
+          type: [string, 'null']
+          maxLength: 80
+          description: Needs something people can see; control and text-turning characters are refused
+        language: { type: [string, 'null'], maxLength: 35 }
         country: { type: [string, 'null'], pattern: '^[A-Z]{2}$' }
     Preferences:
       type: object

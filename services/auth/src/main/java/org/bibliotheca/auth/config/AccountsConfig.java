@@ -4,11 +4,13 @@ import io.micrometer.core.instrument.MeterRegistry;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import org.bibliotheca.auth.application.Background;
 import org.bibliotheca.auth.application.BreachedPasswords;
 import org.bibliotheca.auth.application.Links;
 import org.bibliotheca.auth.application.NewPasswords;
 import org.bibliotheca.auth.application.PasswordHasher;
 import org.bibliotheca.auth.application.TokenIssuer;
+import org.bibliotheca.auth.infrastructure.BoundedBackground;
 import org.bibliotheca.auth.infrastructure.HttpAccountMessages;
 import org.bibliotheca.auth.infrastructure.PwnedPasswords;
 import org.bibliotheca.auth.infrastructure.StandInAccountMessages;
@@ -40,6 +42,12 @@ class AccountsConfig {
   @Bean
   NewPasswords newPasswords(PasswordHasher hasher, BreachedPasswords breached) {
     return new NewPasswords(hasher, breached);
+  }
+
+  /** Makes links for people who asked for one. */
+  @Bean
+  Background background() {
+    return new BoundedBackground(2, 500);
   }
 
   /** notification sends the messages (ADR 0022). */

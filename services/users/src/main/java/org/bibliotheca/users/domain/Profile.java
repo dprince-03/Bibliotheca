@@ -16,6 +16,18 @@ public record Profile(String displayName, String language, String country) {
   public static final Profile EMPTY = new Profile(null, null, null);
   public static final int DISPLAY_NAME_MAX = 80;
 
+  /** RFC 5646 asks software to accept at least this much; real tags are far shorter. */
+  public static final int LANGUAGE_MAX = 35;
+
+  /**
+   * Control characters, halves of a character, line breaks, and the characters that turn text
+   * around. A name with one of those can make the words next to it read as something else.
+   */
+  private static final Pattern UNSAFE =
+      Pattern.compile("[\\p{Cc}\\p{Cs}\\p{Zl}\\p{Zp}\\x{202A}-\\x{202E}\\x{2066}-\\x{2069}]");
+
+  private static final Pattern VISIBLE = Pattern.compile("[^\\p{C}\\p{Z}]");
+
   private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2,3}(-[A-Za-z0-9]{2,8})*");
   private static final Pattern COUNTRY = Pattern.compile("[A-Z]{2}");
 
@@ -23,14 +35,14 @@ public record Profile(String displayName, String language, String country) {
   public Optional<String> problem() {
     if (displayName != null) {
       int length = displayName.codePointCount(0, displayName.length());
-      if (displayName.isBlank() || length > DISPLAY_NAME_MAX) {
-        return Optional.of("DISPLAY_NAME_INVALID");
-      }
-      if (displayName.chars().anyMatch(Character::isISOControl)) {
+      if (length > DISPLAY_NAME_MAX
+          || !VISIBLE.matcher(displayName).find()
+          || UNSAFE.matcher(displayName).find()) {
         return Optional.of("DISPLAY_NAME_INVALID");
       }
     }
-    if (language != null && !LANGUAGE.matcher(language).matches()) {
+    if (language != null
+        && (language.length() > LANGUAGE_MAX || !LANGUAGE.matcher(language).matches())) {
       return Optional.of("LANGUAGE_INVALID");
     }
     if (country != null && !COUNTRY.matcher(country).matches()) {

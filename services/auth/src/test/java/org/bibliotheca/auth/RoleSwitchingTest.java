@@ -146,7 +146,10 @@ class RoleSwitchingTest extends IntegrationTest {
     String email = account();
     String first = access(json(signIn(email)));
     byte[] secret =
-        base32(json(call("POST", "/v1/mfa/totp", first, null)).get("secret").asString());
+        base32(
+            json(call("POST", "/v1/mfa/totp", first, "{\"password\":\"" + PASSWORD + "\"}"))
+                .get("secret")
+                .asString());
     call("POST", "/v1/mfa/totp/confirmations", first, "{\"code\":\"" + code(secret) + "\"}");
     CLOCK.advance(Duration.ofSeconds(60));
     String challenge = json(signIn(email)).get("challenge").asString();

@@ -21,9 +21,9 @@ paths:
       parameters:
         - { name: tenant_id, in: query, schema: { type: string, format: uuid } }
         - { name: actor_account_id, in: query, schema: { type: string, format: uuid } }
-        - { name: action, in: query, schema: { type: string }, description: An exact action code }
-        - { name: target_type, in: query, schema: { type: string } }
-        - { name: target_id, in: query, schema: { type: string } }
+        - { name: action, in: query, schema: { type: string, maxLength: 200 }, description: An exact action code }
+        - { name: target_type, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: target_id, in: query, schema: { type: string, maxLength: 200 } }
         - { name: from, in: query, schema: { type: string, format: date-time }, description: Occurred at or after }
         - { name: to, in: query, schema: { type: string, format: date-time }, description: Occurred before }
         - $ref: '../common/v1.yaml#/components/parameters/Cursor'

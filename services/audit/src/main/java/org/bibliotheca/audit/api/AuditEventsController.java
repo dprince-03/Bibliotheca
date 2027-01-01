@@ -54,18 +54,24 @@ class AuditEventsController {
       throw new ProblemException(
           400, "VALIDATION_FAILED", "Invalid limit", "limit must be from 1 to 200.");
     }
-    AuditLog.Page page =
-        auditLog.list(
-            new AuditQuery(
-                tenantId,
-                actorAccountId,
-                action,
-                targetType,
-                targetId,
-                from,
-                to,
-                cursor == null ? null : Cursors.decode(cursor),
-                limit));
+    AuditQuery query =
+        new AuditQuery(
+            tenantId,
+            actorAccountId,
+            action,
+            targetType,
+            targetId,
+            from,
+            to,
+            cursor == null ? null : Cursors.decode(cursor),
+            limit);
+    query
+        .problem()
+        .ifPresent(name -> {
+          throw new ProblemException(
+              400, "VALIDATION_FAILED", "Invalid filter", name + " is not a valid value.");
+        });
+    AuditLog.Page page = auditLog.list(query);
     return new AuditEventPage(
         page.items().stream().map(AuditEvent::of).toList(),
         page.next() == null ? null : Cursors.encode(page.next()));

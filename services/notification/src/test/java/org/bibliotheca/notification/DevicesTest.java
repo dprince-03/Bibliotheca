@@ -55,6 +55,17 @@ class DevicesTest extends IntegrationTest {
   }
 
   @Test
+  void keepsTheTwentyUsedLast() throws Exception {
+    register(account, phone, pushToken);
+    for (int i = 0; i < 20; i++) {
+      register(account, UUID.randomUUID(), "push-" + UUID.randomUUID());
+    }
+
+    assertThat(devices(account)).hasSize(20);
+    assertThat(devices(account).toString()).as("the oldest went").doesNotContain(phone.toString());
+  }
+
+  @Test
   void onlyItsOwnerRemovesIt() throws Exception {
     register(account, phone, pushToken);
 

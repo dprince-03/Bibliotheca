@@ -8,6 +8,7 @@ import com.jayway.jsonpath.JsonPath;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 import org.bibliotheca.platform.ids.Ids;
@@ -134,6 +135,30 @@ class AuditServiceTest extends IntegrationTest {
     HttpResponse<String> cursor = get("/v1/audit-events?cursor=not-a-cursor", staffToken(true));
     assertThat(cursor.statusCode()).isEqualTo(400);
     assertThat(JsonPath.<String>read(cursor.body(), "$.code")).isEqualTo("INVALID_CURSOR");
+  }
+
+  @Test
+  void refusesFiltersNoRecordCouldMatch() throws Exception {
+    String farCursor =
+        Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(("+1000000000-12-31T23:59:59Z|" + Ids.newId()).getBytes());
+    for (String query :
+        List.of(
+            "action=%00",
+            "action=Not%20a%20code",
+            "target_type=a%00",
+            "target_id=%00",
+            "target_id=" + "x".repeat(201),
+            "from=-1000000000-01-01T00:00:00Z",
+            "to=%2B1000000000-12-31T00:00:00Z",
+            "cursor=" + farCursor,
+            "action=%F0%28")) {
+      HttpResponse<String> response = get("/v1/audit-events?" + query, staffToken(true));
+      assertThat(response.statusCode()).as(query).isEqualTo(400);
+      assertThat(response.headers().firstValue("Content-Type"))
+          .hasValue("application/problem+json");
+    }
   }
 
   @Test

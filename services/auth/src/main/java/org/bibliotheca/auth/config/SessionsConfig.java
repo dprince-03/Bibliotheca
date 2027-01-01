@@ -2,7 +2,11 @@ package org.bibliotheca.auth.config;
 
 import java.time.Clock;
 import org.bibliotheca.auth.application.AuditTrail;
+import org.bibliotheca.auth.application.Credentials;
 import org.bibliotheca.auth.application.MfaFactors;
+import org.bibliotheca.auth.application.PasswordHasher;
+import org.bibliotheca.auth.application.SessionStore;
+import org.bibliotheca.auth.application.SignInFailures;
 import org.bibliotheca.auth.application.SigningKeys;
 import org.bibliotheca.auth.application.TokenIssuer;
 import org.bibliotheca.auth.application.TwoStep;
@@ -40,7 +44,25 @@ class SessionsConfig {
   /** The app name people see in their authenticator app. */
   @Bean
   TwoStep twoStep(
-      MfaFactors factors, AuditTrail audit, TransactionTemplate transactions, Clock clock) {
-    return new TwoStep(factors, audit, transactions, clock, "Bibliotheca");
+      MfaFactors factors,
+      Credentials credentials,
+      PasswordHasher hasher,
+      SessionStore sessions,
+      SignInFailures failures,
+      SignInThrottle throttle,
+      AuditTrail audit,
+      TransactionTemplate transactions,
+      Clock clock) {
+    return new TwoStep(
+        factors,
+        credentials,
+        hasher,
+        sessions,
+        failures,
+        throttle,
+        audit,
+        transactions,
+        clock,
+        "Bibliotheca");
   }
 }

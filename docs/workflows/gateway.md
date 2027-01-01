@@ -14,7 +14,12 @@ sequenceDiagram
   C->>G: Request to /v1/..., with an access token if signed in
   G->>G: Remove trace and identity headers the client sent
   G->>G: Start a new trace
-  alt Token is bad, expired, wrongly signed or a service's
+  G->>G: Clean the path
+  alt Path hides a slash or an odd character
+    G-->>C: 400
+  else Body is over 256 KB
+    G-->>C: 413
+  else Token is bad, expired, wrongly signed or a service's
     G-->>C: 401
   else Over 600 requests a minute
     G-->>C: 429 with Retry-After
@@ -41,7 +46,7 @@ Started by: any client, signed in or not.
 ```mermaid
 flowchart TD
   s0(["Request"])
-  s1["Remove trace and identity<br/>headers the client sent,<br/>and start a new trace"]
+  s1["Clean the path, remove<br/>trace and identity headers<br/>the client sent, and start<br/>a new trace"]
   s0 --> s1
   s2{"Is there no token, or a<br/>good one?"}
   s1 --> s2
@@ -61,6 +66,7 @@ flowchart TD
   s5 --> s6
 ```
 
+- A path that hides a slash or an odd character gets 400, and a body over 256 KB gets 413.
 - A good token is signed by `auth`, not expired, and made for clients (`aud` is `bibliotheca`). A service's own token is refused.
 - The limit counts per account, or per IP address without a token.
 - If the rate-limit service is down, requests are let through.

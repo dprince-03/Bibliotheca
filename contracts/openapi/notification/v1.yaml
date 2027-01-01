@@ -131,7 +131,7 @@ paths:
       description: >-
         The app sends this after sign-in and each time it starts. The device then belongs to this
         person only, so on a shared phone the one before stops getting messages. One that is not
-        registered again for 270 days is removed (proposed).
+        registered again for 270 days is removed, and so is the oldest past 20 (proposed).
       requestBody:
         required: true
         content:

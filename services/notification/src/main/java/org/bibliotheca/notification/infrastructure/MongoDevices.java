@@ -49,6 +49,16 @@ class MongoDevices implements Devices {
     // A reinstalled app has a new ID but may keep its token: one token, one device.
     devices.deleteMany(
         Filters.and(Filters.eq("push_token", d.pushToken()), Filters.ne("_id", d.id())));
+    List<UUID> tooMany =
+        devices
+            .find(Filters.eq("account_id", d.accountId()))
+            .sort(Sorts.descending("seen_at", "_id"))
+            .skip(MAX)
+            .map(old -> old.get("_id", UUID.class))
+            .into(new ArrayList<>());
+    if (!tooMany.isEmpty()) {
+      devices.deleteMany(Filters.in("_id", tooMany));
+    }
   }
 
   @Override
