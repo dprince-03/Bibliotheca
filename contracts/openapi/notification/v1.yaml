@@ -182,7 +182,7 @@ paths:
       operationId: sendInvitationMessage
       summary: An invitation with a secret link, to an address with perhaps no account (internal)
       description: >-
-        Planned: built in feat/s2-notification. Called by library only, with a service token.
+        Called by library only, with a service token.
         The link is a secret, so it cannot travel in an event (ADR 0022), and the person may not
         have an account yet, so there is no account ID to look the address up by. 202 means the
         queue has it.
@@ -197,6 +197,7 @@ paths:
         '202': { description: Queued }
         '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
         '503': { $ref: '../common/v1.yaml#/components/responses/Problem' }
 components:
   securitySchemes:
@@ -208,7 +209,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: A service token from auth, with audience `notification` and `sub` `auth`
+      description: A service token from auth, with audience `notification`. Each call names the one service that may make it
   schemas:
     PushDevice:
       type: object
@@ -248,11 +249,11 @@ components:
       required: [id, type, payload_ids, created_at, read_at]
       properties:
         id: { type: string, format: uuid }
-        type: { type: string, examples: [new_sign_in] }
+        type: { type: string, examples: [new_sign_in, application_approved, application_rejected, application_needs_information] }
         payload_ids:
           type: object
           additionalProperties: { type: string }
-          description: What it is about. new_sign_in has session_id
+          description: What it is about. new_sign_in has session_id; the application types have tenant_id, the organisation being registered
         created_at: { type: string, format: date-time }
         read_at: { type: [string, 'null'], format: date-time }
     InvitationMessage:
@@ -263,7 +264,9 @@ components:
         email: { type: string, format: email }
         link: { type: string, format: uri }
         tenant_name: { type: string, maxLength: 120 }
-        role: { type: string, enum: [manager, librarian, school_librarian, teacher] }
+        role:
+          type: string
+          enum: [manager, librarian, school_librarian, teacher]
     AccountMessage:
       type: object
       required: [account_id, type, email]
