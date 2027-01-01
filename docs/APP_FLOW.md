@@ -62,7 +62,7 @@ flowchart TD
   use -. events .-> behind
 
   classDef planned stroke-dasharray: 5 5
-  class lib,author,school,review,cat,classes,find,join,buy,print,open,read,email,money,dash,help planned
+  class lib,author,school,review,cat,classes,find,join,buy,print,open,read,money,dash,help planned
 ```
 
 The same story in words:
@@ -126,6 +126,6 @@ sequenceDiagram
 
 Each file shows every call of that API, step by step.
 
-- **Built:** [gateway](workflows/gateway.md), [auth](workflows/auth.md), [users](workflows/users.md), [notification](workflows/notification.md), [audit](workflows/audit.md)
-- **Planned for release 1:** [library](workflows/library.md), [files](workflows/files.md), [books](workflows/books.md), [search](workflows/search.md), [membership](workflows/membership.md), [borrow](workflows/borrow.md), [reading](workflows/reading.md), [notes](workflows/notes.md), [store](workflows/store.md), [inventory](workflows/inventory.md), [payments](workflows/payments.md), [ledger](workflows/ledger.md), [invoice](workflows/invoice.md), [authors](workflows/authors.md), [classroom](workflows/classroom.md), [support](workflows/support.md), [analytics](workflows/analytics.md), [email](workflows/email.md)
+- **Built:** [gateway](workflows/gateway.md), [auth](workflows/auth.md), [users](workflows/users.md), [notification](workflows/notification.md), [email](workflows/email.md), [audit](workflows/audit.md)
+- **Planned for release 1:** [library](workflows/library.md), [files](workflows/files.md), [books](workflows/books.md), [search](workflows/search.md), [membership](workflows/membership.md), [borrow](workflows/borrow.md), [reading](workflows/reading.md), [notes](workflows/notes.md), [store](workflows/store.md), [inventory](workflows/inventory.md), [payments](workflows/payments.md), [ledger](workflows/ledger.md), [invoice](workflows/invoice.md), [authors](workflows/authors.md), [classroom](workflows/classroom.md), [support](workflows/support.md), [analytics](workflows/analytics.md)
 - **Planned after release 1:** [chat](workflows/chat.md), [room](workflows/room.md), [awards](workflows/awards.md), [marketing](workflows/marketing.md), [integrations](workflows/integrations.md), [media](workflows/media.md), [video](workflows/video.md), [voice](workflows/voice.md), [recommendations](workflows/recommendations.md), [translations](workflows/translations.md)

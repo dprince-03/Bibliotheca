@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import bibliotheca.common.v1.EnvelopeOuterClass.Envelope;
 import bibliotheca.email.v1.Events.DeliveryFailed;
 import bibliotheca.email.v1.Jobs.SendRequested;
+import bibliotheca.users.v1.Events.AccountDeleted;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -14,8 +15,13 @@ import java.util.UUID;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.ProducerConfig;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.ByteArrayDeserializer;
+import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
+import org.apache.kafka.common.serialization.StringSerializer;
 import org.bibliotheca.email.application.Deliveries;
 import org.bibliotheca.platform.ids.Ids;
 import org.junit.jupiter.api.AfterEach;
@@ -142,6 +148,36 @@ class SendingTest extends IntegrationTest {
 
     queue(URGENT, new byte[] {1, 2, 3});
     assertThat(rabbit.receive(URGENT + ".dlq", 10_000)).isNotNull();
+  }
+
+  @Test
+  void aDeletedPersonsHistoryIsErased() throws Exception {
+    queue(URGENT, job("new_sign_in", null));
+    await().untilAsserted(() -> assertThat(row()).containsEntry("status", "sent"));
+    Properties p = new Properties();
+    p.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, KAFKA.getBootstrapServers());
+    try (var producer = new KafkaProducer<>(p, new StringSerializer(), new ByteArraySerializer())) {
+      byte[] event =
+          AccountDeleted.newBuilder()
+              .setEnvelope(Envelope.newBuilder().setEventId(Ids.newId().toString()))
+              .setAccountId(account.toString())
+              .build()
+              .toByteArray();
+      producer.send(new ProducerRecord<>("users.account.deleted.v1", event)).get();
+    }
+
+    await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> assertThat(row()).isEmpty());
+  }
+
+  @Test
+  void oldHistoryIsRemoved() {
+    queue(URGENT, job("new_sign_in", null));
+    await().untilAsserted(() -> assertThat(row()).containsEntry("status", "sent"));
+    jdbc.update("update deliveries set created_at = now() - interval '91 days' where id = ?", id);
+
+    deliveries.removeBefore(java.time.Instant.now().minus(Duration.ofDays(90)));
+
+    assertThat(row()).isEmpty();
   }
 
   private byte[] job(String template, String link) {

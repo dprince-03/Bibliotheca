@@ -2,6 +2,12 @@
 
 ## 2027-01-01
 
+- `feat/s1-email`: the `email` service sends the queued emails, with
+  retries, a dead-letter queue, a delivery history and erasure. New event
+  `email.delivery.failed.v1`. Updated `EVENTS_AND_JOBS.md`,
+  `DATA_MODEL.md`, `docs/plan.md`, `docs/BUILD_PLAN.md`, the dead-letter
+  runbook, the `email` workflow, and the `email` README and
+  `PERSONAL_DATA.md`. Marked `feat/s1-notification` merged.
 - New `docs/workflows/`: one file for each API, with a workflow for every
   call, as the owner asked. `APP_FLOW.md` keeps the whole application and
   links to them.

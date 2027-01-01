@@ -47,7 +47,7 @@ flowchart TD
 | [classroom](classroom.md) | Runs classes, assignments and materials for schools | Slice 10 | 8 |
 | [support](support.md) | Handles help requests, reports and appeals | Slice 11 | 4 |
 | [analytics](analytics.md) | Turns events into dashboards | Slice 12 | 2 |
-| [email](email.md) | Sends email and keeps a delivery history | Slice 1, next to build. No public API | 1 |
+| [email](email.md) | Sends email and keeps a delivery history | Built (slice 1). No public API | 1 |
 
 ## Planned after release 1
 

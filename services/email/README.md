@@ -1,6 +1,19 @@
 # email
 
-A runnable shell: it starts, answers `/healthz` and `/readyz`, and has one passing test. No business logic yet.
+Sends the emails `notification` asks for, and keeps a delivery history (slice 1).
+
+- **Two queues**, `email.send.requested.v1.urgent` and `.bulk`, with separate workers, so bulk email never holds up a password reset (NTF-03).
+- **Sent once.** The job's event ID is the row in `deliveries`. The provider gets it too, as `Resend-Idempotency-Key`, for a crash between sending and recording.
+- **Tried again** after 30 s, 2 min, 10 min, 1 h and 6 h if the mail server is down or busy. Then, or at once if trying again can't help, the email is marked failed, `email.delivery.failed.v1` is published and the job goes to the queue's `.dlq` ([runbook](../../docs/runbooks/dead-letter-queue.md)). A job whose address is refused is dropped instead.
+- **Words** are in `src/main/resources/templates/<language>/<template>.txt`, one plain file per email: subject first, and `[Label]` for the button. The text and HTML versions both come from it. A missing language falls back to English.
+- **Erasure** on `users.account.deleted.v1`; every row goes after 90 days.
+- Never logs or stores an address, the words or a link.
+
+Sends over SMTP: Resend in real environments, Mailpit on your machine (read the emails at http://127.0.0.1:8025).
+
+Settings (environment variables): `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD`, `KAFKA_BOOTSTRAP_SERVERS`, `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD`, `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `SMTP_TLS`. For Resend: `smtp.resend.com`, port 465, user `resend`, an API key as the password, and `SMTP_TLS=true`. The service won't start with a password and no TLS.
+
+Metrics: `email_deliveries_total` (by template and outcome), `email_jobs_dead_total` (alert on any) and `email_events_rejected_total`.
 
 | | |
 | --- | --- |
