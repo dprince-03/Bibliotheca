@@ -103,6 +103,20 @@ class StaffInvitationsTest extends IntegrationTest {
   }
 
   @Test
+  void anEarlierLinkStillWorksWhenItsReplacementCannotBeSent() throws Exception {
+    Person owner = owner("Resend");
+    call("POST", INVITATIONS, owner, invite("resend@example.org", "librarian"));
+    String first = tokenSentTo("resend@example.org");
+    notificationStatus = 500;
+    assertThat(call("POST", INVITATIONS, owner, invite("resend@example.org", "manager")).status())
+        .isEqualTo(503);
+    notificationStatus = 202;
+    Answer accepted = accept(Person.reader(), first);
+    assertThat(accepted.status()).isEqualTo(200);
+    assertThat(accepted.body().path("role").asString()).isEqualTo("librarian");
+  }
+
+  @Test
   void onePersonTappingTwiceIsNotRefused() throws Exception {
     call("POST", INVITATIONS, owner("Twice"), invite("twice@example.org", "manager"));
     String token = tokenSentTo("twice@example.org");

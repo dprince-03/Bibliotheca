@@ -82,7 +82,7 @@ public class Invitations {
 
   /**
    * Saved first and sent after, outside the transaction, so no database connection waits for
-   * another service. If it cannot be sent it is removed again: a link nobody has is no use.
+   * another service. If it cannot be sent it is removed again, and the one it replaced works again.
    */
   public Invitation invite(Staff staff, EmailAddress email, String role) {
     staff.owner();
@@ -119,7 +119,11 @@ public class Invitations {
           return new Made(i, tenant);
         });
     if (!messages.send(email, token, made.tenant().name(), role)) {
-      transactions.executeWithoutResult(status -> store.delete(tenantId, made.invitation().id()));
+      transactions.executeWithoutResult(status -> {
+        store.lock(tenantId);
+        store.delete(tenantId, made.invitation().id());
+        store.reopen(tenantId, emailHash, made.invitation().createdAt());
+      });
       throw new Refused(
           Kind.UNAVAILABLE, "INVITATION_NOT_SENT", "It could not be sent. Try again later.");
     }

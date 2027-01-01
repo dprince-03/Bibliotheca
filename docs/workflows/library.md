@@ -380,7 +380,7 @@ flowchart TD
   s4 --> s5
   s6{"Did notification take<br/>it?"}
   s5 --> s6
-  r6("503 INVITATION_NOT_SENT,<br/>and nothing is kept")
+  r6("503 INVITATION_NOT_SENT,<br/>and any earlier link<br/>still works")
   s6 -->|No| r6
   s7(["201 with the invitation"])
   s6 -->|Yes| s7

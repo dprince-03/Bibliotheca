@@ -63,6 +63,21 @@ class JdbcInvitations implements InvitationStore {
   }
 
   @Override
+  public void reopen(UUID tenantId, byte[] emailHash, Instant revokedAt) {
+    jdbc.sql(
+            "update staff_invitations set revoked_at = null"
+                + " where tenant_id = :tenant and email_hash = :hash and revoked_at = :at"
+                + " and accepted_at is null and not exists (select 1 from staff_invitations"
+                + " where tenant_id = :tenant and email_hash = :hash"
+                + OPEN
+                + ")")
+        .param("tenant", tenantId)
+        .param("hash", emailHash)
+        .param("at", JdbcApplications.utc(revokedAt))
+        .update();
+  }
+
+  @Override
   public void create(Invitation i, byte[] emailHash, byte[] tokenHash, UUID invitedBy) {
     jdbc.sql(
             "insert into staff_invitations (id, tenant_id, role, email_hash, email_hint,"

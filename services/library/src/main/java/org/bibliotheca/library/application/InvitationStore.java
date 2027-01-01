@@ -30,6 +30,9 @@ public interface InvitationStore {
   /** Revokes the open invitation for the address, if there is one. */
   void revokeOpen(UUID tenantId, byte[] emailHash, Instant now);
 
+  /** Undoes revokeOpen made at that time, unless a newer one is open. */
+  void reopen(UUID tenantId, byte[] emailHash, Instant revokedAt);
+
   void create(Invitation invitation, byte[] emailHash, byte[] tokenHash, UUID invitedBy);
 
   /** For an invitation nobody was told about. */
