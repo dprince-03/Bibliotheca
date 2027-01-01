@@ -14,10 +14,12 @@ public class Notifications {
   static final String NEW_SIGN_IN = "new_sign_in";
 
   private final Inbox inbox;
+  private final PreferenceStore preferences;
   private final Clock clock;
 
-  Notifications(Inbox inbox, Clock clock) {
+  Notifications(Inbox inbox, PreferenceStore preferences, Clock clock) {
     this.inbox = inbox;
+    this.preferences = preferences;
     this.clock = clock;
   }
 
@@ -40,5 +42,6 @@ public class Notifications {
   /** The account was deleted after its 30-day wait: everything kept about the person goes. */
   public void erase(UUID accountId) {
     inbox.erase(accountId);
+    preferences.erase(accountId);
   }
 }

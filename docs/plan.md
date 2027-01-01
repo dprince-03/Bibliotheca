@@ -993,6 +993,11 @@ Proposed (not agreed):
   read" names the newest message the person saw, so later ones stay unread.
 - Repeated events are caught by a unique index on the event ID, not a
   processed-events collection: the platform library's needs PostgreSQL.
+- Preferences are one switch for push and one for email, for optional
+  messages, plus quiet hours in a named time zone. Choices per kind of
+  message wait until a slice has optional messages.
+- Quiet hours hold every push until they end, required ones too. Email and
+  in-app messages are silent and never wait.
 
 Explicitly open questions:
 

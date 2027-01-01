@@ -5,6 +5,7 @@ Decides who is told, on which channel and when (slice 1, being built on `feat/s1
 - **Messages from `auth`** (`POST /v1/internal/account-messages`, ADR 0022): verify email, already registered, sign-in locked, reset password, password changed. Queued for the `email` service as urgent; 202 only once RabbitMQ has the job. Takes a service token from `auth` and nothing else.
 - **Inbox** (`GET /v1/inbox`, `PATCH /v1/inbox/{id}`, `POST /v1/inbox/reads`): in-app messages, kept 90 days. Each holds a type and IDs; the client writes the words and opens the right screen (NTF-04).
 - **New sign-in**, from `auth.session.started.v1`: in the app. Its email waits for a way to ask `auth` for the address (`docs/plan.md`, open question).
+- **Preferences** (`GET`/`PATCH /v1/preferences`, NTF-02): push and email on or off for optional messages, and quiet hours in the person's time zone. Required messages and the in-app list can't be turned off. Quiet hours hold push only, because nothing else makes a sound. No message uses push yet (slice 5), so nothing waits for them so far.
 - **Erasure** on `users.account.deleted.v1`: everything about the person goes.
 - Handling an event twice changes nothing (a unique index on the event ID), so there is no processed-events collection.
 
