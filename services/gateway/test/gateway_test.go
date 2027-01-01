@@ -80,9 +80,49 @@ func TestUnknownPathIsAProblem(t *testing.T) {
 	assertProblem(t, mustGet(t, "/v1/no-such-thing?email=someone@example.com", nil), 404, "NOT_FOUND", "/v1/no-such-thing")
 }
 
+// Services refuse such paths too, but the gateway must not lean on that.
+func TestCleansOrRefusesOddPaths(t *testing.T) {
+	for path, want := range map[string]int{
+		"/v1/search/../internal/service-tokens":     404,
+		"/v1/search/%2e%2e/internal/service-tokens": 404,
+		"/v1//internal/service-tokens":              404,
+		"/v1/search/..%2finternal":                  400,
+		"/v1/search/..%5cinternal":                  400,
+		"/v1/search;/../internal":                   404,
+		"/v1/search/%00":                            400,
+		"/v1/search/a;b":                            400,
+		"/v1/search/a%3Bb":                          400,
+		"/v1/search/a%0ab":                          400,
+		"/v1/search/%252e%252e/internal":            400,
+	} {
+		resp := mustGet(t, path, nil)
+		if resp.StatusCode != want || resp.Header.Get("Content-Type") != "application/problem+json" {
+			t.Errorf("%s: got %d %s, want %d as a problem", path, resp.StatusCode, resp.Header.Get("Content-Type"), want)
+		}
+	}
+}
+
 func TestInternalPathsAreNotRouted(t *testing.T) {
 	for _, path := range []string{"/v1/internal/service-tokens", "/v1/internal/account-messages"} {
 		assertProblem(t, mustGet(t, path, nil), 404, "NOT_FOUND", path)
+	}
+}
+
+func TestRefusesALargeBody(t *testing.T) {
+	post := func(size int) *http.Response {
+		resp, err := http.Post(gateway+"/v1/search", "application/json", strings.NewReader(strings.Repeat("a", size)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp
+	}
+	for _, size := range []int{300 << 10, 900 << 10, 5 << 20} {
+		assertProblem(t, post(size), 413, "PAYLOAD_TOO_LARGE", "/v1/search")
+	}
+	resp := post(200 << 10)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Errorf("200 KB: status %d, want 200", resp.StatusCode)
 	}
 }
 

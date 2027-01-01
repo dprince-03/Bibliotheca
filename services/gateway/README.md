@@ -15,6 +15,7 @@ The public entry point: Envoy configuration, not code (ADR 0016, proposed). Ship
 - **Verified claims:** `sub` is forwarded as `x-account-id` and `tenant_id` as `x-tenant-id` ([docs/API.md](../../docs/API.md)). Copies sent by a client are removed before anything else runs.
 - **Traces:** `traceparent`, `tracestate` and `baggage` from clients are removed before tracing starts, so the gateway always starts a new trace. Spans go to the OpenTelemetry Collector.
 - **Rate limits:** 600 requests a minute per account, or per IP address without a token. Counted by Envoy's rate-limit service in Redis; the limits are in `ratelimit/config.yaml`. Responses carry `X-RateLimit-*` headers, and a 429 carries `Retry-After`. If the rate-limit service is down, requests are let through.
+- **Paths and bodies:** `..` and `//` are resolved before routing. A path with an encoded slash, a semicolon, a control character or an encoded percent sign gets 400. Envoy refuses some of these before it makes a `requestId`, so that field can be empty. A body over 256 KB gets 413.
 - **Errors:** errors the gateway makes itself (400, 401, 404, 413, 429, 502, 503, 504) are RFC 9457 problem details with a stable `code` and the `requestId`. Errors from services pass through unchanged.
 - **Access log:** one JSON line per request with the trace ID, request ID, method, path without the query string, status, time and upstream. No IP address, user agent or query string.
 - **Health:** answers `/healthz` and `/readyz` itself.

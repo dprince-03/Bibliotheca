@@ -20,6 +20,11 @@ static_resources:
                 # load balancer is chosen, or every visitor shares one
                 # signed-out rate limit.
                 xff_num_trusted_hops: 0
+                # Clean the path before routing, so what the gateway checks is what the
+                # service sees: no "..", no "//", no hidden slash.
+                normalize_path: true
+                merge_slashes: true
+                path_with_escaped_slashes_action: REJECT_REQUEST
                 generate_request_id: true
                 always_set_request_id_in_response: true
                 # Runs before tracing and before any filter, so a public client
@@ -89,6 +94,10 @@ static_resources:
                           direct_response: { status: 200 }
                         - match: { path: "/readyz" }
                           direct_response: { status: 200 }
+                        # No address holds a NUL, a line break, a semicolon, a backslash or an
+                        # encoded percent sign. Services refuse them too, less clearly.
+                        - match: { safe_regex: { regex: "(?i).*(%0[0ad]|%25|%3b|;|%5c|%7f).*" } }
+                          direct_response: { status: 400 }
                         # Staff only (audit.read role, checked by audit). Moves to the admin
                         # gateway in slice 2 (proposed 2026-12-28).
                         - match: { path_separated_prefix: "/v1/audit-events" }
@@ -425,6 +434,14 @@ static_resources:
                           instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
                           requestId: "%REQ(X-REQUEST-ID)%"
                 http_filters:
+                  # Services read a whole body into memory, so a large one could
+                  # stop them (proposed 2027-01-01). Uploads go to object storage,
+                  # not through here. First: a body that arrives while a later
+                  # filter waits for an answer would pass without being measured.
+                  - name: envoy.filters.http.buffer
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.buffer.v3.Buffer
+                      max_request_bytes: 262144
                   - name: envoy.filters.http.jwt_authn
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.jwt_authn.v3.JwtAuthentication
