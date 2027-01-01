@@ -20,8 +20,10 @@ env: {}
 secretName: ""      # defaults to <name>-secrets
 
 resources:
-  requests: { cpu: 100m, memory: 256Mi }
-  limits: { memory: 512Mi }
+  # A Java service needs about 350 MB besides its heap (measured on auth, 2027-01-01),
+  # so the heap is 40% of the limit (MaxRAMPercentage in the Dockerfiles).
+  requests: { cpu: 100m, memory: 512Mi }
+  limits: { memory: 768Mi }
 
 autoscaling:
   enabled: false

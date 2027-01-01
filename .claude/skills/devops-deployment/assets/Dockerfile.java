@@ -20,4 +20,4 @@ COPY --from=build /app/application/ ./
 # The OpenTelemetry Java agent is added here or by the Kubernetes operator.
 USER 10001
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "org.springframework.boot.loader.launch.JarLauncher"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=40", "org.springframework.boot.loader.launch.JarLauncher"]
