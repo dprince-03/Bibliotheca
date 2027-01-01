@@ -9,6 +9,8 @@ bibliotheca:
   security:
     audience: test-audience
     public-paths: ["/public/**"]
+    service-audience: platform-test
+    service-callers: [auth]
   outbox:
     poll-interval: 100ms
 

@@ -14,4 +14,4 @@ Every personal field this service stores, and how the erasure worker removes it 
 | `password_resets` | Hashes of reset tokens | Password reset | Deleted with the credentials (foreign key cascade) |
 | `email_verifications` | `account_id` and the token's hash | To verify the address; the hash opens nothing on its own | Deleted with the account's credentials (foreign key cascade) |
 
-Not stored: passwords, link tokens, IP addresses. The notification stand-in logs the account ID only. Its dev mailbox keeps the last link per address in memory, and only where `AUTH_DEV_MAILBOX=true` (a developer's machine).
+Not stored: passwords, link tokens, IP addresses. A message `notification` does not accept is logged with the account ID only. The dev mailbox keeps the last link per address in memory, and only where `AUTH_DEV_MAILBOX=true` (a developer's machine).

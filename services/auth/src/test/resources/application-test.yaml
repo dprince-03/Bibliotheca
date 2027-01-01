@@ -6,3 +6,7 @@ bibliotheca:
     master-key: dGVzdC1vbmx5LW1hc3Rlci1rZXktbm90LXNlY3JldCE= # "test-only-master-key-not-secret!"
     web-url: https://app.test
     dev-mailbox: true
+    service-clients:
+      notification:
+        # of "test-only-notification-secret" and "test-only-next-secret"
+        secret-hashes: 58412d3ae39310cd37a00ecd6efd1e160abb49289b9dc50fe1c92cb8a508cf2a,97ee98ac8618fa1b294434ccd303286f52d2c976d8e7d539e26a63689ef8fd35

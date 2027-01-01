@@ -13,7 +13,7 @@ Each part switches on only when the service has the matching Spring Boot starter
 | `ids.Ids` | nothing | UUIDv7 IDs (docs/DATA_MODEL.md) |
 | `caller.CallerContext` | nothing | Who the work is for: an account and its tenant, or the service itself for one tenant |
 | `problem` | `starter-webmvc` | Every error as RFC 9457 problem details with a `code`, the path as `instance`, and `traceId`. `ProblemException` for errors the caller can act on. Unexpected errors are a 500 that reveals nothing, and the log names the exception but not its message |
-| `security` | `starter-security-oauth2-resource-server` | Deny by default. Checks signature, expiry, audience, and that `sub` and `tenant_id` are UUIDs. Sets the caller from the token, never from the gateway's headers. 401 and 403 as problem details |
+| `security` | `starter-security-oauth2-resource-server` | Deny by default. Checks signature, expiry, audience, and that `sub` and `tenant_id` are UUIDs. Sets the caller from the token, never from the gateway's headers. 401 and 403 as problem details. `/v1/internal/**` takes only service tokens, and is closed unless `service-audience` is set. `auth` checks them with its keys in memory, through a `ServiceTokenDecoder` bean |
 | `tenancy` | `starter-jdbc`, `starter-flyway` | Every transaction sets `app.tenant_id` and `app.account_id` for row-level security. The settings end with the transaction |
 | `outbox.Outbox` | `starter-jdbc`, `starter-flyway` | Writes an event in the same transaction as the change |
 | `outbox.OutboxRelay` | the above and `starter-kafka` | Sends committed events to Kafka in order, one replica at a time |
@@ -49,6 +49,8 @@ bibliotheca:
     audience: ${TOKEN_AUDIENCE}
     issuer: ${TOKEN_ISSUER:} # checked only when set
     public-paths: ["/v1/books/**"] # optional
+    service-audience: borrow # optional: opens /v1/internal/** to service tokens for this service
+    service-callers: [membership] # the services that may call it
   outbox:
     enabled: true # false in a service that publishes nothing
 ```

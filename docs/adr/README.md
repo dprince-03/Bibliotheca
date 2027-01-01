@@ -27,6 +27,7 @@ One file per significant decision: the context, the choice, its consequences and
 | [0021](0021-auth-secrets-encrypted-in-its-database.md) | auth keeps its keys and secrets encrypted in its own database | Accepted |
 | [0022](0022-secret-links-by-direct-call.md) | Secret links reach notification by a direct call, not an event | Accepted |
 | [0023](0023-email-address-only-in-auth.md) | A person's email address is kept only in auth | Accepted |
+| [0024](0024-service-tokens-from-auth.md) | Services get tokens from auth with their own secret | Accepted |
 
 ## Template
 

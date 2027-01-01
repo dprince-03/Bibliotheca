@@ -14,4 +14,5 @@ build: ## Compile, test and package
 	./gradlew build
 
 image: ## Build the container image
-	docker build -t bibliotheca/$(notdir $(CURDIR)):dev .
+	docker build --build-context contracts=../../contracts --build-context platform=../platform \
+	  -t bibliotheca/$(notdir $(CURDIR)):dev .

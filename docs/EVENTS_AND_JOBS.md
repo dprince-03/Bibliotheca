@@ -90,7 +90,7 @@ message Envelope {
 | `books.import.requested.v1` | books | Rust import worker | CSV and MARC imports, row report |
 | `classroom.import.requested.v1` | classroom | classroom worker | Classes and students |
 | `search.index.requested.v1` | search | Rust search worker | Batch indexing |
-| `email.send.requested.v1` | notification | email | Separate urgent and bulk queues |
+| `email.send.requested.v1` | notification | email | Separate urgent and bulk queues: the name plus `.urgent` or `.bulk`. Holds the address and sometimes a secret link (ADR 0022): never logged, nor kept after sending |
 | `notification.push.requested.v1` | notification | notification worker | FCM and APNs |
 | `inventory.hold.expire.requested.v1` | scheduler | inventory | Release stock after 15 minutes |
 | `payments.payout.run.requested.v1` | scheduler | payments | Weekly payouts |

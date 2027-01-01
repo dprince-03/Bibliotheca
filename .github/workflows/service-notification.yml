@@ -4,12 +4,16 @@ on:
   pull_request:
     paths:
       - 'services/notification/**'
+      - 'services/platform/**'
+      - 'contracts/proto/**'
       - '.github/workflows/service-notification.yml'
       - '.github/workflows/_java.yml'
   push:
     branches: [main]
     paths:
       - 'services/notification/**'
+      - 'services/platform/**'
+      - 'contracts/proto/**'
       - '.github/workflows/service-notification.yml'
       - '.github/workflows/_java.yml'
 

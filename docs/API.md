@@ -85,7 +85,7 @@ Rules every REST API follows. Specs live in `contracts/openapi/<service>/v1.yaml
 - The tenant is carried in the `tenant_id` claim (decided 2026-12-25). Staff tokens have it; reader tokens do not. The account is the standard `sub` claim.
 - Roles are a list of strings in the `roles` claim, such as `audit.read` (proposed 2026-12-26). `auth` issues it from slice 1: the person's roles in the token's `tenant_id`, and an empty list for a reader. A session switches tenant with `PUT /v1/sessions/current/tenant`, and each refresh reads the roles again (proposed 2026-12-29). `GET /v1/audit-events` needs `audit.read`.
 - The gateway forwards `sub` as `x-account-id` and `tenant_id` as `x-tenant-id`, and removes those headers when a client sends them (proposed header names).
-- Service-to-service calls use mutual TLS inside the cluster plus a service token with its own audience.
+- Service-to-service calls use mutual TLS inside the cluster plus a service token with its own audience. They go to `/v1/internal/**`, which the gateway never routes. The token is signed with `auth`'s keys; its `aud` is the called service and its `sub` the caller, such as `auth`. The platform library checks both against a list, and closes internal paths in a service that names no callers (proposed 2027-01-01). A service other than `auth` gets its token from `POST /v1/internal/service-tokens` with its own secret (ADR 0024, decided 2027-01-01).
 - Public read-only endpoints (search, book, author and library pages) need no token and are cached.
 
 ## Rate limits

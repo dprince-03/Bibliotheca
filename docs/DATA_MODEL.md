@@ -139,6 +139,8 @@ See [PAYMENTS_AND_LEDGER.md](PAYMENTS_AND_LEDGER.md). Main tables: `baskets`, `b
 | `reading` | `progress` | `{account_id, book_format_id, device_id, locator, percent, updated_at}` |
 | `reading` | `daily_summaries` | `{account_id, day, minutes, books}` |
 | `notes` | `annotations` | `{account_id, book_format_id, type: highlight\|note\|bookmark, locator, text, colour, updated_at}` |
-| `notification` | `inbox` | `{account_id, type, payload_ids, read_at, created_at}` |
+| `notification` | `inbox` | `{account_id, type, payload_ids, event_id, read_at, created_at}`; unique on `event_id`, which also makes repeats harmless; items expire after 90 days (proposed) |
+| `notification` | `devices` | `{_id, account_id, platform: ANDROID\|IOS, push_token, seen_at}`; expire 270 days after `seen_at` (proposed) |
+| `notification` | `preferences` | `{_id: account_id, push, email, quiet_hours: {start, end, time_zone}}` |
 
 Locators follow the Readium locator model so positions are portable between web and mobile readers.

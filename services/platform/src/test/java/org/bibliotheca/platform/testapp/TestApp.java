@@ -49,6 +49,11 @@ public class TestApp {
       return Map.of("name", shelf.name());
     }
 
+    @PostMapping("/v1/internal/work")
+    Map<String, String> internalWork() {
+      return Map.of("ok", "yes");
+    }
+
     @GetMapping("/public/ping")
     Map<String, String> ping() {
       return Map.of("ok", "yes");
