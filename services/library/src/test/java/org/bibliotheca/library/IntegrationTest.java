@@ -22,10 +22,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Base64;
 import java.util.Date;
 import java.util.List;
 import java.util.Properties;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -70,6 +72,11 @@ abstract class IntegrationTest {
   static final KafkaProducer<String, byte[]> PRODUCER;
   static final TestClock CLOCK = new TestClock();
 
+  /** What notification was asked to send. */
+  static final List<String> MESSAGES = new CopyOnWriteArrayList<>();
+
+  static volatile int notificationStatus = 202;
+
   static {
     POSTGRES.start();
     KAFKA.start();
@@ -83,6 +90,38 @@ abstract class IntegrationTest {
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, jwks.length);
             exchange.getResponseBody().write(jwks);
+            exchange.close();
+          });
+      // auth's service tokens and notification's invitations, as their contracts say.
+      JWKS.createContext(
+          "/v1/internal/",
+          exchange -> {
+            String path = exchange.getRequestURI().getPath();
+            String sent =
+                new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            String from = exchange.getRequestHeaders().getFirst("Authorization");
+            byte[] answer = {};
+            int status;
+            if (path.equals("/v1/internal/service-tokens")) {
+              boolean known =
+                  from.equals(
+                      "Basic "
+                          + Base64.getEncoder()
+                              .encodeToString(
+                                  "library:test-secret".getBytes(StandardCharsets.UTF_8)));
+              status = known && sent.contains("\"notification\"") ? 200 : 401;
+              answer =
+                  "{\"access_token\": \"service-token\", \"expires_in\": 60}"
+                      .getBytes(StandardCharsets.UTF_8);
+            } else {
+              status = from.equals("Bearer service-token") ? notificationStatus : 401;
+              if (status == 202) {
+                MESSAGES.add(sent);
+              }
+            }
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(status, answer.length == 0 ? -1 : answer.length);
+            exchange.getResponseBody().write(answer);
             exchange.close();
           });
       JWKS.start();
@@ -105,6 +144,14 @@ abstract class IntegrationTest {
     registry.add(
         "bibliotheca.security.jwk-set-uri",
         () -> "http://127.0.0.1:" + JWKS.getAddress().getPort() + "/v1/jwks");
+  }
+
+  @DynamicPropertySource
+  static void otherServices(DynamicPropertyRegistry registry) {
+    String url = "http://127.0.0.1:" + JWKS.getAddress().getPort();
+    registry.add("bibliotheca.library.auth-url", () -> url);
+    registry.add("bibliotheca.library.notification-url", () -> url);
+    registry.add("bibliotheca.library.service-secret", () -> "test-secret");
   }
 
   @TestConfiguration(proxyBeanMethods = false)

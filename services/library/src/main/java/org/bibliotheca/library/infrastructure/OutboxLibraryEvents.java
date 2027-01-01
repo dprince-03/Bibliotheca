@@ -2,6 +2,7 @@ package org.bibliotheca.library.infrastructure;
 
 import bibliotheca.library.v1.Events.ApplicationDecided;
 import bibliotheca.library.v1.Events.PlanChanged;
+import bibliotheca.library.v1.Events.StaffInvitationAccepted;
 import java.util.UUID;
 import org.bibliotheca.library.application.LibraryEvents;
 import org.bibliotheca.library.domain.Decision;
@@ -16,6 +17,7 @@ class OutboxLibraryEvents implements LibraryEvents {
 
   static final String DECIDED = "library.application.decided.v1";
   static final String PLAN_CHANGED = "library.plan.changed.v1";
+  static final String INVITATION_ACCEPTED = "library.staff-invitation.accepted.v1";
 
   private final Outbox outbox;
   private final Envelopes envelopes;
@@ -49,5 +51,18 @@ class OutboxLibraryEvents implements LibraryEvents {
             .setStatus(status)
             .build();
     outbox.add(PLAN_CHANGED, tenantId.toString(), event.toByteArray());
+  }
+
+  @Override
+  public void invitationAccepted(UUID tenantId, UUID invitationId, UUID accountId, String role) {
+    StaffInvitationAccepted event =
+        StaffInvitationAccepted.newBuilder()
+            .setEnvelope(envelopes.next(tenantId))
+            .setTenantId(tenantId.toString())
+            .setInvitationId(invitationId.toString())
+            .setAccountId(accountId.toString())
+            .setRole(role)
+            .build();
+    outbox.add(INVITATION_ACCEPTED, tenantId.toString(), event.toByteArray());
   }
 }

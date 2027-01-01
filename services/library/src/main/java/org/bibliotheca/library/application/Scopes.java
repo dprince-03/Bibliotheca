@@ -19,4 +19,10 @@ public interface Scopes {
 
   /** As this tenant, once something else proved the right to see it. */
   void tenant(UUID tenantId);
+
+  /** The one invitation with this token hash. */
+  void invitation(byte[] tokenHash);
+
+  /** Every invitation, to remove old ones. */
+  void sweep();
 }

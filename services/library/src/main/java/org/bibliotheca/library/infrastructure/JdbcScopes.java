@@ -1,5 +1,6 @@
 package org.bibliotheca.library.infrastructure;
 
+import java.util.HexFormat;
 import java.util.UUID;
 import org.bibliotheca.library.application.Scopes;
 import org.bibliotheca.platform.tenancy.TenantTransactionManager;
@@ -34,6 +35,16 @@ class JdbcScopes implements Scopes {
   @Override
   public void tenant(UUID tenantId) {
     set(TenantTransactionManager.TENANT_SETTING, tenantId.toString());
+  }
+
+  @Override
+  public void invitation(byte[] tokenHash) {
+    set("app.invitation", HexFormat.of().formatHex(tokenHash));
+  }
+
+  @Override
+  public void sweep() {
+    set("app.scope", "sweep");
   }
 
   private void set(String setting, String value) {

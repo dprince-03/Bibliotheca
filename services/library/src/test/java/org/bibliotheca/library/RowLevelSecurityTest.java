@@ -60,7 +60,10 @@ class RowLevelSecurityTest extends IntegrationTest {
             "applications",
             "branches",
             "application_documents",
-            "application_decisions")) {
+            "application_decisions",
+            "staff_invitations",
+            "loan_rules",
+            "platform_plans")) {
       assertThat(count(Caller.account(Ids.newId(), null), table)).as(table).isZero();
       assertThat(count(Caller.system(null), table)).as(table).isZero();
     }

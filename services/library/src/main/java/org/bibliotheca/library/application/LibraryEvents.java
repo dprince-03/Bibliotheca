@@ -15,4 +15,6 @@ public interface LibraryEvents {
    * @param status such as {@code active}
    */
   void planChanged(UUID tenantId, Plan plan, String status);
+
+  void invitationAccepted(UUID tenantId, UUID invitationId, UUID accountId, String role);
 }
