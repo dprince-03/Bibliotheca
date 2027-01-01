@@ -1,6 +1,25 @@
 # library
 
-A runnable shell: it starts, answers `/healthz` and `/readyz`, and has one passing test. No business logic yet.
+Libraries and schools: registering them, deciding, and what their staff manage (slice 2). Every call as a workflow: [docs/workflows/library.md](../../docs/workflows/library.md).
+
+- **Applications** (LIB-01, LIB-02): a draft, sent for review, then approved, rejected or sent back by platform staff with the `library.review` role.
+- **Libraries nearby** (`GET /v1/tenants`): public. Schools are never listed.
+- **Branches** and **loan rules** (LIB-07, LIB-08): for the organisation in the token, never one in the request.
+- **Plans** (LIB-03, LIB-04): only the free one until payments are built.
+- **Staff invitations** (ACC-09): a link that works once, for 7 days.
+
+Not built: when a plan lapses (LIB-06), active-member counts (LIB-05) and custom roles (LIB-09).
+
+## Settings
+
+| Variable | For |
+| --- | --- |
+| `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` | PostgreSQL. The user must not be a superuser: superusers skip row-level security. PostGIS must be added to the database first, by one |
+| `KAFKA_BOOTSTRAP_SERVERS` | Events |
+| `TOKEN_JWKS_URI`, `TOKEN_AUDIENCE`, `TOKEN_ISSUER` | The token check |
+| `WEB_URL` | Where invitation links open |
+| `AUTH_URL`, `NOTIFICATION_URL` | A service token, and sending invitations |
+| `SERVICE_SECRET` | This service's own (ADR 0024). Without it everything works except inviting, which answers 503 |
 
 | | |
 | --- | --- |

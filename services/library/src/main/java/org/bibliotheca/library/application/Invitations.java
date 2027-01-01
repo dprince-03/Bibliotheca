@@ -116,8 +116,6 @@ public class Invitations {
               new Invitation(
                   Ids.newId(), tenantId, role, email.hint(), now, now.plus(VALID_FOR), null, false);
           store.create(i, emailHash, sha256(token), staff.accountId());
-          audit.byPerson(
-              "library.staff-invitation.sent", staff.accountId(), tenantId, TARGET, i.id(), null);
           return new Made(i, tenant);
         });
     if (!messages.send(email, token, made.tenant().name(), role)) {
@@ -125,6 +123,15 @@ public class Invitations {
       throw new Refused(
           Kind.UNAVAILABLE, "INVITATION_NOT_SENT", "It could not be sent. Try again later.");
     }
+    // Only now is it true that it was sent.
+    transactions.executeWithoutResult(status ->
+        audit.byPerson(
+            "library.staff-invitation.sent",
+            staff.accountId(),
+            tenantId,
+            TARGET,
+            made.invitation().id(),
+            null));
     return made.invitation();
   }
 

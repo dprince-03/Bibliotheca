@@ -3,13 +3,15 @@ services:
   postgres:
     image: postgis/postgis:18-3.6
     environment:
-      POSTGRES_USER: library
       POSTGRES_PASSWORD: dev_only_password
       POSTGRES_DB: library
     ports: ["127.0.0.1:5432:5432"]
-    volumes: [pgdata:/var/lib/postgresql]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      # An ordinary user for the service, as in production: superusers skip row-level security.
+      - ./compose.dev.sql:/docker-entrypoint-initdb.d/20-library.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U library"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d library"]
       interval: 5s
       retries: 10
   kafka: # events; one node in KRaft mode

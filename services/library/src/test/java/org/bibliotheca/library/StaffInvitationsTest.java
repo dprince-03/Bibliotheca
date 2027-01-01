@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import bibliotheca.library.v1.Events.StaffInvitationAccepted;
 import com.google.protobuf.InvalidProtocolBufferException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
@@ -12,6 +13,7 @@ import org.bibliotheca.platform.ids.Ids;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Inviting staff and accepting (ACC-09). */
 class StaffInvitationsTest extends IntegrationTest {
@@ -19,6 +21,7 @@ class StaffInvitationsTest extends IntegrationTest {
   private static final String INVITATIONS = "/v1/staff-invitations";
 
   @Autowired Invitations invitations;
+  @Autowired JdbcTemplate jdbc;
 
   @AfterEach
   void putBack() {
@@ -186,6 +189,24 @@ class StaffInvitationsTest extends IntegrationTest {
     assertThat(answer.status()).isEqualTo(503);
     assertThat(answer.text("code")).isEqualTo("INVITATION_NOT_SENT");
     assertThat(call("GET", INVITATIONS, owner, null).body().path("items")).isEmpty();
+    assertThat(sentRecords(owner)).as("audit never says it was sent").isZero();
+    notificationStatus = 202;
+    call("POST", INVITATIONS, owner, invite("down@example.org", "librarian"));
+    assertThat(sentRecords(owner)).isEqualTo(1);
+  }
+
+  private int sentRecords(Person owner) {
+    return (int)
+        jdbc
+            .queryForList(
+                "select payload from platform_outbox where topic = 'audit.action.recorded.v1'"
+                    + " and message_key = ?",
+                byte[].class,
+                owner.tenant().toString())
+            .stream()
+            .filter(bytes ->
+                new String(bytes, StandardCharsets.UTF_8).contains("library.staff-invitation.sent"))
+            .count();
   }
 
   @Test
