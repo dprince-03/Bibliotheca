@@ -1,5 +1,7 @@
 package org.bibliotheca.auth.infrastructure;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,28 +21,38 @@ class JdbcRoleGrants implements RoleGrants {
   }
 
   @Override
-  public void grant(UUID accountId, UUID tenantId, String role) {
+  public void grant(Grant g) {
+    // The credential is locked, so an account being deleted now is either seen as gone here, or
+    // deletes this row too (AccountLifecycle.deleted).
     jdbc.update(
-        "insert into role_grants (account_id, tenant_id, role) values (?, ?, ?)"
-            + " on conflict do nothing",
-        accountId,
-        tenantId,
-        role);
+        "insert into role_grants (id, account_id, tenant_id, role)"
+            + " select ?, account_id, ?, ? from credentials where account_id = ? for key share"
+            + " on conflict (id) do nothing",
+        g.id(),
+        g.tenantId(),
+        g.role(),
+        g.accountId());
   }
 
   @Override
-  public void revoke(UUID accountId, UUID tenantId, String role) {
+  public void revoke(Grant g, Instant now) {
     jdbc.update(
-        "delete from role_grants where account_id = ? and tenant_id = ? and role = ?",
-        accountId,
-        tenantId,
-        role);
+        "insert into role_grants (id, account_id, tenant_id, role, revoked_at)"
+            + " select ?, account_id, ?, ?, ? from credentials where account_id = ? for key share"
+            + " on conflict (id) do update set revoked_at = excluded.revoked_at"
+            + " where role_grants.revoked_at is null",
+        g.id(),
+        g.tenantId(),
+        g.role(),
+        Timestamp.from(now),
+        g.accountId());
   }
 
   @Override
   public List<String> rolesIn(UUID accountId, UUID tenantId) {
     return jdbc.queryForList(
-        "select role from role_grants where account_id = ? and tenant_id = ? order by role",
+        "select distinct role from role_grants"
+            + " where account_id = ? and tenant_id = ? and revoked_at is null order by role",
         String.class,
         accountId,
         tenantId);
@@ -50,7 +62,8 @@ class JdbcRoleGrants implements RoleGrants {
   public Map<UUID, List<String>> all(UUID accountId) {
     Map<UUID, List<String>> byTenant = new LinkedHashMap<>();
     jdbc.query(
-        "select tenant_id, role from role_grants where account_id = ? order by tenant_id, role",
+        "select distinct tenant_id, role from role_grants"
+            + " where account_id = ? and revoked_at is null order by tenant_id, role",
         rs -> {
           byTenant
               .computeIfAbsent(rs.getObject("tenant_id", UUID.class), t -> new ArrayList<>())

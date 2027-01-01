@@ -13,6 +13,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import org.bibliotheca.auth.application.RoleGrants;
 import org.bibliotheca.auth.domain.EmailAddress;
 import org.bibliotheca.auth.domain.Totp;
 import org.bibliotheca.auth.infrastructure.StandInAccountMessages;
@@ -20,6 +21,7 @@ import org.bibliotheca.platform.ids.Ids;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import tools.jackson.databind.JsonNode;
@@ -27,6 +29,9 @@ import tools.jackson.databind.ObjectMapper;
 
 /** The account switcher: roles from users' events, and tokens for one tenant (ACC-10). */
 class RoleSwitchingTest extends IntegrationTest {
+
+  @Autowired RoleGrants roles;
+  @Autowired JdbcTemplate jdbc;
 
   static final String PASSWORD = "librarian by day, reader by night";
   static final ObjectMapper JSON = new ObjectMapper();
@@ -86,26 +91,54 @@ class RoleSwitchingTest extends IntegrationTest {
   void aRevokedRoleLeavesTheNextToken() throws Exception {
     Staff staff = staffWithTwoStep();
     UUID school = UUID.randomUUID();
-    grant(staff.accountId, school, "teacher");
+    UUID grant = grant(staff.accountId, school, "teacher");
     awaitRoles(staff, 1);
     assertThat(switchTo(staff.access, school).statusCode()).isEqualTo(200);
     String refreshToken = staff.refresh;
 
-    publish(
-        "users.role.revoked.v1",
-        staff.accountId.toString(),
-        RoleRevoked.newBuilder()
-            .setEnvelope(envelope())
-            .setAccountId(staff.accountId.toString())
-            .setTenantId(school.toString())
-            .setRole("teacher")
-            .build()
-            .toByteArray());
+    revoke(grant, staff.accountId, school, "teacher");
     awaitRoles(staff, 0);
 
     Jwt next = decoder.decode(access(refresh(refreshToken)));
     assertThat(next.hasClaim("tenant_id")).as("back to reader").isFalse();
     assertThat(next.getClaimAsStringList("roles")).isEmpty();
+  }
+
+  /** The two events travel on separate topics, so either can arrive first. */
+  @Test
+  void aRoleThatArrivesAfterItsOwnEndIsNotHeld() throws Exception {
+    Staff staff = staffWithTwoStep();
+    UUID library = UUID.randomUUID();
+    UUID ended = UUID.randomUUID();
+    revoke(ended, staff.accountId, library, "manager");
+    await()
+        .atMost(Duration.ofSeconds(30))
+        .until(() ->
+            jdbc.queryForObject(
+                    "select count(*) from role_grants where id = ?", Integer.class, ended)
+                == 1);
+    granted(ended, staff.accountId, library, "manager");
+    grant(staff.accountId, library, "librarian");
+    awaitRoles(staff, 1);
+
+    assertThat(roles.rolesIn(staff.accountId, library)).containsExactly("librarian");
+
+    UUID again = grant(staff.accountId, library, "manager");
+    await()
+        .atMost(Duration.ofSeconds(30))
+        .until(() -> roles.rolesIn(staff.accountId, library).size() == 2);
+    revoke(again, staff.accountId, library, "manager");
+    await()
+        .atMost(Duration.ofSeconds(30))
+        .until(() -> roles.rolesIn(staff.accountId, library).size() == 1);
+  }
+
+  @Test
+  void anAccountThatIsGoneGetsNoRole() {
+    UUID gone = UUID.randomUUID();
+    roles.grant(new RoleGrants.Grant(UUID.randomUUID(), gone, UUID.randomUUID(), "librarian"));
+
+    assertThat(roles.all(gone)).isEmpty();
   }
 
   @Test
@@ -221,7 +254,13 @@ class RoleSwitchingTest extends IntegrationTest {
             json(call("GET", "/v1/me/roles", staff.access, null)).get("items").size() == tenants);
   }
 
-  private static void grant(UUID account, UUID tenant, String role) {
+  private static UUID grant(UUID account, UUID tenant, String role) {
+    UUID id = UUID.randomUUID();
+    granted(id, account, tenant, role);
+    return id;
+  }
+
+  private static void granted(UUID id, UUID account, UUID tenant, String role) {
     publish(
         "users.role.granted.v1",
         account.toString(),
@@ -230,6 +269,21 @@ class RoleSwitchingTest extends IntegrationTest {
             .setAccountId(account.toString())
             .setTenantId(tenant.toString())
             .setRole(role)
+            .setGrantId(id.toString())
+            .build()
+            .toByteArray());
+  }
+
+  private static void revoke(UUID id, UUID account, UUID tenant, String role) {
+    publish(
+        "users.role.revoked.v1",
+        account.toString(),
+        RoleRevoked.newBuilder()
+            .setEnvelope(envelope())
+            .setAccountId(account.toString())
+            .setTenantId(tenant.toString())
+            .setRole(role)
+            .setGrantId(id.toString())
             .build()
             .toByteArray());
   }

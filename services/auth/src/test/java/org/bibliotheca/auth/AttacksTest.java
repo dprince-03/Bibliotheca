@@ -171,7 +171,7 @@ class AttacksTest extends IntegrationTest {
     String access = staff.get("access_token").asString();
     UUID tenant = UUID.randomUUID();
     jdbc.update(
-        "insert into role_grants (account_id, tenant_id, role) values (?, ?, 'librarian')",
+        "insert into role_grants (id, account_id, tenant_id, role) values (gen_random_uuid(), ?, ?, 'librarian')",
         UUID.fromString(decoder.decode(access).getSubject()),
         tenant);
     assertThat(switchTo(access, tenant).statusCode()).isEqualTo(200);

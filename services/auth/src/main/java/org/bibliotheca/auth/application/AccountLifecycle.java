@@ -31,13 +31,13 @@ public class AccountLifecycle {
   }
 
   /** {@code users.role.granted.v1}: takes effect at the next switch or refresh. */
-  public void roleGranted(UUID accountId, UUID tenantId, String role) {
-    roles.grant(accountId, tenantId, role);
+  public void roleGranted(RoleGrants.Grant grant) {
+    roles.grant(grant);
   }
 
   /** {@code users.role.revoked.v1}: gone from tokens within one access token's life. */
-  public void roleRevoked(UUID accountId, UUID tenantId, String role) {
-    roles.revoke(accountId, tenantId, role);
+  public void roleRevoked(RoleGrants.Grant grant) {
+    roles.revoke(grant, clock.instant());
   }
 
   /**
@@ -46,7 +46,7 @@ public class AccountLifecycle {
    */
   public void deleted(UUID accountId) {
     sessions.deleteAll(accountId);
-    roles.deleteAll(accountId);
     credentials.delete(accountId);
+    roles.deleteAll(accountId); // last: a role arriving at the same moment waits for the line above
   }
 }

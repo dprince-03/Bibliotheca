@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
 public class CleanUp {
 
   private static final Duration EXPIRED_FOR = Duration.ofDays(1);
+  private static final Duration ENDED_ROLES_KEPT_FOR = Duration.ofDays(90);
 
   private final JdbcTemplate jdbc;
   private final SignInThrottle throttle;
@@ -40,6 +41,10 @@ public class CleanUp {
     jdbc.update("delete from mfa_challenges where expires_at < ?", expired);
     jdbc.update("delete from trusted_devices where expires_at < ?", expired);
     jdbc.update("delete from password_resets where expires_at < ?", expired);
+    // Kept until no late event about the grant can still come.
+    jdbc.update(
+        "delete from role_grants where revoked_at < ?",
+        Timestamp.from(now.minus(ENDED_ROLES_KEPT_FOR)));
     jdbc.update("delete from email_verifications where expires_at < ?", expired);
   }
 }
