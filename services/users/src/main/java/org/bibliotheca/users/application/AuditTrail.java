@@ -11,6 +11,13 @@ public interface AuditTrail {
   /** Something a signed-in person did, to their own account. */
   void byPerson(String action, UUID accountId);
 
+  /**
+   * A role given or taken away.
+   *
+   * @param byOrNull the person who did it, or null for users itself
+   */
+  void role(String action, UUID byOrNull, UUID tenantId, UUID grantId);
+
   /** Something users did on its own, such as erasing an account after the wait. */
   void byService(String action, UUID accountId);
 }
