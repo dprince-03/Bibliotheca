@@ -55,7 +55,7 @@ For each service: main REST resources (all under `/v1`), events it publishes, an
 | `books` | `books`, `formats`, `contributors`, `rights`, `submissions`, `reviews`, `imports` | `books.book.published`, `books.book.withdrawn`, `books.book.hidden` | `support.content.actioned` |
 | `authors` | `authors`, `identity-checks`, `claims`, `pen-names` | `authors.identity.verified`, `authors.identity.failed` | `users.account.deleted` |
 | `borrow` | `copies`, `reservations`, `loans`, `renewals`, `fines`, `access`, `licences`, `queues` | `borrow.loan.started`, `borrow.book.returned`, `borrow.hold.ready`, `borrow.queue.turn`, `borrow.copy.availability-changed` | `store.order.completed`, `classroom.enrolment.*`, `membership.*`, `books.book.withdrawn` |
-| `files` | `uploads`, `files`, `links`, `lcp-licences` | `files.file.ready`, `files.file.blocked` | – |
+| `files` | `uploads`, `files`, `links`, `lcp-licences` | `files.file.ready`, `files.file.blocked` | `users.account.deleted` |
 | `reading` | `progress`, `sessions` | `reading.daily.completed`, `reading.book.finished` | – |
 | `notes` | `notes`, `highlights`, `bookmarks`, `exports` | – | `users.account.deleted` |
 | `search` | `search`, `suggest` | – | `books.*`, `borrow.copy.availability-changed`, `library.*` |

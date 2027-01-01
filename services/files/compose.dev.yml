@@ -3,13 +3,15 @@ services:
   postgres:
     image: postgres:18-alpine
     environment:
-      POSTGRES_USER: files
       POSTGRES_PASSWORD: dev_only_password
       POSTGRES_DB: files
     ports: ["127.0.0.1:5432:5432"]
-    volumes: [pgdata:/var/lib/postgresql]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      # An ordinary user for the service, as in production: superusers skip row-level security.
+      - ./compose.dev.sql:/docker-entrypoint-initdb.d/20-files.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U files"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d files"]
       interval: 5s
       retries: 10
   kafka: # events; one node in KRaft mode
@@ -26,8 +28,11 @@ services:
       interval: 10s
       retries: 10
   seaweedfs: # S3-compatible stand-in for local runs; the server is open question 17 (not MinIO, ADR 0015)
-    image: chrislusf/seaweedfs:latest # pin a version
-    command: ["server", "-s3", "-dir=/data"]
+    image: chrislusf/seaweedfs:4.47
+    command: ["server", "-s3", "-dir=/data", "-ip.bind=0.0.0.0"]
+    environment: # with a key set, it refuses requests without a good signature
+      AWS_ACCESS_KEY_ID: dev
+      AWS_SECRET_ACCESS_KEY: dev_only_password
     ports: ["127.0.0.1:8333:8333"]
   otel-collector: # telemetry; see deploy/otel for the shared config
     image: otel/opentelemetry-collector-contrib:latest # pin a version

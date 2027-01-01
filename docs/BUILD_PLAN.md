@@ -21,7 +21,8 @@ Updated 2027-01-01. Tick a row's **Done** box when its branch is merged.
 | `feat/s1-gateway` | Merged (PR #115) | The gateway checks that a token is made for clients, so services' own tokens are refused. Checked against the real `auth`. CORS waits for the domains |
 | `fix/s1-security-testing` | Merged (PR #116) | The slice 1 APIs attacked on a local copy, and the bugs fixed, each with a test. Findings are in `docs/plan.md` |
 | `feat/s1-remember-device` | Merged (PR #117) | "Remember this device" for two-step sign-in, in `auth` only. The owner said not to build the web app yet (2027-01-01) |
-| `feat/s2-library` | Written, pushed piece by piece; pull request open | 1. Registration and decisions: done. 2. Branches, nearby libraries, loan rules, plans: done. 3. Staff invitations: done. Invitations are sent once `feat/s2-notification` and `library`'s secret in `auth` exist; roles are given once `feat/s2-users` does |
+| `feat/s2-library` | Merged (PR #118) | 1. Registration and decisions: done. 2. Branches, nearby libraries, loan rules, plans: done. 3. Staff invitations: done. Invitations are sent once `feat/s2-notification` and `library`'s secret in `auth` exist; roles are given once `feat/s2-users` does |
+| `feat/s2-files` | Written, pushed piece by piece; pull request open | 1. Uploads and scan answers: done. 2. Download links, claims and deleting: done. Files become ready once `feat/s2-files-workers` exists. Links work once `feat/s2-library-files` and `feat/s2-auth` do |
 | `chore/s0-contracts` | Merged (PR #107) | The name check (`make -C contracts names`, in CI). It found one bad name, `push.send.requested.v1`, now `notification.push.requested.v1` |
 
 **Next:**
@@ -106,11 +107,12 @@ Each one blocks the slice shown. The owner decides. A to E were decided on 2026-
 
 | Done | Branch | Service | What gets built |
 | --- | --- | --- | --- |
-| [ ] | `feat/s2-library` | `library` | Library tenants. Registration with name, branches, location (PostGIS) and documents (LIB-01). Applications: approve, reject with a reason, or ask for more (LIB-02). Approval and plan as separate statuses (LIB-03). Plans as data, without billing (LIB-04). Branches, staff, roles: owner, manager, librarian (LIB-07). Staff invitations (ACC-09). Loan rules with defaults (LIB-08). Publishes `library.application.decided` |
+| [x] | `feat/s2-library` | `library` | Library tenants. Registration with name, branches, location (PostGIS) and documents (LIB-01). Applications: approve, reject with a reason, or ask for more (LIB-02). Approval and plan as separate statuses (LIB-03). Plans as data, without billing (LIB-04). Branches, staff, roles: owner, manager, librarian (LIB-07). Staff invitations (ACC-09). Loan rules with defaults (LIB-08). Publishes `library.application.decided` |
 | [ ] | `feat/s2-files` | `files` | Upload records. Uploads go straight to object storage. Short-lived download links. Asks the owning service who may download. Publishes `files.file.ready`, `files.file.blocked` |
-| [ ] | `feat/s2-files-workers` | `files/workers` (Rust) | `files.scan.requested`: virus scan, type and size checks |
+| [ ] | `feat/s2-files-workers` | `files/workers` (Rust) | `files.scan.requested`: virus scan, type and size checks. Answers with `files.scan-record.requested`; no database access. Takes hidden details, such as where a photo was taken, out of images (proposed) |
+| [ ] | `feat/s2-library-files` | `library` | Proposed 2027-01-01. Answers `files` about who may download a document, claims documents when an application is sent, and deletes them with it |
 | [ ] | `feat/s2-users` | `users` | Role grants for library staff, from `library.application.decided` (the owner) and `library.staff-invitation.accepted` (ACC-09; `library` takes the acceptance, proposed). Publishes `users.role.granted`, `users.role.revoked` |
-| [ ] | `feat/s2-auth` | `auth` | `library` as a service client that may call `notification`. Staff tokens scoped to one library at a time. Two-step sign-in required for staff roles (ACC-03) |
+| [ ] | `feat/s2-auth` | `auth` | `library` as a service client that may call `notification` and `files`, and `files` as one that may call `library`. Staff tokens scoped to one library at a time. Two-step sign-in required for staff roles (ACC-03) |
 | [ ] | `feat/s2-audit` | `audit` | Probably nothing: `library` and `users` publish `audit.action.recorded.v1` for application decisions and role changes on their own branches. Kept until slice 2 confirms it |
 | [ ] | `feat/s2-notification` | `notification` | Messages: application decided, staff invitation (`POST /v1/internal/invitation-messages`, already in the contract) |
 | [ ] | `feat/s2-gateway` | `gateway` | The admin gateway: its own domain, behind an IP allowlist or VPN |

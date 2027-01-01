@@ -2,15 +2,281 @@ openapi: 3.1.1
 info:
   title: Bibliotheca files API
   version: 1.0.0
-  description: "File records, uploads, checks, short-lived links, LCP licences. Resources are listed in docs/SERVICES.md; add each path here before building it."
+  description: >-
+    Uploads, the checks they pass, and short-lived download links. File contents never pass
+    through this API: clients send them to object storage and fetch them from it. Every file
+    belongs to the service that uses it, which decides who may download it.
 servers:
   - url: /v1
 security:
   - bearer: []
-paths: {}
+paths:
+  /uploads:
+    post:
+      operationId: createUpload
+      summary: Ask to upload a file
+      description: >-
+        Gives a link to send the file to with one PUT, straight to storage, within 15 minutes. Then
+        call the completion. At most 50 a day for one person.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewUpload' }
+      responses:
+        '201':
+          description: The upload, with where to send the file
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadTicket' }
+        '400':
+          description: PURPOSE_INVALID, CONTENT_TYPE_NOT_ALLOWED or SIZE_NOT_ALLOWED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '429':
+          description: TOO_MANY_UPLOADS
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /uploads/{id}:
+    get:
+      operationId: getUpload
+      summary: Where an upload stands
+      description: Only the person who uploaded it sees it.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The file's ID
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The upload
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Upload' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    delete:
+      operationId: deleteUpload
+      summary: Take an upload back
+      description: Only until a service uses the file. After that, the service decides.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The file's ID
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Gone }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409':
+          description: FILE_IN_USE
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /uploads/{id}/completion:
+    post:
+      operationId: completeUpload
+      summary: Say the file has been sent
+      description: >-
+        The file is moved to where its link cannot change it, and its checks are queued. Calling it
+        again gives the same answer.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The file's ID
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The upload, now being checked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Upload' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409':
+          description: "NOT_UPLOADED: storage does not have the file yet"
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '422':
+          description: "SIZE_MISMATCH: the file is not the size that was asked for"
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '503':
+          description: STORAGE_UNAVAILABLE
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /files/{id}/links:
+    post:
+      operationId: createDownloadLink
+      summary: Get a download link that lasts 5 minutes
+      description: >-
+        files asks the service that owns the file whether this person may have it. The link works
+        for whoever holds it, so it is never logged. Making one is sent to audit.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The file's ID
+          schema: { type: string, format: uuid }
+      responses:
+        '201':
+          description: The link
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DownloadLink' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: "NOT_FOUND: no such file, it is not ready, or it is not for this person"
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '503':
+          description: "ACCESS_NOT_CHECKED: the owning service did not answer"
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /internal/files/{id}/claim:
+    put:
+      operationId: claimFile
+      summary: The owning service starts using a file (internal)
+      description: >-
+        Called by the service the purpose belongs to, with a service token. Checks that the file
+        passed its checks and that this account uploaded it, and keeps it from being cleaned up. A
+        ready file nobody claims is removed after 30 days. Claiming again gives the same answer.
+      security:
+        - service: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The file's ID
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Claim' }
+      responses:
+        '200':
+          description: The file
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/File' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: "NOT_FOUND: no such file, not uploaded by this account, or not this service's"
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '409':
+          description: "FILE_NOT_READY: still being checked, or refused"
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /internal/files/{id}:
+    delete:
+      operationId: deleteFile
+      summary: The owning service has finished with a file (internal)
+      description: >-
+        Called by the owning service only. The file is removed from storage. Deleting one that is
+        gone also gives 204.
+      security:
+        - service: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The file's ID
+          schema: { type: string, format: uuid }
+      responses:
+        '204': { description: Gone }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
 components:
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    service:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: A service token from auth, with audience `files` and the owning service as `sub`
+  schemas:
+    Purpose:
+      type: string
+      description: >-
+        What the file is for. It decides the owning service, the types and the size.
+        `library_document` is a registration document for `library`, a PDF, JPEG or PNG of up to 10
+        MB.
+      enum: [library_document]
+    ContentType: { type: string, enum: [application/pdf, image/jpeg, image/png] }
+    NewUpload:
+      type: object
+      required: [purpose, content_type, size_bytes]
+      additionalProperties: false
+      properties:
+        purpose: { $ref: '#/components/schemas/Purpose' }
+        content_type: { $ref: '#/components/schemas/ContentType' }
+        size_bytes: { type: integer, minimum: 1, description: Exactly what will be sent }
+    UploadTicket:
+      type: object
+      required: [id, method, url, headers, expires_at]
+      properties:
+        id: { type: string, format: uuid, description: "The file's ID, to give to the owning service" }
+        method: { type: string, enum: [PUT] }
+        url: { type: string, description: A secret. Do not log it }
+        headers:
+          type: object
+          description: Send exactly these, and a body of exactly the size asked for
+          additionalProperties: { type: string }
+        expires_at: { type: string, format: date-time }
+    Upload:
+      type: object
+      required: [id, purpose, content_type, size_bytes, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        purpose: { $ref: '#/components/schemas/Purpose' }
+        content_type: { $ref: '#/components/schemas/ContentType' }
+        size_bytes: { type: integer }
+        status:
+          type: string
+          description: waiting for the file, checking it, ready to use, or blocked by a check
+          enum: [waiting, checking, ready, blocked]
+        reason_code:
+          type: [string, 'null']
+          description: Why it was blocked, such as VIRUS_FOUND or TYPE_MISMATCH
+        created_at: { type: string, format: date-time }
+    DownloadLink:
+      type: object
+      required: [url, expires_at, content_type, size_bytes]
+      properties:
+        url: { type: string, description: A secret. Do not log it }
+        expires_at: { type: string, format: date-time }
+        content_type: { $ref: '#/components/schemas/ContentType' }
+        size_bytes: { type: integer }
+    Claim:
+      type: object
+      required: [account_id]
+      additionalProperties: false
+      properties:
+        account_id: { type: string, format: uuid, description: Who must have uploaded it }
+    File:
+      type: object
+      required: [id, purpose, content_type, size_bytes]
+      properties:
+        id: { type: string, format: uuid }
+        purpose: { $ref: '#/components/schemas/Purpose' }
+        content_type: { $ref: '#/components/schemas/ContentType' }
+        size_bytes: { type: integer }

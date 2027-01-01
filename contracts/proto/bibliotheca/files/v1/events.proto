@@ -19,4 +19,5 @@ message FileBlocked {
   bibliotheca.common.v1.Envelope envelope = 1;
   string file_id = 2; // UUIDv7
   string owner_service = 3; // service that asked for the file
+  string reason_code = 4; // such as VIRUS_FOUND
 }

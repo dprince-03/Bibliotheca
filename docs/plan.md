@@ -1136,6 +1136,33 @@ Open questions:
 - How `borrow` gets a library's loan rules (slice 4).
 - Plans for schools, and the member limits of Starter, Growth and Network.
 
+### The `files` service (2027-01-01)
+
+The owner asked for it next, backend only (`feat/s2-files`).
+
+Proposed (not agreed):
+
+- A purpose decides who owns a file, its types and its size. There is one
+  now: `library_document`, for `library`: PDF, JPEG or PNG, up to 10 MB.
+- The limits, link times and keeping times in `SECURITY_AND_PRIVACY.md`.
+- The file is copied before it is scanned, and the copy is what is scanned
+  and kept.
+- The scan worker has no database access. It answers through a queue,
+  `files.scan-record.requested.v1`.
+- The owning service claims a file when it starts to use it. Files nobody
+  claims go after 30 days. Only the owning service deletes a claimed one,
+  also when the uploader's account is erased.
+- `files` asks the owning service each time a link is wanted, and never
+  keeps the answer. Someone who may not have a file gets the same 404 as
+  for a file that does not exist.
+- `library` gets its side in its own branch, `feat/s2-library-files`.
+
+Open questions:
+
+- How long `library` keeps an applicant's documents after the decision.
+- What happens to a file that is never scanned, such as one that always
+  breaks the scanner. Today it waits, and a gauge shows the oldest wait.
+
 ### Contracts (2026-12-28)
 
 Proposed (not agreed):

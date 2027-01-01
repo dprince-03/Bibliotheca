@@ -1,25 +1,71 @@
 # Configuration comes from environment variables; see .env.example.
 spring:
   application:
-    name: files
+    name: files # the producer in every envelope
   threads:
     virtual:
       enabled: true
-  mvc:
-    problemdetails:
-      enabled: true # RFC 9457 errors (docs/API.md)
   jackson:
     property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: true # a mistyped field is refused, never silently ignored
+      accept-float-as-int: false # 1.5 bytes is a mistake, not 1
+    mapper:
+      allow-coercion-of-scalars: false # and a number is not written as text
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/files}
     username: ${DATABASE_USER:files}
     password: ${DATABASE_PASSWORD:}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+    consumer:
+      group-id: files
+      auto-offset-reset: earliest # a new consumer group starts from the oldest kept event
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:dev}
+    password: ${RABBITMQ_PASSWORD:}
+    connection-timeout: 5s
+    listener:
+      simple:
+        default-requeue-rejected: false # to the dead-letter queue; the sweep asks again
+    publisher-confirm-type: correlated # a job counts as sent only once the broker has it
+
+bibliotheca: # the platform library (services/platform/README.md)
+  security:
+    jwk-set-uri: ${TOKEN_JWKS_URI:http://127.0.0.1:8081/v1/jwks}
+    audience: ${TOKEN_AUDIENCE:bibliotheca}
+    issuer: ${TOKEN_ISSUER:}
+    service-audience: files # /v1/internal/** takes service tokens for this service
+    service-callers: [library] # the services that own files
+  outbox:
+    enabled: true
+  files:
+    auth-url: ${AUTH_URL:http://127.0.0.1:8081} # gives service tokens (ADR 0024)
+    service-secret: ${SERVICE_SECRET:} # files' own; without it no download link is given
+    owners: # who decides about the files of each purpose
+      library: ${LIBRARY_URL:http://127.0.0.1:8083}
+    storage:
+      endpoint: ${S3_ENDPOINT:http://127.0.0.1:8333} # how this service reaches storage
+      public-endpoint: ${S3_PUBLIC_ENDPOINT:${bibliotheca.files.storage.endpoint}} # how clients do
+      region: ${S3_REGION:us-east-1}
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
+      quarantine-bucket: ${S3_QUARANTINE_BUCKET:quarantine}
+      documents-bucket: ${S3_DOCUMENTS_BUCKET:documents}
+      create-buckets: ${S3_CREATE_BUCKETS:false} # only on a developer's machine
 
 server:
   port: ${PORT:8080}
   shutdown: graceful
 
 management:
+  health:
+    rabbit:
+      enabled: false # jobs are sent again later, so the API works without it
   endpoints:
     web:
       exposure:
