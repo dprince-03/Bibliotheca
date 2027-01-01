@@ -52,7 +52,6 @@ The public entry point: Envoy configuration, not code (ADR 0016, proposed). Ship
 | Path | Routed to | Also claimed by |
 | --- | --- | --- |
 | `/v1/sessions` | auth | reading |
-| `/v1/devices` | auth | notification |
 | `/v1/exports` | users | notes |
 | `/v1/imports` | books | classroom |
 | `/v1/reports` | support | classroom |

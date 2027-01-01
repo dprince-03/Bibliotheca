@@ -9,18 +9,17 @@ sequenceDiagram
   participant C as Client
   participant G as gateway
   participant A as auth
-  participant U as users
   C->>G: POST /v1/sessions (email, password)
   G->>A: forward
-  A-->>C: mfa_required (if the role needs it)
-  C->>A: POST /v1/sessions/mfa (code)
-  A->>U: GET roles for account
+  A-->>C: a challenge (if two-step sign-in is on)
+  C->>A: POST /v1/sessions/two-step (challenge, code)
   A-->>C: access token (10 min) + refresh token (rotating)
-  C->>A: POST /v1/sessions/switch (tenant, role)
+  C->>A: PUT /v1/sessions/current/tenant (tenant)
   A-->>C: new access token scoped to that tenant
 ```
 
 - The access token carries the account ID and, for staff and school roles, one active `tenant_id` and role. Reader tokens carry no tenant.
+- `auth` keeps its own copy of roles, from `users.role.granted.v1` and `users.role.revoked.v1`. Acting for a tenant needs a session that passed two-step sign-in.
 - Switching account type issues a new token; there is no "super token" with every role.
 - Pupil sign-in: the school code plus a signed QR card token or picture password creates a session bound to that device, with a short refresh lifetime. A lost card is revoked by the school.
 

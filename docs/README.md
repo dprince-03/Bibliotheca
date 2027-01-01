@@ -21,6 +21,7 @@ The **design** (every screen, the design system, visual direction) is in the sha
 | Doc | Covers |
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The system map: context, containers, tenancy, data stores, communication |
+| [APP_FLOW.md](APP_FLOW.md) | The flow of the whole application, then of each API; built and planned are marked |
 | [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md) | How the main flows work across services |
 | [SERVICES.md](SERVICES.md) | Every service: what it owns, its store, language, release, APIs and events |
 | [SYSTEMS.md](SYSTEMS.md) | What we build and what we use (open source and third parties) |

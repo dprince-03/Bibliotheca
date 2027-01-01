@@ -2,6 +2,10 @@
 
 ## 2027-01-01
 
+- New `docs/APP_FLOW.md`: the flow of the whole application and of each
+  API, asked for by the owner. Corrected the sign-in flow in
+  `SYSTEM_DESIGN.md` to match the code, and removed a settled path clash
+  (`/v1/devices`) from the `gateway` README. Added to `docs/README.md`.
 - `feat/s1-notification`, piece 4: push devices. Updated the
   `notification` contract, `DATA_MODEL.md`, `docs/plan.md`,
   `docs/BUILD_PLAN.md` and the `notification` README and
