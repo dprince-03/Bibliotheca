@@ -2,7 +2,7 @@
 
 The front door. Every request from a client passes it first.
 
-**Built.** Slice 0. Envoy configuration, no code.
+**Built.** Slices 0 and 1. Envoy configuration, no code.
 
 ## The whole workflow
 
@@ -14,7 +14,7 @@ sequenceDiagram
   C->>G: Request to /v1/..., with an access token if signed in
   G->>G: Remove trace and identity headers the client sent
   G->>G: Start a new trace
-  alt Token is bad, expired or wrongly signed
+  alt Token is bad, expired, wrongly signed or a service's
     G-->>C: 401
   else Over 600 requests a minute
     G-->>C: 429 with Retry-After
@@ -61,6 +61,7 @@ flowchart TD
   s5 --> s6
 ```
 
+- A good token is signed by `auth`, not expired, and made for clients (`aud` is `bibliotheca`). A service's own token is refused.
 - The limit counts per account, or per IP address without a token.
 - If the rate-limit service is down, requests are let through.
 - `/v1/internal/...` has no route, so it is a 404 from outside.

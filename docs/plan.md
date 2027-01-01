@@ -1041,6 +1041,15 @@ Explicitly open questions:
 - Resend accepts an email before the mailbox does. Later bounces reach us
   only by its webhooks, which are not built.
 
+### gateway, slice 1 (2027-01-01)
+
+Proposed (not agreed):
+
+- The gateway refuses a token whose `aud` is not `bibliotheca`, so a
+  service's own token (ADR 0024) opens nothing from outside.
+- It answers 401, as for any bad token.
+- CORS and the `iss` check wait until the domains are chosen.
+
 ### Contracts (2026-12-28)
 
 Proposed (not agreed):

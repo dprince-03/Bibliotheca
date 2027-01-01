@@ -300,6 +300,24 @@ static_resources:
                           detail: The access token is missing, expired or not valid.
                           instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
                           requestId: "%REQ(X-REQUEST-ID)%"
+                    # Envoy answers 403 to a token meant for someone else; to a client it is
+                    # one more token that is not valid.
+                    - filter: { status_code_filter: { comparison: { op: EQ, value: { default_value: 403, runtime_key: gateway.local_reply.403 } } } }
+                      status_code: 401
+                      body_format_override:
+                        content_type: application/problem+json
+                        formatters:
+                          - name: envoy.formatter.req_without_query
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.formatter.req_without_query.v3.ReqWithoutQuery
+                        json_format:
+                          type: about:blank
+                          title: Not signed in
+                          status: 401
+                          code: UNAUTHENTICATED
+                          detail: The access token is missing, expired or not valid.
+                          instance: "%REQ_WITHOUT_QUERY(X-ENVOY-ORIGINAL-PATH?:PATH)%"
+                          requestId: "%REQ(X-REQUEST-ID)%"
                     - filter: { status_code_filter: { comparison: { op: EQ, value: { default_value: 404, runtime_key: gateway.local_reply.404 } } } }
                       body_format_override:
                         content_type: application/problem+json
@@ -415,7 +433,11 @@ static_resources:
                           # docs/API.md: auth's public key set, cached for 5 minutes.
                           remote_jwks:
                             http_uri: { uri: "http://auth:8080/v1/jwks", cluster: auth, timeout: 2s }
+                            cache_duration: 300s
                             async_fetch: {}
+                          # Only tokens for clients. A service's own token names
+                          # the service it calls (ADR 0024), so it is refused here.
+                          audiences: [bibliotheca]
                           # Services check the token again, so it is passed on.
                           forward: true
                           # Verified claims for services and for rate limits.
