@@ -74,6 +74,32 @@ func RouteFor(routes []Route, path string) (Route, bool) {
 	return Route{}, false
 }
 
+// CheckAdminRoutes lists what is wrong between one service's contract and both gateways, for
+// platform staff. The admin gateway routes only some paths, each to its owner and none of them
+// internal. staffOnly names paths that the admin gateway must route and the public one must not.
+func CheckAdminRoutes(service, file string, paths []string, public, admin []Route, staffOnly map[string]bool) []string {
+	var problems []string
+	for _, p := range paths {
+		request := "/v1" + pathParam.ReplaceAllString(p, "x")
+		r, ok := RouteFor(admin, request)
+		if ok && strings.HasPrefix(p, "/internal/") {
+			problems = append(problems, fmt.Sprintf("%s: %s is internal, but the admin gateway routes it to %q", file, p, r.Cluster))
+		} else if ok && r.Cluster != service {
+			problems = append(problems, fmt.Sprintf("%s: the admin gateway sends %s to %q, not %q", file, request, r.Cluster, service))
+		}
+		if !staffOnly[request] {
+			continue
+		}
+		if !ok {
+			problems = append(problems, fmt.Sprintf("%s: the admin gateway has no route for %s", file, request))
+		}
+		if r, ok := RouteFor(public, request); ok {
+			problems = append(problems, fmt.Sprintf("%s: %s is for platform staff only, but the public gateway sends it to %q", file, request, r.Cluster))
+		}
+	}
+	return problems
+}
+
 // CheckRoutes lists the paths of one service's contract (served under /v1) that the gateway does
 // not send to that service. /internal paths are service to service, so the gateway must not route
 // them at all. shared names paths that another service may also claim (docs/plan.md, open

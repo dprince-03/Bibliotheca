@@ -1,9 +1,9 @@
 // Command smoke checks slice 0 on the local cluster (docs/BUILD_PLAN.md, "Done when"):
 //
-//  1. A request through the gateway reaches a service: audit answers 401 without a token.
+//  1. Only the admin gateway leads to audit, and not without a token.
 //  2. A sensitive action lands in audit: an audit.action.recorded.v1 event sent to Kafka can be
-//     read back through the gateway with a staff token, with its trace ID kept.
-//  3. One trace covers both hops: Tempo holds a trace with spans from the gateway and audit,
+//     read back through the admin gateway with a staff token, with its trace ID kept.
+//  3. One trace covers both hops: Tempo holds a trace with spans from the admin gateway and audit,
 //     and none of its spans carries a caller's address, user agent or query string (rule 7).
 //
 // Run it with `make -C deploy local-smoke` once `make -C deploy local-up` is done.
@@ -34,8 +34,12 @@ import (
 
 const topic = "audit.action.recorded.v1"
 
+// The platform's own organisation, which platform staff belong to.
+const platform = "00000000-0000-7000-8000-000000000001"
+
 func main() {
 	gateway := flag.String("gateway", "http://127.0.0.1:8080", "the gateway")
+	admin := flag.String("admin", "http://127.0.0.1:8081", "the admin gateway")
 	kafka := flag.String("kafka", "127.0.0.1:9094", "Kafka's host listener")
 	grafana := flag.String("grafana", "http://127.0.0.1:3300", "Grafana, for the Tempo API")
 	keyPath := flag.String("key", "../deploy/local/.dev/signing-key.pem", "the local signing key")
@@ -49,13 +53,19 @@ func main() {
 	check("load the signing key", err)
 	http := &http.Client{Timeout: 10 * time.Second}
 
-	// 1. Through the gateway to audit.
-	status, _, err := get(http, *gateway+"/v1/audit-events", "")
-	check("call the gateway", err)
-	if status != 401 {
-		fail(fmt.Sprintf("1. without a token audit should answer 401, got %d", status))
+	// 1. audit is for platform staff only: the public gateway has no path to it, and the admin
+	// gateway asks for platform staff's token.
+	for _, c := range []struct {
+		base string
+		want int
+	}{{*gateway, 404}, {*admin, 403}} {
+		status, _, err := get(http, c.base+"/v1/audit-events", "")
+		check("call "+c.base, err)
+		if status != c.want {
+			fail(fmt.Sprintf("1. %s without a token should answer %d, got %d", c.base, c.want, status))
+		}
 	}
-	fmt.Println("ok 1. the gateway reaches audit (401 without a token)")
+	fmt.Println("ok 1. only the admin gateway leads to audit, and not without a token")
 
 	// 2. A sensitive action lands in audit.
 	actor := ids.New().String()
@@ -69,7 +79,7 @@ func main() {
 	}).FirstErr())
 
 	token, err := devauth.Token(key, devauth.Claims{
-		Subject: ids.New().String(), Roles: []string{"audit.read"},
+		Subject: ids.New().String(), TenantID: platform, Roles: []string{"audit.read"},
 	}, time.Now())
 	check("sign a token", err)
 	var page struct {
@@ -79,7 +89,7 @@ func main() {
 		} `json:"items"`
 	}
 	err = poll(*wait, func() error {
-		status, body, err := get(http, *gateway+"/v1/audit-events?actor_account_id="+actor, token)
+		status, body, err := get(http, *admin+"/v1/audit-events?actor_account_id="+actor, token)
 		if err != nil {
 			return err
 		}
@@ -94,14 +104,14 @@ func main() {
 		}
 		return nil
 	})
-	check("2. read the record back through the gateway", err)
+	check("2. read the record back through the admin gateway", err)
 	if page.Items[0].TraceID != traceID {
 		fail(fmt.Sprintf("2. the record's trace ID is %q, the event's was %q", page.Items[0].TraceID, traceID))
 	}
 	fmt.Println("ok 2. a sensitive action lands in audit")
 
-	// 3. One trace across the gateway and audit.
-	query := `{ resource.service.name = "gateway" } && { resource.service.name = "audit" }`
+	// 3. One trace across the admin gateway and audit.
+	query := `{ resource.service.name = "gateway-admin" } && { resource.service.name = "audit" }`
 	var found string
 	err = poll(*wait, func() error {
 		end := time.Now().Unix()
@@ -138,7 +148,7 @@ func main() {
 		}
 		return nil
 	})
-	check("3. find a trace across the gateway and audit", err)
+	check("3. find a trace across the admin gateway and audit", err)
 	status, body, err := get(http, *grafana+"/api/datasources/proxy/uid/tempo/api/v2/traces/"+found, "")
 	check("3. read the trace", err)
 	if status != 200 {
@@ -147,7 +157,7 @@ func main() {
 	if leaks := personalAttributes(body); len(leaks) > 0 {
 		fail(fmt.Sprintf("3. the trace carries personal data: %v", leaks))
 	}
-	fmt.Printf("ok 3. one trace covers the gateway and audit: %s/explore (trace %s)\n", *grafana, found)
+	fmt.Printf("ok 3. one trace covers the admin gateway and audit: %s/explore (trace %s)\n", *grafana, found)
 }
 
 // forbidden are span attributes the collector must remove (deploy/otel/collector.yaml).
