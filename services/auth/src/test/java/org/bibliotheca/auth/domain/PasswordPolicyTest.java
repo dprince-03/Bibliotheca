@@ -26,6 +26,12 @@ class PasswordPolicyTest {
   }
 
   @Test
+  void halfACharacterCanStillBeHashed() {
+    assertThat(PasswordPolicy.normalise("ab\ud800cd")).isEqualTo("ab\ufffdcd");
+    assertThat(PasswordPolicy.normalise("😀")).isEqualTo("😀");
+  }
+
+  @Test
   void theSamePasswordFromAnyKeyboardIsOne() {
     String composed = "caf\u00e9 au lait!";
     String decomposed = "cafe\u0301 au lait!";

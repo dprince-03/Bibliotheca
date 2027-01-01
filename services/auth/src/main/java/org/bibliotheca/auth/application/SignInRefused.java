@@ -16,7 +16,9 @@ public final class SignInRefused extends RuntimeException {
     /** The two-step challenge expired, was used, or had too many wrong codes: sign in again. */
     MFA_CHALLENGE_INVALID,
     /** A wrong app or backup code; the challenge can be tried again. */
-    MFA_CODE_INVALID
+    MFA_CODE_INVALID,
+    /** Too many wrong codes for this account; try again after {@link #retryAfter()}. */
+    MFA_LOCKED
   }
 
   private final Reason reason;
@@ -36,7 +38,7 @@ public final class SignInRefused extends RuntimeException {
     return reason;
   }
 
-  /** Set only for {@link Reason#SIGN_IN_LOCKED}. */
+  /** Set only for {@link Reason#SIGN_IN_LOCKED} and {@link Reason#MFA_LOCKED}. */
   public Duration retryAfter() {
     return retryAfter;
   }

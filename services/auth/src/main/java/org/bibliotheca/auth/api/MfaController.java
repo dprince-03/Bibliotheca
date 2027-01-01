@@ -7,6 +7,7 @@ import org.bibliotheca.auth.application.TwoStepRefused;
 import org.bibliotheca.platform.problem.Problems;
 import org.bibliotheca.platform.security.TokenClaims;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -28,6 +29,14 @@ class MfaController {
 
   record Code(String code) {}
 
+  record Password(String password) {
+
+    @Override
+    public String toString() {
+      return "Password[redacted]"; // never in a log by accident
+    }
+  }
+
   record Status(boolean totp, int backupCodesLeft) {}
 
   record Setup(String secret, String otpauthUri) {}
@@ -46,10 +55,13 @@ class MfaController {
     return new Status(status.on(), status.backupCodesLeft());
   }
 
-  /** Starts set-up. The person adds the secret to their app, then confirms with a code. */
+  /**
+   * Starts set-up, with the password again. The person adds the secret to their app, then confirms
+   * with a code.
+   */
   @PostMapping("/v1/mfa/totp")
-  ResponseEntity<Setup> start(@AuthenticationPrincipal Jwt token) {
-    TwoStep.Setup setup = twoStep.start(TokenClaims.accountId(token));
+  ResponseEntity<Setup> start(@AuthenticationPrincipal Jwt token, @RequestBody Password body) {
+    TwoStep.Setup setup = twoStep.start(TokenClaims.accountId(token), body.password());
     return ResponseEntity.status(201)
         .cacheControl(CacheControl.noStore())
         .body(new Setup(setup.secret(), setup.uri()));
@@ -80,6 +92,12 @@ class MfaController {
   ResponseEntity<ProblemDetail> refused(TwoStepRefused e, HttpServletRequest request) {
     ProblemDetail problem =
         switch (e.reason()) {
+          case PASSWORD_WRONG ->
+              Problems.create(
+                  HttpStatus.BAD_REQUEST,
+                  "PASSWORD_WRONG",
+                  "Wrong password",
+                  "The password is wrong.");
           case MFA_CODE_INVALID ->
               Problems.create(
                   HttpStatus.BAD_REQUEST,
@@ -95,10 +113,20 @@ class MfaController {
                   "MFA_NOT_ON",
                   "Not on",
                   "Two-step sign-in is not on, or set-up was not started.");
+          case MFA_LOCKED ->
+              Problems.create(
+                  HttpStatus.TOO_MANY_REQUESTS,
+                  "MFA_LOCKED",
+                  "Too many attempts",
+                  "Too many wrong tries for this account. Try again later.");
         };
-    return ResponseEntity.status(problem.getStatus())
-        .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-        .body(Problems.complete(problem, request.getRequestURI()));
+    ResponseEntity.BodyBuilder response =
+        ResponseEntity.status(problem.getStatus()).contentType(MediaType.APPLICATION_PROBLEM_JSON);
+    if (e.retryAfter() != null) {
+      response.header(
+          HttpHeaders.RETRY_AFTER, Long.toString(Math.max(1, e.retryAfter().toSeconds())));
+    }
+    return response.body(Problems.complete(problem, request.getRequestURI()));
   }
 
   private static <T> ResponseEntity<T> noStore(T body) {

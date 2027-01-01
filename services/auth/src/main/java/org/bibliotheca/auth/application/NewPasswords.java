@@ -35,6 +35,6 @@ public final class NewPasswords {
           "PASSWORD_BREACHED",
           "This password has appeared in a data breach. Choose a different one.");
     }
-    return hasher.hash(password);
+    return hasher.whenThereIsRoom(() -> hasher.hash(password));
   }
 }

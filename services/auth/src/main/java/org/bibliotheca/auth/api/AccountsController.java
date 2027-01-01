@@ -1,6 +1,7 @@
 package org.bibliotheca.auth.api;
 
 import org.bibliotheca.auth.application.Accounts;
+import org.bibliotheca.auth.application.Background;
 import org.bibliotheca.auth.application.PasswordRefused;
 import org.bibliotheca.auth.application.PasswordResets;
 import org.bibliotheca.auth.application.SignUpRefused;
@@ -13,7 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Sign-up and email verification (ACC-01). All public: the person has no token yet. Answers never
- * say whether an address has an account.
+ * say whether an address has an account, and links are made in the background, so how long an
+ * answer takes does not say it either.
  */
 @RestController
 class AccountsController {
@@ -28,10 +30,12 @@ class AccountsController {
 
   private final Accounts accounts;
   private final PasswordResets resets;
+  private final Background background;
 
-  AccountsController(Accounts accounts, PasswordResets resets) {
+  AccountsController(Accounts accounts, PasswordResets resets, Background background) {
     this.accounts = accounts;
     this.resets = resets;
+    this.background = background;
   }
 
   /** 202 whether the address is new or taken; an email tells the person which. */
@@ -49,7 +53,7 @@ class AccountsController {
   @PostMapping("/v1/email-verification-links")
   @ResponseStatus(HttpStatus.ACCEPTED)
   void sendLink(@RequestBody LinkRequest body) {
-    accounts.resendVerification(body.email());
+    background.run(() -> accounts.resendVerification(body.email()));
   }
 
   @PostMapping("/v1/email-verifications")
@@ -69,7 +73,7 @@ class AccountsController {
   @PostMapping("/v1/password-reset-links")
   @ResponseStatus(HttpStatus.ACCEPTED)
   void sendResetLink(@RequestBody LinkRequest body) {
-    resets.sendLink(body.email());
+    background.run(() -> resets.sendLink(body.email()));
   }
 
   /** Sets a new password and signs out every session. */

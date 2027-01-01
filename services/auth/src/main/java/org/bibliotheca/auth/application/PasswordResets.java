@@ -13,7 +13,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Password reset by email link (ACC-05). The link lasts 30 minutes and works once. A reset ends
  * every session, so whoever knew the old password is signed out. It does not turn two-step sign-in
- * off: a reset proves the mailbox, not the authenticator.
+ * off: a reset proves the mailbox, not the authenticator. The exception is an address nobody had
+ * verified yet.
  */
 @Service
 public class PasswordResets {
@@ -27,6 +28,8 @@ public class PasswordResets {
   private final SessionStore sessions;
   private final SignInFailures failures;
   private final MfaChallenges challenges;
+  private final MfaFactors factors;
+  private final MessageLimits limits;
   private final AccountMessages messages;
   private final AuditTrail audit;
   private final Links links;
@@ -40,6 +43,8 @@ public class PasswordResets {
       SessionStore sessions,
       SignInFailures failures,
       MfaChallenges challenges,
+      MfaFactors factors,
+      MessageLimits limits,
       AccountMessages messages,
       AuditTrail audit,
       Links links,
@@ -51,6 +56,8 @@ public class PasswordResets {
     this.sessions = sessions;
     this.failures = failures;
     this.challenges = challenges;
+    this.factors = factors;
+    this.limits = limits;
     this.messages = messages;
     this.audit = audit;
     this.links = links;
@@ -60,7 +67,8 @@ public class PasswordResets {
 
   /**
    * Emails a reset link if the address has an account that is not suspended. The answer is the same
-   * whatever the address, so it reveals nothing.
+   * whatever the address, so it reveals nothing. Past the limit nothing is sent and the last link
+   * keeps working.
    */
   public void sendLink(String rawEmail) {
     EmailAddress.parse(rawEmail)
@@ -69,6 +77,9 @@ public class PasswordResets {
                 credentials
                     .byEmail(email)
                     .filter(c -> c.suspendedAt() == null)
+                    .filter(c ->
+                        limits.allow(
+                            c.accountId(), MessageLimits.Type.RESET_PASSWORD, clock.instant()))
                     .ifPresent(c -> {
                       String token = SecretToken.create();
                       resets.replace(
@@ -105,6 +116,9 @@ public class PasswordResets {
           credentials.changePassword(c.accountId(), hash);
           if (c.verifiedAt() == null) {
             credentials.markVerified(c.accountId(), now); // the link proved the address
+            // Nobody had proved it before, so whoever set two-step sign-in up may have signed up
+            // with someone else's address. Left on, it would lock the address's owner out.
+            factors.remove(c.accountId());
           }
           sessions.endAll(c.accountId(), SessionStore.EndReason.PASSWORD_RESET, now);
           challenges.endAll(c.accountId());

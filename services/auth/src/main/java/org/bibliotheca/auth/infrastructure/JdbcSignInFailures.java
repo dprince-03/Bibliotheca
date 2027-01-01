@@ -18,13 +18,12 @@ class JdbcSignInFailures implements SignInFailures {
 
   @Override
   public SignInThrottle.Failures lock(byte[] addressHash) {
-    // The row exists from here on, so concurrent guesses for one address queue on its lock.
-    jdbc.update(
-        "insert into sign_in_failures (address_hash) values (?) on conflict do nothing",
-        addressHash);
+    // One statement makes, locks and reads the row, so guesses for one address queue on its lock.
+    // Reading it in a second statement would find nothing if a sign-in had just cleared it.
     return jdbc.queryForObject(
-        "select failures, first_failed_at, locked_until from sign_in_failures"
-            + " where address_hash = ? for update",
+        "insert into sign_in_failures as f (address_hash) values (?)"
+            + " on conflict (address_hash) do update set failures = f.failures"
+            + " returning failures, first_failed_at, locked_until",
         (rs, n) ->
             rs.getInt("failures") == 0 && rs.getTimestamp("locked_until") == null
                 ? SignInThrottle.Failures.NONE

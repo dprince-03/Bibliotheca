@@ -40,7 +40,8 @@ class TwoStepTest extends IntegrationTest {
     String token = accessToken(signIn(email));
 
     assertThat(json(call("GET", "/v1/mfa", token, null)).get("totp").asBoolean()).isFalse();
-    HttpResponse<String> setup = call("POST", "/v1/mfa/totp", token, null);
+    HttpResponse<String> setup =
+        call("POST", "/v1/mfa/totp", token, "{\"password\":\"" + PASSWORD + "\"}");
     assertThat(setup.statusCode()).isEqualTo(201);
     assertThat(setup.headers().firstValue("Cache-Control")).hasValue("no-store");
     byte[] secret = base32(json(setup).get("secret").asString());
@@ -54,7 +55,8 @@ class TwoStepTest extends IntegrationTest {
     JsonNode status = json(call("GET", "/v1/mfa", token, null));
     assertThat(status.get("totp").asBoolean()).isTrue();
     assertThat(status.get("backup_codes_left").asInt()).isEqualTo(10);
-    assertThat(call("POST", "/v1/mfa/totp", token, null).statusCode())
+    assertThat(
+            call("POST", "/v1/mfa/totp", token, "{\"password\":\"" + PASSWORD + "\"}").statusCode())
         .as("already on")
         .isEqualTo(409);
     UUID account = UUID.fromString(decoder.decode(token).getSubject());
@@ -195,7 +197,10 @@ class TwoStepTest extends IntegrationTest {
   }
 
   private byte[] start(String token) throws Exception {
-    return base32(json(call("POST", "/v1/mfa/totp", token, null)).get("secret").asString());
+    return base32(
+        json(call("POST", "/v1/mfa/totp", token, "{\"password\":\"" + PASSWORD + "\"}"))
+            .get("secret")
+            .asString());
   }
 
   private HttpResponse<String> confirm(String token, String code) throws Exception {
@@ -259,7 +264,7 @@ class TwoStepTest extends IntegrationTest {
     }
   }
 
-  private static byte[] base32(String text) {
+  static byte[] base32(String text) {
     String alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
     java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
     int buffer = 0;

@@ -273,6 +273,12 @@ class SessionsController {
                   "MFA_CODE_INVALID",
                   "Wrong code",
                   "The code is wrong or was already used.");
+          case MFA_LOCKED ->
+              Problems.create(
+                  HttpStatus.TOO_MANY_REQUESTS,
+                  "MFA_LOCKED",
+                  "Too many attempts",
+                  "Too many wrong codes for this account. Try again later.");
         };
     ResponseEntity.BodyBuilder response =
         ResponseEntity.status(problem.getStatus())

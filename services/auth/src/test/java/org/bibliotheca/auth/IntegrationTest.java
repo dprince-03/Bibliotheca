@@ -29,6 +29,7 @@ import org.apache.kafka.common.serialization.ByteArrayDeserializer;
 import org.apache.kafka.common.serialization.ByteArraySerializer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
+import org.bibliotheca.auth.application.Background;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -74,6 +75,13 @@ abstract class IntegrationTest {
     @Primary
     Clock testClock() {
       return CLOCK;
+    }
+
+    /** Links are made before the answer, so a test can read the mailbox at once. */
+    @Bean
+    @Primary
+    Background inline() {
+      return Runnable::run;
     }
   }
 

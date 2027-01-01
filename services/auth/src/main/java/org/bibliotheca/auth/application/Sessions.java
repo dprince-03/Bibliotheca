@@ -120,41 +120,43 @@ public class Sessions {
     byte[] addressHash = SecretToken.hash(email.key()); // the address itself is not kept
 
     Outcome outcome =
-        transactions.execute(status -> {
-          Instant now = clock.instant();
-          SignInThrottle.Failures before = failures.lock(addressHash);
-          if (before.lockedAt(now)) {
-            return new Refused(
-                new SignInRefused(
-                    Reason.SIGN_IN_LOCKED, Duration.between(now, before.lockedUntil())));
-          }
-          Optional<Credentials.Credential> found = credentials.byEmail(email);
-          boolean matches =
-              hasher.matches(
-                      password, found.map(Credentials.Credential::passwordHash).orElse(decoyHash))
-                  && found.isPresent();
-          if (!matches) {
-            SignInThrottle.AfterFailure after = throttle.fail(before, now);
-            failures.save(addressHash, after.failures());
-            if (after.justLocked()) {
-              found.ifPresent(
-                  c -> AfterCommit.run(() -> messages.signInLocked(c.accountId(), c.email())));
-            }
-            return new Refused(new SignInRefused(Reason.SIGN_IN_FAILED));
-          }
-          Credentials.Credential credential = found.get();
-          failures.clear(addressHash);
-          if (credential.suspendedAt() != null) {
-            return new Refused(new SignInRefused(Reason.ACCOUNT_SUSPENDED));
-          }
-          if (twoStep.on(credential.accountId())) {
-            String token = SecretToken.create();
-            challenges.create(
-                SecretToken.hash(token), credential.accountId(), now.plus(CHALLENGE_LIFETIME));
-            return new Started(new Challenge(token, CHALLENGE_LIFETIME.toSeconds()));
-          }
-          return new Started(start(credential, now, false, deviceName));
-        });
+        hasher.whenThereIsRoom(() ->
+            transactions.execute(status -> {
+              Instant now = clock.instant();
+              SignInThrottle.Failures before = failures.lock(addressHash);
+              if (before.lockedAt(now)) {
+                return new Refused(
+                    new SignInRefused(
+                        Reason.SIGN_IN_LOCKED, Duration.between(now, before.lockedUntil())));
+              }
+              Optional<Credentials.Credential> found = credentials.byEmail(email);
+              boolean matches =
+                  hasher.matches(
+                          password,
+                          found.map(Credentials.Credential::passwordHash).orElse(decoyHash))
+                      && found.isPresent();
+              if (!matches) {
+                SignInThrottle.AfterFailure after = throttle.fail(before, now);
+                failures.save(addressHash, after.failures());
+                if (after.justLocked()) {
+                  found.ifPresent(
+                      c -> AfterCommit.run(() -> messages.signInLocked(c.accountId(), c.email())));
+                }
+                return new Refused(new SignInRefused(Reason.SIGN_IN_FAILED));
+              }
+              Credentials.Credential credential = found.get();
+              failures.clear(addressHash);
+              if (credential.suspendedAt() != null) {
+                return new Refused(new SignInRefused(Reason.ACCOUNT_SUSPENDED));
+              }
+              if (twoStep.on(credential.accountId())) {
+                String token = SecretToken.create();
+                challenges.create(
+                    SecretToken.hash(token), credential.accountId(), now.plus(CHALLENGE_LIFETIME));
+                return new Started(new Challenge(token, CHALLENGE_LIFETIME.toSeconds()));
+              }
+              return new Started(start(credential, now, false, deviceName));
+            }));
     return switch (outcome) {
       case Started started -> started.result();
       case Refused refused -> throw refused.refusal();
@@ -164,8 +166,8 @@ public class Sessions {
   /**
    * The second step: an app code or a backup code for a challenge from {@link #signIn}.
    *
-   * @throws SignInRefused {@code MFA_CODE_INVALID} (try again) or {@code MFA_CHALLENGE_INVALID}
-   *     (sign in again)
+   * @throws SignInRefused {@code MFA_CODE_INVALID} (try again), {@code MFA_LOCKED} (too many wrong
+   *     codes) or {@code MFA_CHALLENGE_INVALID} (sign in again)
    */
   public Tokens completeTwoStep(String challengeToken, String code, String rawDeviceName) {
     String deviceName = DeviceName.clean(rawDeviceName).orElse(null);
@@ -192,8 +194,12 @@ public class Sessions {
             challenges.markUsed(hash, now);
             return new Refused(new SignInRefused(Reason.MFA_CHALLENGE_INVALID));
           }
-          if (!twoStep.check(accountId, code)) {
-            challenges.recordFailure(hash); // this commits
+          Optional<TwoStepRefused> wrong = twoStep.check(accountId, code);
+          if (wrong.isPresent()) { // returned, not thrown: the failures it counted must commit
+            if (wrong.get().reason() == TwoStepRefused.Reason.MFA_LOCKED) {
+              return new Refused(new SignInRefused(Reason.MFA_LOCKED, wrong.get().retryAfter()));
+            }
+            challenges.recordFailure(hash);
             return new Refused(new SignInRefused(Reason.MFA_CODE_INVALID));
           }
           challenges.markUsed(hash, now);

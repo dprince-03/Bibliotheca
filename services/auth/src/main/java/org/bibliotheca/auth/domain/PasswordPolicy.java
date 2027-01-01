@@ -25,14 +25,20 @@ public final class PasswordPolicy {
 
   /**
    * The same password typed on different keyboards can be different code points (such as a composed
-   * or decomposed "é"). NFKC makes them one, before checking and before hashing.
+   * or decomposed "é"). NFKC makes them one, before checking and before hashing. Half of a
+   * surrogate pair, which is no character and which no keyboard sends, becomes U+FFFD: it cannot be
+   * hashed.
    */
   public static String normalise(String password) {
-    return Normalizer.normalize(password, Normalizer.Form.NFKC);
+    String whole = password.replaceAll("\\p{Cs}", "\uFFFD");
+    return Normalizer.normalize(whole, Normalizer.Form.NFKC);
   }
 
   /** Length in characters as people count them (code points), not UTF-16 units. */
   public static Optional<Problem> check(String password) {
+    if (password != null && password.length() > 4 * MAX_LENGTH) {
+      return Optional.of(Problem.PASSWORD_TOO_LONG); // not worth normalising
+    }
     String normalised = normalise(password == null ? "" : password);
     int length = normalised.codePointCount(0, normalised.length());
     if (length < MIN_LENGTH) {

@@ -62,6 +62,12 @@ public interface SessionStore {
 
   void setTenant(UUID sessionId, UUID tenantIdOrNull);
 
+  /**
+   * The account no longer has two-step sign-in: its sessions no longer count as having passed it,
+   * and act as a reader, because staff roles need it (ACC-03).
+   */
+  void endTwoStep(UUID accountId);
+
   /** The account's sessions not yet ended, most recently used first. */
   List<Session> active(UUID accountId);
 
