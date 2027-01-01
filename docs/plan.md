@@ -1147,6 +1147,13 @@ Proposed (not agreed):
 - Anyone can give up their own role, except the last owner.
 - Managers can see the team. Only owners and school admins change it.
 
+### Roles and service clients in `auth`, slice 2 (2027-01-01)
+
+Proposed (not agreed):
+
+- `auth` keeps an ended role for 90 days, so a late event cannot bring it
+  back. Kafka does not keep two topics in order with each other.
+
 ### Which services next (2027-01-01)
 
 Decisions (chosen by the project owner):

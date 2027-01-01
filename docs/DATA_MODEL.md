@@ -46,7 +46,7 @@ Reader requests that span tenants (a reader's own loans in every library) use a 
 | `mfa_factors` | `account_id`, `secret_sealed` (ADR 0021), `confirmed_at`, `last_used_step` |
 | `backup_codes` | `code_hash`, `account_id`, `used_at` |
 | `mfa_challenges` | `token_hash`, `account_id`, `expires_at`, `attempts`, `used_at` |
-| `role_grants` | `account_id`, `tenant_id`, `role`: auth's copy, kept from `users.role.granted.v1` and `revoked.v1`, to put roles in tokens. No row-level security: it is read across tenants for one person (proposed 2026-12-29) |
+| `role_grants` | `id` (the grant's ID in `users`), `account_id`, `tenant_id`, `role`, `revoked_at` (an ended row stays 90 days, so a late event cannot bring the role back): auth's copy, kept from `users.role.granted.v1` and `revoked.v1`, to put roles in tokens. No row-level security: it is read across tenants for one person (proposed 2026-12-29) |
 | `sessions` | `id`, `account_id`, `device_name` (from the client app), `two_step`, `tenant_id` (chosen with the account switcher), `created_at`, `last_used_at`, `ended_at`, `end_reason` |
 | `refresh_tokens` | `token_hash`, `session_id`, `issued_at`, `used_at` (a second use ends the session) |
 | `trusted_devices` | `token_hash`, `account_id`, `expires_at` ("remember this device") |
