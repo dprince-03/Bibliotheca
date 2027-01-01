@@ -167,6 +167,13 @@ paths:
                 email: { type: string, maxLength: 254 }
                 password: { type: string, writeOnly: true }
                 device_name: { $ref: '#/components/schemas/DeviceName' }
+                device_token:
+                  type: string
+                  maxLength: 100
+                  writeOnly: true
+                  description: >-
+                    From an earlier two-step sign-in on this device. Skips the code for a reader.
+                    One that is unknown, expired or another account's is ignored.
       responses:
         '201':
           description: Signed in
@@ -220,6 +227,12 @@ paths:
                 challenge: { type: string, maxLength: 100 }
                 code: { type: string, description: '6 digits from the app, or a backup code' }
                 device_name: { $ref: '#/components/schemas/DeviceName' }
+                remember_device:
+                  type: boolean
+                  default: false
+                  description: >-
+                    Skip the code on this device for 30 days. The answer then holds device_token.
+                    Ignored for someone with a role in an organisation, who always needs a code.
       responses:
         '201':
           description: Signed in; amr holds otp and mfa
@@ -609,6 +622,12 @@ components:
         token_type: { type: string, const: Bearer }
         expires_in: { type: integer, description: Seconds the access token lasts }
         refresh_token: { type: string, description: Opaque; works once }
+        device_token:
+          type: string
+          description: >-
+            Only when this sign-in had the device remembered. Keep it where page scripts cannot
+            read it, past sign-out, and send it at the next sign-in
+        device_token_expires_in: { type: integer, description: Seconds the device is remembered }
     JwkSet:
       type: object
       required: [keys]

@@ -1068,17 +1068,19 @@ Proposed (not agreed):
 Decisions (chosen by the project owner):
 
 - After a two-step sign-in, a person can choose to have the device
-  remembered. Signing in there again then needs only the password. Not
-  built yet.
+  remembered. For 30 days, signing in there needs only the password.
+- A password reset, or turning two-step sign-in off, forgets every device.
+- Staff of libraries and schools, and authors, always need a code.
 - Turning two-step sign-in on asks for the password again, so a stolen
   access token cannot lock the owner out.
+- Backend only for now. The web app is not to be built yet.
 
 Proposed (not agreed):
 
-- It lasts 30 days. A password reset, or turning two-step sign-in off,
-  forgets every device.
-- It is for readers. Acting for an organisation still needs a code at
-  sign-in (ACC-03).
+- "Staff" means anyone with a role in an organisation, whatever they sign
+  in to do.
+- The 30 days count from the code, not from the last sign-in.
+- "Sign out everywhere else" also forgets every device.
 
 ### Security testing of slice 1 (2027-01-01)
 
