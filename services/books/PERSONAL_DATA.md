@@ -4,4 +4,4 @@ Every personal field this service stores, and how the erasure worker removes it 
 
 | Table or collection | Field | Why it is needed | On erasure |
 | --- | --- | --- | --- |
-| – | – | No personal data yet | – |
+| `book_contributors` | `name` | The names on the cover, which are public | Kept: they describe the book, not an account |

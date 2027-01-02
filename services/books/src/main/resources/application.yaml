@@ -1,19 +1,33 @@
 # Configuration comes from environment variables; see .env.example.
 spring:
   application:
-    name: books
+    name: books # the producer in every envelope
   threads:
     virtual:
       enabled: true
-  mvc:
-    problemdetails:
-      enabled: true # RFC 9457 errors (docs/API.md)
   jackson:
     property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: true # a mistyped field is refused, never silently ignored
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/books}
     username: ${DATABASE_USER:books}
     password: ${DATABASE_PASSWORD:}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:127.0.0.1:9092}
+
+bibliotheca: # the platform library (services/platform/README.md)
+  security:
+    jwk-set-uri: ${TOKEN_JWKS_URI:http://127.0.0.1:8081/v1/jwks}
+    audience: ${TOKEN_AUDIENCE:bibliotheca}
+    issuer: ${TOKEN_ISSUER:}
+    public-paths: # anyone may read a published book; the service asks for a token to change one
+      - /v1/books
+      - /v1/books/*
+  outbox:
+    enabled: true
+  books:
+    open-library-url: ${OPEN_LIBRARY_URL:https://openlibrary.org} # answers ISBN look-ups (BOK-04)
 
 server:
   port: ${PORT:8080}
