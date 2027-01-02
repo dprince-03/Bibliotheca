@@ -1058,6 +1058,24 @@ Proposed (not agreed):
   VPN. None is chosen yet, so staging and production start closed.
 - On the local cluster it answers at port 8081.
 
+### books, slice 3 (2027-01-02)
+
+Proposed (not agreed):
+
+- A book needs only a title as a draft. Publishing needs a language, an age
+  rating and a format.
+- Age ratings are 0, 7, 12, 16 and 18: the youngest age a book suits.
+- An ISBN is stored as 13 digits and is in a catalogue once.
+- Once readers saw a book, its formats stay and it cannot be deleted,
+  because loans and purchases point at it.
+- A change to a published book sends `books.book.published.v1` again. The
+  books events carry the book's version, because Kafka does not order one
+  topic against another.
+- ISBN look-ups ask Open Library without saying who asks. It wants a contact
+  address from sites that ask often: decide which before launch.
+- Imports move to `feat/s3-books-workers`: how a worker hands rows back is
+  decided with it.
+
 ### web sign-in (2027-01-01)
 
 Decisions (chosen by the project owner):

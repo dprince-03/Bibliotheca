@@ -32,7 +32,6 @@ flowchart TD
 
 | API | What it does | When | Workflows |
 | --- | --- | --- | --- |
-| [books](books.md) | Keeps the catalogue: books, formats, rights, approvals and reviews | Slice 3, more in slices 6, 8, 9 and 11 | 7 |
 | [search](search.md) | Finds books across every library, with no account needed | Slice 3 | 3 |
 | [membership](membership.md) | Joins readers to libraries, and gives them a card | Slice 4, paid plans in slice 7 | 5 |
 | [borrow](borrow.md) | Lends printed books and decides who can open a digital one | Slices 3, 5 and 6, more in 7 and 10 | 11 |

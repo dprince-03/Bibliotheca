@@ -1,6 +1,12 @@
 # books
 
-A runnable shell: it starts, answers `/healthz` and `/readyz`, and has one passing test. No business logic yet.
+Keeps each organisation's catalogue (BOK-01 to BOK-04, BOK-08, BOK-09). Every call is in [the workflow](../../docs/workflows/books.md).
+
+- **Books** are drafts until published. Readers see published books only; row-level security enforces it.
+- **ISBN look-ups** ask Open Library (`OPEN_LIBRARY_URL`) for at most 4 seconds.
+- **Events:** `books.book.published.v1`, also when a published book changes, and `books.book.withdrawn.v1`. Each carries the book's version: listeners ignore an older one.
+
+Not built yet: imports (with the Rust worker), files of digital books (slice 6), authors' submissions (slice 8), reviews (slice 9) and complaints (slice 11).
 
 | | |
 | --- | --- |

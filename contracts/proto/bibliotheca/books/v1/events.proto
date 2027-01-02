@@ -8,10 +8,14 @@ import "bibliotheca/common/v1/envelope.proto";
 // reuse or renumber one. A breaking change is a new .v2 topic (docs/EVENTS_AND_JOBS.md).
 
 // Topic: books.book.published.v1. Listeners: search, store, borrow.
+// Also sent when a published book changes, with a higher version.
 message BookPublished {
   bibliotheca.common.v1.Envelope envelope = 1;
   string book_id = 2; // UUIDv7
   string tenant_id = 3; // UUIDv7
+  // The book's version. Topics are not ordered with each other: ignore an event about a book
+  // whose version is not higher than the last one you handled.
+  int32 version = 4;
 }
 
 // Topic: books.book.withdrawn.v1. Listeners: search, store, borrow.
@@ -19,6 +23,9 @@ message BookWithdrawn {
   bibliotheca.common.v1.Envelope envelope = 1;
   string book_id = 2; // UUIDv7
   string tenant_id = 3; // UUIDv7
+  // The book's version. Topics are not ordered with each other: ignore an event about a book
+  // whose version is not higher than the last one you handled.
+  int32 version = 4;
 }
 
 // Topic: books.book.hidden.v1. Listeners: search, store, borrow.
@@ -26,4 +33,7 @@ message BookHidden {
   bibliotheca.common.v1.Envelope envelope = 1;
   string book_id = 2; // UUIDv7
   string tenant_id = 3; // UUIDv7
+  // The book's version. Topics are not ordered with each other: ignore an event about a book
+  // whose version is not higher than the last one you handled.
+  int32 version = 4;
 }

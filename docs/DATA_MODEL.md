@@ -116,10 +116,10 @@ Row-level security lets a person reach their own uploads. Scan answers, links, t
 
 | Table | Key columns |
 | --- | --- |
-| `books` | `id`, `tenant_id` (library, school or author), `title`, `subtitle`, `language`, `age_rating`, `status`, `description` |
-| `book_formats` | `id`, `book_id`, `format` (print, ebook, audiobook, video), `isbn`, `file_id`, `copy_protected` |
-| `book_contributors` | `book_id`, `name`, `role` (author, illustrator, narrator, translator), `author_id` |
-| `book_rights` | `book_id`, `territories`, `licence_types_offered`, `free_reads_opt_in`, `public_domain` |
+| `books` | `id`, `tenant_id` (library, school or author), `title`, `subtitle`, `language`, `age_rating` (the youngest age: 0, 7, 12, 16 or 18), `subjects`, `accessibility`, `status`, `published_at`, `version`, `description` |
+| `book_formats` | `id`, `book_id`, `format` (print, ebook, audiobook, video), `isbn` (13 digits, once per catalogue), `file_id` and `copy_protected` (slice 6) |
+| `book_contributors` | `book_id`, `name`, `role` (author, illustrator, narrator, translator, editor), `author_id` (slice 8) |
+| `book_rights` | `book_id`, `territories`, `public_domain`; from slice 8 `licence_types_offered`, `free_reads_opt_in` |
 | `book_approvals` | `book_id`, `submitted_at`, `decision`, `reasons`, `reviewer_id` |
 | `reviews` | `id`, `book_id`, `account_id`, `rating` (1–5), `text`, `status` (visible, hidden) |
 | `imports` | `id`, `tenant_id`, `file_id`, `status`, `rows_total`, `rows_failed`, `report_file_id` |

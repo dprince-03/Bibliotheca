@@ -28,8 +28,9 @@ Updated 2027-01-01. Tick a row's **Done** box when its branch is merged.
 | `feat/s2-auth` | Merged (PR #122) | `library` and `files` can call the services they need. Two-step sign-in for staff and one library per token were already built in slice 1 |
 | `feat/s2-audit` | Skipped | `library`, `users` and `files` send their own audit events, and `audit` already keeps them |
 | `feat/s2-notification` | Merged (PR #123) | Answers to a registration, and invitations by email. The words wait for the owner |
-| `feat/s2-gateway` | Written; pull request open | The admin gateway, closed until each environment lists its addresses. Its domain is not chosen |
+| `feat/s2-gateway` | Merged (PR #124) | The admin gateway, closed until each environment lists its addresses. Its domain is not chosen |
 | `chore/s0-contracts` | Merged (PR #107) | The name check (`make -C contracts names`, in CI). It found one bad name, `push.send.requested.v1`, now `notification.push.requested.v1` |
+| `feat/s3-books` | Written; pull request open | Books by hand and by ISBN, publishing and withdrawing. Imports come with their Rust worker |
 
 **Next:**
 
@@ -133,8 +134,8 @@ Each one blocks the slice shown. The owner decides. A to E were decided on 2026-
 
 | Done | Branch | Service | What gets built |
 | --- | --- | --- | --- |
-| [ ] | `feat/s3-books` | `books` | One catalogue per library (BOK-01). Books, formats, ISBN per format (BOK-02). Contributors, rights, age rating, accessibility details (BOK-03). Adding by ISBN look-up (Open Library first) or by hand, and imports (BOK-04). Statuses for library books (BOK-08). Withdrawing (BOK-09). Publishes `books.book.published`, `books.book.withdrawn` |
-| [ ] | `feat/s3-books-workers` | `books/workers` (Rust) | `books.import.requested`: CSV and MARC imports with a report per row |
+| [x] | `feat/s3-books` | `books` | One catalogue per library (BOK-01). Books, formats, ISBN per format (BOK-02). Contributors, rights, age rating, accessibility details (BOK-03). Adding by ISBN look-up (Open Library first) or by hand, and imports (BOK-04). Statuses for library books (BOK-08). Withdrawing (BOK-09). Publishes `books.book.published`, `books.book.withdrawn` |
+| [ ] | `feat/s3-books-workers` | `books/workers` (Rust), `books` | `books.import.requested`: CSV and MARC imports with a report per row, and `/v1/imports` in `books` |
 | [ ] | `feat/s3-borrow` | `borrow` | Copies per branch, each with a barcode and a status (BOK-05). Publishes `borrow.copy.availability-changed` |
 | [ ] | `feat/s3-library` | `library` | Publishes the library facts `search` needs: name, location, approval |
 | [ ] | `feat/s3-search` | `search` (Rust) | Listens to `books.*`, `library.*` and copy availability. `GET /v1/search` and `/v1/suggest` with no token needed (DIS-01). Results grouped by ISBN with availability per format (DIS-02). Filters (DIS-03). Batch indexing job |
