@@ -36,7 +36,7 @@ Proves who a person is: credentials, sessions, tokens and two-step sign-in. Slic
 | `BREACHED_PASSWORDS_URL` | Have I Been Pwned's range API (the default) |
 | `NOTIFICATION_URL` | The `notification` service, which sends the messages |
 | `SERVICE_NOTIFICATION_SECRET_SHA256` | The hash of `notification`'s `SERVICE_SECRET`: `printf %s "$SERVICE_SECRET" \| sha256sum`. Two with a comma while one replaces the other |
-| `SERVICE_LIBRARY_SECRET_SHA256`, `SERVICE_FILES_SECRET_SHA256` | The same for `library` and `files`. Left empty, that service gets no token |
+| `SERVICE_LIBRARY_SECRET_SHA256`, `SERVICE_FILES_SECRET_SHA256`, `SERVICE_BORROW_SECRET_SHA256` | The same for `library`, `files` and `borrow`. Left empty, that service gets no token |
 | `AUTH_DEV_MAILBOX` | `true` only on a developer's machine |
 
 | | |

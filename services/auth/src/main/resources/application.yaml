@@ -57,6 +57,9 @@ bibliotheca:
       files:
         secret-hashes: ${SERVICE_FILES_SECRET_SHA256:}
         may-call: [library]
+      borrow:
+        secret-hashes: ${SERVICE_BORROW_SECRET_SHA256:}
+        may-call: [books, library]
 
 server:
   port: ${PORT:8080}
