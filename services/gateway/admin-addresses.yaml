@@ -1,0 +1,23 @@
+# Who may call the admin gateway (admin.yaml reads this as /etc/envoy/admin/addresses.yaml).
+# This default is for local work: this machine and private networks. Every real environment
+# mounts its own list over it: the office or VPN addresses.
+resources:
+  - "@type": type.googleapis.com/envoy.config.core.v3.TypedExtensionConfig
+    name: allowed-addresses
+    typed_config:
+      "@type": type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBAC
+      rules:
+        action: ALLOW
+        policies:
+          health:
+            permissions:
+              - url_path: { path: { exact: /healthz } }
+              - url_path: { path: { exact: /readyz } }
+            principals: [{ any: true }]
+          staff:
+            permissions: [{ any: true }]
+            principals:
+              - remote_ip: { address_prefix: 127.0.0.0, prefix_len: 8 }
+              - remote_ip: { address_prefix: 10.0.0.0, prefix_len: 8 }
+              - remote_ip: { address_prefix: 172.16.0.0, prefix_len: 12 }
+              - remote_ip: { address_prefix: 192.168.0.0, prefix_len: 16 }

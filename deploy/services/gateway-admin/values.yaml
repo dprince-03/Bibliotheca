@@ -1,0 +1,28 @@
+# gateway-admin: the gateway's image with the admin configuration (services/gateway/admin.yaml).
+# The way in for platform staff, on its own domain (ADR 0017).
+name: gateway-admin
+image:
+  repository: ghcr.io/OWNER/bibliotheca-gateway # set the registry
+args: ["-c", "/etc/envoy/admin.yaml"]
+metrics:
+  enabled: false # Envoy serves stats on its admin port; not exposed yet
+networkPolicy:
+  enabled: false # traffic arrives from the ingress; the allowlist below decides who passes
+# Who may call it. Closed here: only the health checks pass. Each environment sets its own
+# addresses (office or VPN) in environments/<env>/services/gateway-admin.yaml.
+filesPath: /etc/envoy/admin
+files:
+  addresses.yaml: |
+    resources:
+      - "@type": type.googleapis.com/envoy.config.core.v3.TypedExtensionConfig
+        name: allowed-addresses
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.filters.http.rbac.v3.RBAC
+          rules:
+            action: ALLOW
+            policies:
+              health:
+                permissions:
+                  - url_path: { path: { exact: /healthz } }
+                  - url_path: { path: { exact: /readyz } }
+                principals: [{ any: true }]

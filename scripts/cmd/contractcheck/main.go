@@ -6,7 +6,8 @@
 //   - the contracts and the docs' catalogue list the same names;
 //   - service code quotes no topic or queue that no contract declares;
 //   - the gateway routes every public path of each OpenAPI contract to the service that owns it,
-//     and no /internal path at all (services/gateway/envoy.yaml).
+//     and no /internal path at all (services/gateway/envoy.yaml), and the admin gateway alone
+//     routes the paths for platform staff (admin.yaml).
 //
 // Run from scripts/: go run ./cmd/contractcheck (or make -C contracts names). Needs buf.
 package main
@@ -19,6 +20,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"google.golang.org/protobuf/proto"
@@ -90,7 +92,7 @@ func main() {
 		fail(fmt.Sprintf("%d problems", len(problems)))
 	}
 	fmt.Printf("ok: %d topics and queues, named as docs/EVENTS_AND_JOBS.md says\n", len(names))
-	fmt.Printf("ok: %d API paths, each routed by the gateway to its owner\n", paths)
+	fmt.Printf("ok: %d API paths, each routed by a gateway to its owner\n", paths)
 }
 
 // Resource names that two services claim until docs/plan.md open question 27 is settled. The
@@ -101,12 +103,20 @@ var sharedPaths = map[string]bool{
 	"/v1/imports":  true, // books and classroom
 }
 
+// Paths for platform staff only: the admin gateway routes them and the public gateway does not.
+var staffOnly = map[string]bool{"/v1/audit-events": true}
+
 func checkRoutes(root string) ([]string, int) {
 	envoy, err := os.ReadFile(filepath.Join(root, "services", "gateway", "envoy.yaml"))
 	if err != nil {
 		fail(err.Error())
 	}
 	routes := contracts.GatewayRoutes(string(envoy))
+	adminFile, err := os.ReadFile(filepath.Join(root, "services", "gateway", "admin.yaml"))
+	if err != nil {
+		fail(err.Error())
+	}
+	admin := contracts.GatewayRoutes(string(adminFile))
 	files, err := filepath.Glob(filepath.Join(root, "contracts", "openapi", "*", "v1.yaml"))
 	if err != nil {
 		fail(err.Error())
@@ -125,7 +135,9 @@ func checkRoutes(root string) ([]string, int) {
 		paths := contracts.OpenAPIPaths(string(doc))
 		count += len(paths)
 		rel, _ := filepath.Rel(root, f)
-		problems = append(problems, contracts.CheckRoutes(service, rel, paths, routes, sharedPaths)...)
+		problems = append(problems, contracts.CheckAdminRoutes(service, rel, paths, routes, admin, staffOnly)...)
+		public := slices.DeleteFunc(slices.Clone(paths), func(p string) bool { return staffOnly["/v1"+p] })
+		problems = append(problems, contracts.CheckRoutes(service, rel, public, routes, sharedPaths)...)
 	}
 	return problems, count
 }

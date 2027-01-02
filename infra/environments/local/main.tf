@@ -23,6 +23,13 @@ resource "kind_cluster" "bibliotheca" {
         listen_address = "127.0.0.1"
       }
 
+      # The admin gateway, for platform staff: http://localhost:8081.
+      extra_port_mappings {
+        container_port = 30081
+        host_port      = 8081
+        listen_address = "127.0.0.1"
+      }
+
       # Grafana, for traces: http://localhost:3300 (3000 and up are left to the web clients).
       extra_port_mappings {
         container_port = 30300

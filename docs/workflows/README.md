@@ -20,7 +20,7 @@ flowchart TD
 
 | API | What it does | When | Workflows |
 | --- | --- | --- | --- |
-| [gateway](gateway.md) | The front door. Every request from a client passes it first | Slice 0. Envoy configuration, no code | 1 |
+| [gateway](gateway.md) | The front door. Every request from a client passes it first | Slices 0 to 2. Envoy configuration, no code | 2 |
 | [auth](auth.md) | Proves who a person is: credentials, sessions, tokens and two-step sign-in | Slice 1. Pupil sign-in comes in slice 10 | 23 |
 | [users](users.md) | Who a person is: profile, settings, where they work, and account deletion | Slices 1 and 2. Families in slice 9 | 17 |
 | [notification](notification.md) | Decides who is told, on which channel and when | Slices 1 and 2. Push comes in slice 5 | 13 |

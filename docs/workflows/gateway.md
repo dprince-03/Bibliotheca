@@ -2,7 +2,7 @@
 
 The front door. Every request from a client passes it first.
 
-**Built.** Slices 0 and 1. Envoy configuration, no code.
+**Built.** Slices 0 to 2. Envoy configuration, no code.
 
 ## The whole workflow
 
@@ -38,6 +38,7 @@ sequenceDiagram
 ## Contents
 
 - [Any request to /v1/...](#any-request-to-v1)
+- [Platform staff: the admin gateway](#platform-staff-the-admin-gateway)
 
 ## Any request to `/v1/...`
 
@@ -71,6 +72,44 @@ flowchart TD
 - The limit counts per account, or per IP address without a token.
 - If the rate-limit service is down, requests are let through.
 - `/v1/internal/...` has no route, so it is a 404 from outside.
+
+## Platform staff: the admin gateway
+
+Started by: the internal staff admin. A second gateway, on its own domain.
+
+```mermaid
+flowchart TD
+  s0(["Request"])
+  s1{"Does the call come from<br/>an allowed address?"}
+  s0 --> s1
+  r1("403 NOT_ALLOWED_HERE")
+  s1 -->|No| r1
+  s2{"Is there no token, or a<br/>good one?"}
+  s1 -->|Yes| s2
+  r2("401")
+  s2 -->|No| r2
+  s3{"Is it signing in, or a<br/>token for the platform's<br/>own organisation?"}
+  s2 -->|Yes| s3
+  r3("403 NOT_ALLOWED_HERE")
+  s3 -->|No| r3
+  s4{"Is the caller within 600<br/>requests a minute?"}
+  s3 -->|Yes| s4
+  r4("429, with Retry-After")
+  s4 -->|No| r4
+  s5{"Is it a path staff need?"}
+  s4 -->|Yes| s5
+  r5("404")
+  s5 -->|No| r5
+  s6["Forward the request,<br/>with the token and trace"]
+  s5 -->|Yes| s6
+  s7(["The service's own answer"])
+  s6 --> s7
+```
+
+- Staff can sign in, manage platform staff, review registrations, open their documents and read the audit log. Nothing else has a route.
+- `auth` gives a token for the platform's organisation only to platform staff who passed two-step sign-in.
+- The public gateway refuses that same token with 403, except to switch back, renew or sign out. It has no path to the audit log.
+- Without a list of addresses, the admin gateway does not start.
 
 ---
 

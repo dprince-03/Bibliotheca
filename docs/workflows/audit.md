@@ -39,6 +39,7 @@ flowchart TD
 ```
 
 - Filters: tenant, person, action, target and dates.
+- Only the admin gateway routes this path ([gateway](gateway.md)).
 
 ## Keep a record
 

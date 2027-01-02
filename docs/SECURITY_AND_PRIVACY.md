@@ -38,6 +38,7 @@ How Bibliotheca protects accounts, data, money and children. Labels: **D** decid
 
 ## Authorisation
 
+- **Platform staff** come in through the admin gateway only, from allowed addresses. The public gateway refuses their token (proposed, ADR 0026).
 - **Deny by default** in every service; the gateway check is never the only one (P).
 - Role-based access per tenant (roles in [DATA_MODEL.md](DATA_MODEL.md), `role_grants`), plus ownership checks on every resource ("is this loan yours, or in your tenant?").
 - PostgreSQL row-level security on `tenant_id` as a second line of defence (P).

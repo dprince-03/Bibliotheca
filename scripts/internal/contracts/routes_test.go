@@ -55,6 +55,26 @@ func TestReadsOnlyPathKeys(t *testing.T) {
 	}
 }
 
+func TestStaffPathsAreOnTheAdminGatewayOnly(t *testing.T) {
+	staffOnly := map[string]bool{"/v1/audit-events": true}
+	paths := []string{"/audit-events", "/other", "/internal/things"}
+	audit := Route{true, "/v1/audit-events", "audit"}
+	for name, c := range map[string]struct {
+		public, admin []Route
+		problems      int
+	}{
+		"right":            {nil, []Route{audit}, 0},
+		"missing":          {nil, nil, 1},
+		"public too":       {[]Route{audit}, []Route{audit}, 1},
+		"to another":       {nil, []Route{{true, "/v1/audit-events", "auth"}}, 1},
+		"internal as well": {nil, []Route{audit, {true, "/v1/internal", "audit"}}, 1},
+	} {
+		if got := CheckAdminRoutes("audit", "f", paths, c.public, c.admin, staffOnly); len(got) != c.problems {
+			t.Errorf("%s: got %v, want %d problems", name, got, c.problems)
+		}
+	}
+}
+
 func TestPicksTheFirstRouteOnWholeSegments(t *testing.T) {
 	routes := GatewayRoutes(envoy)
 	for path, cluster := range map[string]string{

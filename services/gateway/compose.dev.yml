@@ -8,3 +8,6 @@ services:
   envoy:
     extends: { file: compose.test.yml, service: envoy }
     ports: ["127.0.0.1:8080:8080"]
+  admin:
+    extends: { file: compose.test.yml, service: admin }
+    ports: ["127.0.0.1:8081:8080"]
