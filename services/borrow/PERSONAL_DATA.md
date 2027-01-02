@@ -4,4 +4,4 @@ Every personal field this service stores, and how the erasure worker removes it 
 
 | Table or collection | Field | Why it is needed | On erasure |
 | --- | --- | --- | --- |
-| – | – | No personal data yet | – |
+| – | – | No personal data yet: copies belong to organisations. Loans come in slice 5 | – |

@@ -32,7 +32,8 @@ Updated 2027-01-01. Tick a row's **Done** box when its branch is merged.
 | `chore/s0-contracts` | Merged (PR #107) | The name check (`make -C contracts names`, in CI). It found one bad name, `push.send.requested.v1`, now `notification.push.requested.v1` |
 | `feat/s3-books` | Merged (PR #125) | Books by hand and by ISBN, publishing and withdrawing. Imports come with their Rust worker |
 | `chore/platform-kit` | Merged (PR #126) | Shared helpers and a test kit in the platform library, used by `books` |
-| `feat/s3-library` | Written; pull request open | What search and lending need to know about an organisation |
+| `feat/s3-library` | Merged (PR #127) | What search and lending need to know about an organisation |
+| `feat/s3-borrow` | Written; pull request open | Copies, and how many are available at each branch |
 
 **Next:**
 
@@ -40,7 +41,7 @@ Updated 2027-01-01. Tick a row's **Done** box when its branch is merged.
 
 1. Tag `platform-v0.1.0` to publish the library.
 2. Slice 1 (accounts): the services are built; `feat/s1-web` and `feat/s1-mobile` are left. The owner said not to build the web app yet, and to work on the backend (2027-01-01). Each branch's pull request is merged before the next branch starts (the owner's rule, 2026-12-28).
-3. The owner asked for all the remaining Java services, one after another, and to leave the Rust and Python ones for now (2027-01-01). The Rust and Python branches keep their place in the tables and are skipped.
+3. The owner asked for all the remaining Java services, one after another, and to leave the Rust and Python ones for now (2027-01-01). On 2027-01-02 the owner said to stop once slice 3 is done, so slice 4 waits for the owner. The Rust and Python branches keep their place in the tables and are skipped.
 4. Decisions G to J below are still open. None blocks slice 1.
 
 **Left open on the gateway** (listed in `services/gateway/README.md`): CORS, the token issuer, trusted proxies per environment, per-tenant limits, and the admin gateway (slice 2).
@@ -138,7 +139,7 @@ Each one blocks the slice shown. The owner decides. A to E were decided on 2026-
 | --- | --- | --- | --- |
 | [x] | `feat/s3-books` | `books` | One catalogue per library (BOK-01). Books, formats, ISBN per format (BOK-02). Contributors, rights, age rating, accessibility details (BOK-03). Adding by ISBN look-up (Open Library first) or by hand, and imports (BOK-04). Statuses for library books (BOK-08). Withdrawing (BOK-09). Publishes `books.book.published`, `books.book.withdrawn` |
 | [ ] | `feat/s3-books-workers` | `books/workers` (Rust), `books` | `books.import.requested`: CSV and MARC imports with a report per row, and `/v1/imports` in `books` |
-| [ ] | `feat/s3-borrow` | `borrow` | Copies per branch, each with a barcode and a status (BOK-05). Publishes `borrow.copy.availability-changed` |
+| [x] | `feat/s3-borrow` | `borrow` | Copies per branch, each with a barcode and a status (BOK-05). Publishes `borrow.copy.availability-changed` |
 | [x] | `feat/s3-library` | `library` | Publishes the library facts `search` needs: name, location, approval |
 | [ ] | `feat/s3-search` | `search` (Rust) | Listens to `books.*`, `library.*` and copy availability. `GET /v1/search` and `/v1/suggest` with no token needed (DIS-01). Results grouped by ISBN with availability per format (DIS-02). Filters (DIS-03). Batch indexing job |
 | [ ] | `feat/s3-web` | `clients/web` | Catalogue management for librarians. Import upload and report. Search page |

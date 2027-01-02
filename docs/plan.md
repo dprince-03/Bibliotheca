@@ -1086,6 +1086,20 @@ Proposed (not agreed):
   `library` when they need them (`GET /v1/internal/tenants/{id}`). This
   answers how `borrow` gets the loan rules.
 
+### borrow, slice 3 (2027-01-02)
+
+Proposed (not agreed):
+
+- A barcode has 1 to 64 printable ASCII characters, which is what common
+  library labels hold. It is unique in an organisation, not across the
+  platform.
+- Staff set a copy to available, lost or damaged. Lending sets the other
+  statuses, and a copy that is reserved or on loan cannot be changed or
+  removed.
+- A removed copy keeps its record, because past loans point at it.
+- A copy is added only when `books` and `library` both answer. When one does
+  not, nothing is kept and the answer is 503.
+
 ### web sign-in (2027-01-01)
 
 Decisions (chosen by the project owner):

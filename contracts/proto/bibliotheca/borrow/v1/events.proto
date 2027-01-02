@@ -39,10 +39,11 @@ message QueueTurn {
 }
 
 // Topic: borrow.copy.availability-changed.v1. Listeners: search.
+// Keyed by book, so the latest count is right. It can come before the book is published: keep it.
 message CopyAvailabilityChanged {
   bibliotheca.common.v1.Envelope envelope = 1;
   string book_id = 2; // UUIDv7
   string tenant_id = 3; // UUIDv7
   string branch_id = 4; // UUIDv7
-  int32 available = 5; // copies available now; type not decided
+  int32 available = 5; // copies of this book that can be taken from this branch now
 }

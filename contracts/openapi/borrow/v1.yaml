@@ -7,10 +7,222 @@ servers:
   - url: /v1
 security:
   - bearer: []
-paths: {}
+paths:
+  /copies:
+    get:
+      operationId: listCopies
+      summary: The copies on the shelves, newest first
+      description: >-
+        BOK-05. Staff of the organisation in the token.
+      parameters:
+        - { name: book_id, in: query, schema: { type: string, format: uuid } }
+        - { name: branch_id, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/CopyStatus' } }
+        - { name: barcode, in: query, schema: { type: string } }
+        - { $ref: '../common/v1.yaml#/components/parameters/Cursor' }
+        - { $ref: '../common/v1.yaml#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: A page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CopyPage' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    post:
+      operationId: addCopy
+      summary: Put a copy on a shelf
+      description: >-
+        BOK-05. Owners, managers, librarians, school admins and school librarians. Publishes
+        borrow.copy.availability-changed.v1.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewCopy' }
+      responses:
+        '201':
+          description: The copy, available
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Copy' }
+        '400':
+          description: >-
+            BARCODE_INVALID, or book_id or branch_id is missing
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409':
+          description: >-
+            BARCODE_IN_USE
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '422':
+          description: >-
+            BOOK_NOT_FOUND, BOOK_NOT_PRINTED or BRANCH_NOT_FOUND
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '503':
+          description: >-
+            COPY_NOT_CHECKED: books or library did not answer; nothing was kept
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /copies/{id}:
+    get:
+      operationId: getCopy
+      summary: One copy
+      description: >-
+        Staff of the organisation in the token.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The copy
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Copy' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            NOT_FOUND: there is no such thing, or it is not for this person
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+    put:
+      operationId: replaceCopy
+      summary: Move a copy, or change its barcode or status
+      description: >-
+        A person sets available, lost or damaged; lending sets the others.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, required: true, description: The ETag you read, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CopyForm' }
+      responses:
+        '200':
+          description: The copy
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Copy' }
+        '400':
+          description: >-
+            BARCODE_INVALID or STATUS_INVALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            NOT_FOUND: there is no such thing, or it is not for this person
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '409':
+          description: >-
+            BARCODE_IN_USE, or COPY_IN_USE while it is reserved or on loan
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '412':
+          description: >-
+            PRECONDITION_FAILED: someone changed it meanwhile
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '422':
+          description: >-
+            BRANCH_NOT_FOUND
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '428':
+          description: >-
+            IF_MATCH_REQUIRED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '503':
+          description: >-
+            COPY_NOT_CHECKED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+    delete:
+      operationId: removeCopy
+      summary: Take a copy off the shelves for good
+      description: >-
+        Its barcode can be used again.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204':
+          description: Removed
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            NOT_FOUND: there is no such thing, or it is not for this person
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '409':
+          description: >-
+            COPY_IN_USE
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
 components:
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  schemas:
+    CopyStatus: { type: string, enum: [available, reserved, on_loan, overdue, lost, damaged] }
+    NewCopy:
+      type: object
+      required: [book_id, branch_id, barcode]
+      properties:
+        book_id: { type: string, format: uuid }
+        branch_id: { type: string, format: uuid }
+        barcode: { type: string, maxLength: 64, description: Printable ASCII, examples: [LIB-000123] }
+    CopyForm:
+      type: object
+      required: [branch_id, barcode, status]
+      properties:
+        branch_id: { type: string, format: uuid }
+        barcode: { type: string, maxLength: 64 }
+        status: { type: string, enum: [available, lost, damaged] }
+    Copy:
+      type: object
+      required: [id, book_id, branch_id, barcode, status]
+      properties:
+        id: { type: string, format: uuid }
+        book_id: { type: string, format: uuid }
+        branch_id: { type: string, format: uuid }
+        barcode: { type: string }
+        status: { $ref: '#/components/schemas/CopyStatus' }
+    CopyPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Copy' } }
+        next_cursor: { type: [string, 'null'] }

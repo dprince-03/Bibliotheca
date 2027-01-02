@@ -4,12 +4,16 @@ on:
   pull_request:
     paths:
       - 'services/borrow/**'
+      - 'services/platform/**'
+      - 'contracts/proto/**'
       - '.github/workflows/service-borrow.yml'
       - '.github/workflows/_java.yml'
   push:
     branches: [main]
     paths:
       - 'services/borrow/**'
+      - 'services/platform/**'
+      - 'contracts/proto/**'
       - '.github/workflows/service-borrow.yml'
       - '.github/workflows/_java.yml'
 

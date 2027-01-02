@@ -1,6 +1,21 @@
 # borrow
 
-A runnable shell: it starts, answers `/healthz` and `/readyz`, and has one passing test. No business logic yet.
+Lends books. So far it keeps the printed copies on each shelf (BOK-05). Every call is in [the workflow](../../docs/workflows/borrow.md).
+
+- **Copies** have a barcode, a branch and a status. `books` confirms the book and `library` the branch before one is added.
+- **Event:** `borrow.copy.availability-changed.v1`, with how many copies of a book a branch has now, for `search`.
+
+Not built yet: reservations, loans and fines (slice 5), digital access (slice 6).
+
+## Settings
+
+| Setting | What it is for |
+| --- | --- |
+| `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` | PostgreSQL. An ordinary role: superusers skip row-level security |
+| `KAFKA_BOOTSTRAP_SERVERS` | Events |
+| `TOKEN_JWKS_URI`, `TOKEN_AUDIENCE`, `TOKEN_ISSUER` | The token check |
+| `AUTH_URL`, `BOOKS_URL`, `LIBRARY_URL` | A service token, and checking books and branches |
+| `SERVICE_SECRET` | This service's own (ADR 0024). Without it, adding a copy answers 503 |
 
 | | |
 | --- | --- |
