@@ -4,13 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import bibliotheca.books.v1.Events.BookPublished;
 import bibliotheca.books.v1.Events.BookWithdrawn;
-import com.google.protobuf.InvalidProtocolBufferException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.stream.IntStream;
 import org.bibliotheca.platform.ids.Ids;
+import org.bibliotheca.platform.testing.Answer;
+import org.bibliotheca.platform.testing.Person;
+import org.bibliotheca.platform.testing.Topics;
 import org.junit.jupiter.api.Test;
 
 /** A catalogue from first draft to withdrawal, and who may do what. */
@@ -88,8 +88,9 @@ class BooksTest extends IntegrationTest {
   void otherServicesReadAnyBook() {
     String id = created(librarian, form("Not public", isbn())).text("id");
     String path = "/v1/internal/books/" + id;
-    assertThat(callAs("borrow", "GET", path, null).text("tenant_id")).isEqualTo(library.toString());
-    assertThat(callAs("email", "GET", path, null).status()).isEqualTo(401);
+    assertThat(callAs("borrow", "books", "GET", path, null).text("tenant_id"))
+        .isEqualTo(library.toString());
+    assertThat(callAs("email", "books", "GET", path, null).status()).isEqualTo(401);
     assertThat(call("GET", path, librarian, null).status()).isEqualTo(401);
     assertThat(call("GET", path, null, null).status()).isEqualTo(401);
   }
@@ -110,41 +111,22 @@ class BooksTest extends IntegrationTest {
     assertThat(again.etag()).isEqualTo("\"4\"");
     for (int version : new int[] {2, 3}) {
       assertThat(
-              seen(
+              Topics.seen(
                   "books.book.published.v1",
-                  bytes -> {
-                    BookPublished e = published(bytes);
-                    return e.getBookId().equals(id)
-                        && e.getVersion() == version
-                        && e.getTenantId().equals(library.toString())
-                        && e.getEnvelope().getTenantId().equals(library.toString());
-                  }))
+                  BookPublished::parseFrom,
+                  e ->
+                      e.getBookId().equals(id)
+                          && e.getVersion() == version
+                          && e.getTenantId().equals(library.toString())
+                          && e.getEnvelope().getTenantId().equals(library.toString())))
           .isTrue();
     }
     assertThat(
-            seen(
+            Topics.seen(
                 "books.book.withdrawn.v1",
-                bytes -> {
-                  BookWithdrawn e = withdrawn(bytes);
-                  return e.getBookId().equals(id) && e.getVersion() == 4;
-                }))
+                BookWithdrawn::parseFrom,
+                e -> e.getBookId().equals(id) && e.getVersion() == 4))
         .isTrue();
-  }
-
-  private static BookPublished published(byte[] bytes) {
-    try {
-      return BookPublished.parseFrom(bytes);
-    } catch (InvalidProtocolBufferException e) {
-      throw new IllegalStateException(e);
-    }
-  }
-
-  private static BookWithdrawn withdrawn(byte[] bytes) {
-    try {
-      return BookWithdrawn.parseFrom(bytes);
-    } catch (InvalidProtocolBufferException e) {
-      throw new IllegalStateException(e);
-    }
   }
 
   @Test
@@ -225,21 +207,17 @@ class BooksTest extends IntegrationTest {
   void twoEditsAtOnceKeepOnlyOne() {
     Answer made = created(librarian, form("Busy", isbn()));
     List<Integer> statuses =
-        IntStream.range(0, 8)
-            .mapToObj(i ->
-                CompletableFuture.supplyAsync(() ->
-                    call(
-                            "PUT",
-                            "/v1/books/" + made.text("id"),
-                            librarian,
-                            "{\"title\": \"Edit " + i + "\"}",
-                            "If-Match",
-                            made.etag())
-                        .status()))
-            .toList()
-            .stream()
-            .map(CompletableFuture::join)
-            .toList();
+        atOnce(
+            8,
+            i ->
+                call(
+                        "PUT",
+                        "/v1/books/" + made.text("id"),
+                        librarian,
+                        "{\"title\": \"Edit " + i + "\"}",
+                        "If-Match",
+                        made.etag())
+                    .status());
     assertThat(statuses).containsOnlyOnce(200).filteredOn(s -> s == 412).hasSize(7);
   }
 

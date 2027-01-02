@@ -3,7 +3,9 @@ package org.bibliotheca.books;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.bibliotheca.platform.ids.Ids;
-import org.junit.jupiter.api.AfterEach;
+import org.bibliotheca.platform.testing.Answer;
+import org.bibliotheca.platform.testing.OtherServices;
+import org.bibliotheca.platform.testing.Person;
 import org.junit.jupiter.api.Test;
 
 /** Filling in a book from its ISBN. Open Library's answers are copied from the real one. */
@@ -11,9 +13,12 @@ class IsbnSuggestionTest extends IntegrationTest {
 
   private final Person librarian = Person.staff(Ids.newId(), "librarian");
 
-  @AfterEach
-  void answering() {
-    openLibraryStatus = 200;
+  private static void known(String isbn, int status, String details) {
+    String key = "ISBN:" + isbn;
+    OtherServices.answer(
+        "GET /api/books?bibkeys=" + key + "&format=json&jscmd=details",
+        status,
+        details == null ? "{}" : "{\"" + key + "\": {\"details\": " + details + "}}");
   }
 
   private Answer suggestion(String isbn) {
@@ -22,8 +27,9 @@ class IsbnSuggestionTest extends IntegrationTest {
 
   @Test
   void fillsInWhatIsKnown() {
-    OPEN_LIBRARY.put(
+    known(
         "9782070612758",
+        200,
         """
         {"title": "Le Petit Prince", "publishers": ["Editions Gallimard"],
          "authors": [{"key": "/authors/OL31901A", "name": "Antoine de Saint-Exupéry"}],
@@ -44,8 +50,9 @@ class IsbnSuggestionTest extends IntegrationTest {
   @Test
   void leavesOutWhatIsUnfit() {
     String isbn = isbn();
-    OPEN_LIBRARY.put(
+    known(
         isbn,
+        200,
         """
         {"title": "Fine", "subtitle": "turned \\u202e around", "languages": [{"key": "/languages/eng"}],
          "authors": [{"name": "Good"}, {"name": "two\\nlines"}, {"name": 5}, {}]}\
@@ -59,10 +66,13 @@ class IsbnSuggestionTest extends IntegrationTest {
 
   @Test
   void saysWhenNothingIsKnownOrNobodyAnswers() {
-    assertThat(suggestion(isbn()).text("code")).isEqualTo("ISBN_NOT_FOUND");
+    String unknown = isbn();
+    known(unknown, 200, null);
+    assertThat(suggestion(unknown).code()).isEqualTo("ISBN_NOT_FOUND");
     assertThat(suggestion("123").text("code")).isEqualTo("ISBN_INVALID");
-    openLibraryStatus = 500;
-    Answer down = suggestion(isbn());
+    String broken = isbn();
+    known(broken, 500, null);
+    Answer down = suggestion(broken);
     assertThat(down.status()).isEqualTo(503);
     assertThat(down.text("code")).isEqualTo("LOOKUP_UNAVAILABLE");
   }

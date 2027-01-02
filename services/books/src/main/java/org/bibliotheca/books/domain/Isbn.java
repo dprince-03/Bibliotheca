@@ -1,5 +1,7 @@
 package org.bibliotheca.books.domain;
 
+import org.bibliotheca.platform.rules.InvalidValue;
+
 /**
  * An ISBN as its 13 digits. ISBN-10, hyphens and spaces are taken and turned into that, so one
  * format has one spelling.

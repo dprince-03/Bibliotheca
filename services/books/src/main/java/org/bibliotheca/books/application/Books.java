@@ -10,12 +10,14 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import org.bibliotheca.books.application.BookStore.Filter;
 import org.bibliotheca.books.application.BookStore.SavedBook;
-import org.bibliotheca.books.application.Refused.Kind;
 import org.bibliotheca.books.domain.BookDetails;
 import org.bibliotheca.books.domain.BookFormat;
 import org.bibliotheca.books.domain.BookStatus;
-import org.bibliotheca.books.domain.InvalidValue;
 import org.bibliotheca.platform.ids.Ids;
+import org.bibliotheca.platform.rules.InvalidValue;
+import org.bibliotheca.platform.rules.Refused;
+import org.bibliotheca.platform.security.Person;
+import org.bibliotheca.platform.tenancy.Scope;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -28,14 +30,14 @@ public class Books {
 
   private final BookStore store;
   private final BookEvents events;
-  private final Scopes scopes;
+  private final Scope scopes;
   private final TransactionTemplate transactions;
   private final Clock clock;
 
   public Books(
       BookStore store,
       BookEvents events,
-      Scopes scopes,
+      Scope scopes,
       TransactionTemplate transactions,
       Clock clock) {
     this.store = store;
@@ -46,15 +48,15 @@ public class Books {
   }
 
   /** The staff's own catalogue, in any status. */
-  public List<SavedBook> own(Staff staff, Filter filter, UUID before, int limit) {
-    staff.any();
+  public List<SavedBook> own(Person staff, Filter filter, UUID before, int limit) {
+    staff.as(Roles.STAFF);
     return transactions.execute(status -> store.list(staff.tenantId(), filter, before, limit));
   }
 
   /** What anyone may see of an organisation's catalogue. */
   public List<SavedBook> published(UUID tenantId, Filter filter, UUID before, int limit) {
     return transactions.execute(status -> {
-      scopes.publicPages();
+      scopes.open("public");
       Filter shown = new Filter(BookStatus.PUBLISHED, filter.isbn(), filter.titlePart());
       return store.list(tenantId, shown, before, limit);
     });
@@ -63,7 +65,7 @@ public class Books {
   /** A published book, or any book of the caller's own organisation. */
   public SavedBook get(UUID id) {
     return transactions.execute(status -> {
-      scopes.publicPages();
+      scopes.open("public");
       return store.find(id).orElseThrow(Refused::notFound);
     });
   }
@@ -71,13 +73,13 @@ public class Books {
   /** Any book, for another service that lends, sells or opens it. */
   public SavedBook forService(UUID id) {
     return transactions.execute(status -> {
-      scopes.services();
+      scopes.open("service");
       return store.find(id).orElseThrow(Refused::notFound);
     });
   }
 
-  public SavedBook create(Staff staff, BookDetails details) {
-    staff.cataloguer();
+  public SavedBook create(Person staff, BookDetails details) {
+    staff.as(Roles.CATALOGUERS);
     List<BookFormat> formats = numbered(details, List.of(), false);
     return unique(() -> {
       UUID id = Ids.newId();
@@ -86,15 +88,15 @@ public class Books {
     });
   }
 
-  public SavedBook replace(Staff staff, UUID id, int version, BookDetails details) {
-    staff.cataloguer();
+  public SavedBook replace(Person staff, UUID id, int version, BookDetails details) {
+    staff.as(Roles.CATALOGUERS);
     return unique(() -> {
       SavedBook book = lock(staff, id);
       if (book.version() != version) {
         throw Refused.stale();
       }
       if (book.status() == BookStatus.IN_REVIEW) {
-        throw conflict("BOOK_IN_REVIEW", "It is being reviewed. Wait for the answer.");
+        throw Refused.conflict("BOOK_IN_REVIEW", "It is being reviewed. Wait for the answer.");
       }
       boolean seen = book.publishedAt() != null;
       if (seen) {
@@ -111,8 +113,8 @@ public class Books {
   }
 
   /** Shows a draft to readers, or a withdrawn book again. */
-  public SavedBook publish(Staff staff, UUID id) {
-    staff.cataloguer();
+  public SavedBook publish(Person staff, UUID id) {
+    staff.as(Roles.CATALOGUERS);
     return transactions.execute(status -> {
       SavedBook book = lock(staff, id);
       switch (book.status()) {
@@ -121,7 +123,8 @@ public class Books {
         }
         case DRAFT, WITHDRAWN -> requireComplete(book.details());
         default ->
-            throw conflict("BOOK_NOT_PUBLISHABLE", "A book in this status cannot be published.");
+            throw Refused.conflict(
+                "BOOK_NOT_PUBLISHABLE", "A book in this status cannot be published.");
       }
       store.status(staff.tenantId(), id, BookStatus.PUBLISHED, clock.instant());
       SavedBook published = lock(staff, id);
@@ -131,15 +134,15 @@ public class Books {
   }
 
   /** No new loans or sales; what people already have stays theirs (BOK-09). */
-  public SavedBook withdraw(Staff staff, UUID id) {
-    staff.cataloguer();
+  public SavedBook withdraw(Person staff, UUID id) {
+    staff.as(Roles.CATALOGUERS);
     return transactions.execute(status -> {
       SavedBook book = lock(staff, id);
       if (book.status() == BookStatus.WITHDRAWN) {
         return book;
       }
       if (book.status() != BookStatus.PUBLISHED) {
-        throw conflict("BOOK_NOT_PUBLISHED", "Only a published book can be withdrawn.");
+        throw Refused.conflict("BOOK_NOT_PUBLISHED", "Only a published book can be withdrawn.");
       }
       store.status(staff.tenantId(), id, BookStatus.WITHDRAWN, clock.instant());
       SavedBook withdrawn = lock(staff, id);
@@ -149,27 +152,26 @@ public class Books {
   }
 
   /** Only a draft: loans, purchases and reading progress point at anything readers saw. */
-  public void delete(Staff staff, UUID id) {
-    staff.cataloguer();
+  public void delete(Person staff, UUID id) {
+    staff.as(Roles.CATALOGUERS);
     transactions.executeWithoutResult(status -> {
       if (lock(staff, id).status() != BookStatus.DRAFT) {
-        throw conflict("BOOK_NOT_DRAFT", "Only a draft can be deleted. Withdraw it instead.");
+        throw Refused.conflict(
+            "BOOK_NOT_DRAFT", "Only a draft can be deleted. Withdraw it instead.");
       }
       store.delete(staff.tenantId(), id);
     });
   }
 
-  private SavedBook lock(Staff staff, UUID id) {
+  private SavedBook lock(Person staff, UUID id) {
     return store.lock(staff.tenantId(), id).orElseThrow(Refused::notFound);
   }
 
   private static void requireComplete(BookDetails details) {
     List<String> missing = details.missing();
     if (!missing.isEmpty()) {
-      throw new Refused(
-          Kind.RULE,
-          "BOOK_INCOMPLETE",
-          "Readers need this first: " + String.join(", ", missing) + ".");
+      throw Refused.rule(
+          "BOOK_INCOMPLETE", "Readers need this first: " + String.join(", ", missing) + ".");
     }
   }
 
@@ -199,8 +201,8 @@ public class Books {
             })
             .toList();
     if (seen && !kept.containsAll(before.keySet())) {
-      throw new Refused(
-          Kind.RULE, "FORMAT_IN_USE", "A published format cannot be removed or change its type.");
+      throw Refused.rule(
+          "FORMAT_IN_USE", "A published format cannot be removed or change its type.");
     }
     return formats;
   }
@@ -209,11 +211,8 @@ public class Books {
     try {
       return transactions.execute(status -> change.get());
     } catch (DuplicateKeyException e) {
-      throw conflict("ISBN_IN_CATALOGUE", "Your catalogue already has a book with this ISBN.");
+      throw Refused.conflict(
+          "ISBN_IN_CATALOGUE", "Your catalogue already has a book with this ISBN.");
     }
-  }
-
-  private static Refused conflict(String code, String message) {
-    return new Refused(Kind.CONFLICT, code, message);
   }
 }

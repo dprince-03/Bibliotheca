@@ -10,9 +10,9 @@ import org.bibliotheca.books.domain.BookDetails;
 import org.bibliotheca.books.domain.BookFormat;
 import org.bibliotheca.books.domain.Contributor;
 import org.bibliotheca.books.domain.FormatType;
-import org.bibliotheca.books.domain.InvalidValue;
 import org.bibliotheca.books.domain.Isbn;
 import org.bibliotheca.books.domain.Rights;
+import org.bibliotheca.platform.rules.InvalidValue;
 
 /** Books as JSON. */
 final class BookBodies {

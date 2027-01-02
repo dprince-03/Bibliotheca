@@ -1,5 +1,8 @@
 package org.bibliotheca.books.domain;
 
+import org.bibliotheca.platform.rules.Codes;
+import org.bibliotheca.platform.rules.Texts;
+
 /** Someone who made the book, as its cover names them. */
 public record Contributor(String name, Role role) {
 
