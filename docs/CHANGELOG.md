@@ -2,6 +2,11 @@
 
 ## 2027-01-02
 
+- `feat/s3-borrow`: printed copies with a barcode, a branch and a status,
+  and the count of available copies for `search`. Updated the `borrow`
+  contract, `DATA_MODEL.md`, `docs/plan.md`, `docs/BUILD_PLAN.md`, the
+  `borrow` workflow, its README and `PERSONAL_DATA.md`. Marked
+  `feat/s3-library` merged.
 - `feat/s3-library`: `library.tenant.changed.v1` for `search`, and a read of
   an organisation, its loan rules, plan and branches for other services.
   Updated the `library` contract, `EVENTS_AND_JOBS.md`, `SERVICES.md`,

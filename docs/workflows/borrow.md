@@ -2,7 +2,7 @@
 
 Lends printed books and decides who can open a digital one.
 
-**Planned.** Slices 3, 5 and 6, more in 7 and 10. Steps, paths and refusals can change when it is built.
+**Built:** copies and how many are available. Slice 3. **Planned:** reservations, loans and fines (slice 5), digital access (slice 6), more in slices 7 and 10.
 
 ## The whole workflow
 
@@ -47,7 +47,10 @@ flowchart TD
 
 ## Contents
 
-- [Add copies: copies](#add-copies-copies)
+- [Add a copy: POST /v1/copies](#add-a-copy-post-v1copies)
+- [See the copies: GET /v1/copies](#see-the-copies-get-v1copies)
+- [Move or change a copy: PUT /v1/copies/{id}](#move-or-change-a-copy-put-v1copiesid)
+- [Take a copy away: DELETE /v1/copies/{id}](#take-a-copy-away-delete-v1copiesid)
 - [Reserve a printed book: reservations](#reserve-a-printed-book-reservations)
 - [When a copy is ready](#when-a-copy-is-ready)
 - [Lend at the desk: loans](#lend-at-the-desk-loans)
@@ -59,28 +62,126 @@ flowchart TD
 - [Use a licence: licences](#use-a-licence-licences)
 - [When something changes elsewhere](#when-something-changes-elsewhere)
 
-## Add copies: `copies`
+## Add a copy: `POST /v1/copies`
 
-Started by: a librarian.
+Started by: the staff.
 
 ```mermaid
 flowchart TD
   s0(["Request"])
-  s1{"Does this person work in<br/>this library?"}
+  s1{"Does this person keep<br/>the shelves here?"}
   s0 --> s1
-  r1("Refused")
+  r1("403")
   s1 -->|No| r1
-  s2{"Is the barcode new to this<br/>library?"}
+  s2{"Is the barcode readable<br/>by a scanner?"}
   s1 -->|Yes| s2
-  r2("Refused")
+  r2("400 BARCODE_INVALID")
   s2 -->|No| r2
-  s3["Add the copy to a branch"]
+  s3["Ask books about the<br/>book, and library about<br/>the branch"]
   s2 -->|Yes| s3
-  s4[/"Event:<br/>borrow.copy.availability-changed.v1,<br/>for search"/]
+  s4{"Did both answer?"}
   s3 --> s4
-  s5(["Ready to lend"])
+  r4("503 COPY_NOT_CHECKED")
+  s4 -->|No| r4
+  s5{"Are both theirs, and the<br/>book printed?"}
+  s4 -->|Yes| s5
+  r5("422 BOOK_NOT_FOUND,<br/>BOOK_NOT_PRINTED or<br/>BRANCH_NOT_FOUND")
+  s5 -->|No| r5
+  s6{"Is the barcode new here?"}
+  s5 -->|Yes| s6
+  r6("409 BARCODE_IN_USE")
+  s6 -->|No| r6
+  s7[/"Event:<br/>borrow.copy.availability-<br/>changed.v1, for search"/]
+  s6 -->|Yes| s7
+  s8(["201, available"])
+  s7 --> s8
+```
+
+- The event says how many copies of the book this branch has now. One book's events stay in order.
+- Teachers can look, and change nothing.
+
+## See the copies: `GET /v1/copies`
+
+Started by: the staff.
+
+```mermaid
+flowchart TD
+  s0(["Request"])
+  s1{"Does the person work<br/>here?"}
+  s0 --> s1
+  r1("403")
+  s1 -->|No| r1
+  s2(["200 with a page, newest<br/>first"])
+  s1 -->|Yes| s2
+```
+
+- Filters: book, branch, status and barcode. `GET /v1/copies/{id}` shows one.
+
+## Move or change a copy: `PUT /v1/copies/{id}`
+
+Started by: the staff.
+
+```mermaid
+flowchart TD
+  s0(["Request"])
+  s1{"Does this person keep<br/>the shelves here?"}
+  s0 --> s1
+  r1("403")
+  s1 -->|No| r1
+  s2{"Is it their<br/>organisation's copy?"}
+  s1 -->|Yes| s2
+  r2("404")
+  s2 -->|No| r2
+  s3{"If it moves: is the new<br/>branch theirs?"}
+  s2 -->|Yes| s3
+  r3("422 BRANCH_NOT_FOUND")
+  s3 -->|No| r3
+  s4{"Is If-Match the version<br/>they read?"}
+  s3 -->|Yes| s4
+  r4("412, or 428 with no If-<br/>Match")
+  s4 -->|No| r4
+  s5{"Is it neither reserved<br/>nor on loan?"}
+  s4 -->|Yes| s5
+  r5("409 COPY_IN_USE")
+  s5 -->|No| r5
+  s6{"Is the barcode new here?"}
+  s5 -->|Yes| s6
+  r6("409 BARCODE_IN_USE")
+  s6 -->|No| r6
+  s7[/"If a count changed:<br/>borrow.copy.availability-<br/>changed.v1, for each<br/>branch"/]
+  s6 -->|Yes| s7
+  s8(["200 with the copy"])
+  s7 --> s8
+```
+
+- A person sets available, lost or damaged. Lending sets reserved, on loan and overdue.
+
+## Take a copy away: `DELETE /v1/copies/{id}`
+
+Started by: the staff.
+
+```mermaid
+flowchart TD
+  s0(["Request"])
+  s1{"Does this person keep<br/>the shelves here?"}
+  s0 --> s1
+  r1("403")
+  s1 -->|No| r1
+  s2{"Is it their<br/>organisation's copy?"}
+  s1 -->|Yes| s2
+  r2("404")
+  s2 -->|No| r2
+  s3{"Is it neither reserved<br/>nor on loan?"}
+  s2 -->|Yes| s3
+  r3("409 COPY_IN_USE")
+  s3 -->|No| r3
+  s4[/"Event:<br/>borrow.copy.availability-<br/>changed.v1, for search"/]
+  s3 -->|Yes| s4
+  s5(["204. The barcode can be<br/>used again"])
   s4 --> s5
 ```
+
+- Its record stays, because past loans point at it.
 
 ## Reserve a printed book: `reservations`
 

@@ -128,7 +128,7 @@ Row-level security lets a person reach their own uploads. Scan answers, links, t
 
 | Table | Key columns |
 | --- | --- |
-| `copies` | `id`, `tenant_id`, `book_id`, `branch_id`, `barcode` (unique per tenant), `status` (available, reserved, on_loan, overdue, lost, damaged) |
+| `copies` | `id`, `tenant_id`, `book_id`, `branch_id`, `barcode` (unique per tenant), `status` (available, reserved, on_loan, overdue, lost, damaged), `removed_at`, `version` |
 | `reservations` | `id`, `tenant_id`, `account_id`, `book_id`, `branch_id`, `copy_id`, `status` (waiting, ready, collected, expired, cancelled), `ready_at`, `collect_by` |
 | `loans` | `id`, `tenant_id`, `account_id`, `copy_id`, `started_at`, `due_at`, `renewals`, `returned_at` — unique on `copy_id` where `returned_at is null` |
 | `fines` | `id`, `loan_id`, `amount_minor`, `currency`, `status` (open, paid, waived) |
