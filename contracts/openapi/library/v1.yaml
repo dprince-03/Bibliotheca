@@ -733,6 +733,51 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/FileAccessAnswer' }
         '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+  /internal/tenants/{tenantId}:
+    get:
+      operationId: getTenantForService
+      summary: An approved organisation, for another service
+      description: >-
+        Callers: borrow, membership, files. Schools too.
+      security: [{ service: [] }]
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Its type, name, loan rules and plan
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TenantFacts' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            NOT_FOUND: there is no such thing, or it is not for this person
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /internal/tenants/{tenantId}/branches/{id}:
+    get:
+      operationId: getBranchForService
+      summary: An open branch, for another service
+      description: >-
+        Callers: borrow, membership, files.
+      security: [{ service: [] }]
+      parameters:
+        - { name: tenantId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The branch
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BranchFacts' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            NOT_FOUND: there is no such thing, or it is not for this person
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
 components:
   securitySchemes:
     bearer:
@@ -1027,3 +1072,25 @@ components:
       required: [allowed]
       properties:
         allowed: { type: boolean }
+    TenantFacts:
+      type: object
+      required: [id, type, name, country, loan_rules, plan]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [library, school] }
+        name: { type: string }
+        country: { type: string }
+        loan_rules: { $ref: '#/components/schemas/LoanRules' }
+        plan:
+          type: [object, 'null']
+          required: [plan, status]
+          properties:
+            plan: { $ref: '#/components/schemas/PlanCode' }
+            status: { type: string, enum: [unpaid, active, grace, over_limit, restricted] }
+    BranchFacts:
+      type: object
+      required: [id, tenant_id, name]
+      properties:
+        id: { type: string, format: uuid }
+        tenant_id: { type: string, format: uuid }
+        name: { type: string }
