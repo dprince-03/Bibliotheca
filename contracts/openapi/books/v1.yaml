@@ -7,10 +7,334 @@ servers:
   - url: /v1
 security:
   - bearer: []
-paths: {}
+paths:
+  /books:
+    get:
+      operationId: listBooks
+      summary: A catalogue, newest first
+      description: >-
+        BOK-01, DIS-04. With tenant_id, the published books of that organisation: anyone may ask.
+        Without it, every book of the organisation in the token, for its staff.
+      security: [{}, { bearer: [] }]
+      parameters:
+        - { name: tenant_id, in: query, schema: { type: string, format: uuid } }
+        - { name: status, in: query, description: Only without tenant_id, schema: { $ref: '#/components/schemas/BookStatus' } }
+        - { name: isbn, in: query, schema: { type: string } }
+        - { name: title, in: query, description: Part of a title, schema: { type: string, minLength: 1, maxLength: 100 } }
+        - { $ref: '../common/v1.yaml#/components/parameters/Cursor' }
+        - { $ref: '../common/v1.yaml#/components/parameters/Limit' }
+      responses:
+        '200':
+          description: A page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookPage' }
+        '400': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+    post:
+      operationId: createBook
+      summary: Add a book by hand
+      description: >-
+        BOK-04. Owners, managers, librarians, school admins and school librarians. Makes a draft;
+        only the title must be there.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookForm' }
+      responses:
+        '201':
+          description: The draft
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Book' }
+        '400':
+          description: >-
+            FORMATS_INVALID, FORMAT_INVALID, ISBN_INVALID, TITLE_INVALID, LANGUAGE_INVALID, DESCRIPTION_INVALID, AGE_RATING_INVALID, SUBJECTS_INVALID, CONTRIBUTORS_INVALID, RIGHTS_INVALID or ACCESSIBILITY_INVALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '409':
+          description: >-
+            ISBN_IN_CATALOGUE: another book of this catalogue has the ISBN
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /books/{id}:
+    get:
+      operationId: getBook
+      summary: One book
+      description: >-
+        A published book is for anyone; any other, for the staff of its organisation.
+      security: [{}, { bearer: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The book
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Book' }
+        '404':
+          description: >-
+            NOT_FOUND: there is no such thing, or it is not for this person
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+    put:
+      operationId: replaceBook
+      summary: Change a book
+      description: >-
+        Replaces every field. A format keeps its id; one without an id is new. Once readers saw the
+        book, it must stay complete, and no format can go or change its type.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: If-Match, in: header, required: true, description: The ETag you read, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookForm' }
+      responses:
+        '200':
+          description: The book
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Book' }
+        '400':
+          description: >-
+            FORMATS_INVALID, FORMAT_INVALID, ISBN_INVALID, TITLE_INVALID, LANGUAGE_INVALID, DESCRIPTION_INVALID, AGE_RATING_INVALID, SUBJECTS_INVALID, CONTRIBUTORS_INVALID, RIGHTS_INVALID or ACCESSIBILITY_INVALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            NOT_FOUND: there is no such thing, or it is not for this person
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '409':
+          description: >-
+            ISBN_IN_CATALOGUE or BOOK_IN_REVIEW
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '412':
+          description: >-
+            PRECONDITION_FAILED: someone changed it meanwhile
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '422':
+          description: >-
+            BOOK_INCOMPLETE or FORMAT_IN_USE
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '428':
+          description: >-
+            IF_MATCH_REQUIRED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+    delete:
+      operationId: deleteDraft
+      summary: Throw a draft away
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '204':
+          description: Deleted
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            NOT_FOUND: there is no such thing, or it is not for this person
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '409':
+          description: >-
+            BOOK_NOT_DRAFT: withdraw it instead
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /books/{id}/publication:
+    post:
+      operationId: publishBook
+      summary: Show a book to readers
+      description: >-
+        BOK-08. A draft, or a withdrawn book again. Publishing a published book changes nothing.
+        Publishes books.book.published.v1.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The book
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Book' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            NOT_FOUND: there is no such thing, or it is not for this person
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '409':
+          description: >-
+            BOOK_NOT_PUBLISHABLE: its status does not allow it
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '422':
+          description: >-
+            BOOK_INCOMPLETE: a language, an age rating or a format is missing
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /books/{id}/withdrawal:
+    post:
+      operationId: withdrawBook
+      summary: Take a book back
+      description: >-
+        BOK-09. No new loans or sales; those there are continue. Publishes books.book.withdrawn.v1.
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The book
+          headers:
+            ETag: { schema: { type: string }, description: Send it back in If-Match to change this }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Book' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            NOT_FOUND: there is no such thing, or it is not for this person
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '409':
+          description: >-
+            BOOK_NOT_PUBLISHED
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /formats/{isbn}/suggestion:
+    get:
+      operationId: suggestBook
+      summary: What is known of an ISBN
+      description: >-
+        BOK-04. From Open Library, for staff to check. Saves nothing: send it to POST /books.
+      parameters:
+        - { name: isbn, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: What is known
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookForm' }
+        '400':
+          description: >-
+            ISBN_INVALID
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            ISBN_NOT_FOUND
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+        '503':
+          description: >-
+            LOOKUP_UNAVAILABLE: type it in
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
 components:
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  schemas:
+    BookStatus: { type: string, enum: [draft, in_review, changes_needed, published, hidden, withdrawn] }
+    BookFormat:
+      type: object
+      required: [format]
+      properties:
+        id: { type: [string, 'null'], format: uuid, description: Empty for a new one }
+        format: { type: string, enum: [print, ebook, audiobook, video] }
+        isbn: { type: [string, 'null'], description: 'ISBN-13 or ISBN-10, with or without hyphens. Given back as 13 digits' }
+    Contributor:
+      type: object
+      required: [name, role]
+      properties:
+        name: { type: string, maxLength: 200 }
+        role: { type: string, enum: [author, illustrator, narrator, translator, editor] }
+    Rights:
+      type: object
+      properties:
+        public_domain: { type: boolean, default: false }
+        territories: { type: array, description: 'ISO 3166 country codes. Empty means everywhere', items: { type: string } }
+    Accessibility:
+      type: object
+      properties:
+        features:
+          type: array
+          items:
+            type: string
+            enum: [screen_reader, adjustable_text, image_descriptions, large_print, braille, dyslexia_friendly, captions, audio_description, sign_language, transcript]
+        hazards: { type: array, items: { type: string, enum: [flashing, motion, sound] } }
+        summary: { type: [string, 'null'], maxLength: 1000 }
+    BookForm:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, maxLength: 300 }
+        subtitle: { type: [string, 'null'], maxLength: 300 }
+        language: { type: [string, 'null'], description: 'ISO 639: two letters where there are two, otherwise three', examples: [en, yo] }
+        description: { type: [string, 'null'], maxLength: 5000 }
+        age_rating: { type: [integer, 'null'], enum: [0, 7, 12, 16, 18, null], description: The youngest age it suits }
+        subjects: { type: array, maxItems: 20, items: { type: string, maxLength: 60 } }
+        contributors: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Contributor' } }
+        formats: { type: array, maxItems: 10, items: { $ref: '#/components/schemas/BookFormat' } }
+        rights: { $ref: '#/components/schemas/Rights' }
+        accessibility: { $ref: '#/components/schemas/Accessibility' }
+    Book:
+      allOf:
+        - type: object
+          required: [id, tenant_id, status, published_at]
+          properties:
+            id: { type: string, format: uuid }
+            tenant_id: { type: string, format: uuid }
+            status: { $ref: '#/components/schemas/BookStatus' }
+            published_at: { type: [string, 'null'], format: date-time, description: The first time }
+        - { $ref: '#/components/schemas/BookForm' }
+    BookPage:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Book' } }
+        next_cursor: { type: [string, 'null'] }
