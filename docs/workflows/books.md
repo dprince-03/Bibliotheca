@@ -30,6 +30,7 @@ stateDiagram-v2
 - [Publish a book: POST /v1/books/{id}/publication](#publish-a-book-post-v1booksidpublication)
 - [Withdraw a book: POST /v1/books/{id}/withdrawal](#withdraw-a-book-post-v1booksidwithdrawal)
 - [Throw a draft away: DELETE /v1/books/{id}](#throw-a-draft-away-delete-v1booksid)
+- [Tell another service about a book: GET /v1/internal/books/{id}](#tell-another-service-about-a-book-get-v1internalbooksid)
 - [Import many books: imports](#import-many-books-imports)
 - [Send a book for approval: submissions](#send-a-book-for-approval-submissions)
 - [Decide a submission](#decide-a-submission)
@@ -243,6 +244,25 @@ flowchart TD
   s3 -->|No| r3
   s4(["204, deleted"])
   s3 -->|Yes| s4
+```
+
+## Tell another service about a book: `GET /v1/internal/books/{id}`
+
+Started by: `borrow`. Never a client.
+
+```mermaid
+flowchart TD
+  s0(["Request"])
+  s1{"Is it an allowed<br/>service, with its token?"}
+  s0 --> s1
+  r1("401 or 403")
+  s1 -->|No| r1
+  s2{"Is there such a book?"}
+  s1 -->|Yes| s2
+  r2("404")
+  s2 -->|No| r2
+  s3(["200 with the book,<br/>whatever its status"])
+  s2 -->|Yes| s3
 ```
 
 ## Import many books: `imports`

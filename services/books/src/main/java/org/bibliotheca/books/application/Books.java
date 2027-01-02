@@ -68,6 +68,14 @@ public class Books {
     });
   }
 
+  /** Any book, for another service that lends, sells or opens it. */
+  public SavedBook forService(UUID id) {
+    return transactions.execute(status -> {
+      scopes.services();
+      return store.find(id).orElseThrow(Refused::notFound);
+    });
+  }
+
   public SavedBook create(Staff staff, BookDetails details) {
     staff.cataloguer();
     List<BookFormat> formats = numbered(details, List.of(), false);

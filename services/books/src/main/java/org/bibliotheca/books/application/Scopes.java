@@ -8,4 +8,7 @@ public interface Scopes {
 
   /** Every published book. */
   void publicPages();
+
+  /** Every book, for another service. */
+  void services();
 }

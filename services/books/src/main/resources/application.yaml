@@ -24,6 +24,8 @@ bibliotheca: # the platform library (services/platform/README.md)
     public-paths: # anyone may read a published book; the service asks for a token to change one
       - /v1/books
       - /v1/books/*
+    service-audience: books
+    service-callers: [borrow]
   outbox:
     enabled: true
   books:

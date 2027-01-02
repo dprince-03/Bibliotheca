@@ -145,17 +145,30 @@ abstract class IntegrationTest {
     }
   }
 
+  /** What auth gives a service that calls this one. */
+  static String serviceToken(String service, String audience) {
+    return sign(
+        new JWTClaimsSet.Builder()
+            .subject(service)
+            .audience(audience)
+            .expirationTime(new Date(System.currentTimeMillis() + 60_000))
+            .build());
+  }
+
   static String token(Person person) {
+    return sign(
+        new JWTClaimsSet.Builder()
+            .subject(person.account().toString())
+            .audience("test-audience")
+            .expirationTime(new Date(System.currentTimeMillis() + 600_000))
+            .claim("roles", person.roles())
+            .claim("tenant_id", person.tenant() == null ? null : person.tenant().toString())
+            .claim("email_verified", person.emailVerified())
+            .build());
+  }
+
+  private static String sign(JWTClaimsSet claims) {
     try {
-      JWTClaimsSet claims =
-          new JWTClaimsSet.Builder()
-              .subject(person.account().toString())
-              .audience("test-audience")
-              .expirationTime(new Date(System.currentTimeMillis() + 600_000))
-              .claim("roles", person.roles())
-              .claim("tenant_id", person.tenant() == null ? null : person.tenant().toString())
-              .claim("email_verified", person.emailVerified())
-              .build();
       SignedJWT jwt =
           new SignedJWT(
               new JWSHeader.Builder(JWSAlgorithm.RS256)
@@ -185,6 +198,15 @@ abstract class IntegrationTest {
   private static final ObjectMapper JSON = new ObjectMapper();
 
   Answer call(String method, String path, Person person, String body, String... headers) {
+    return send(method, path, person == null ? null : token(person), body, headers);
+  }
+
+  /** As another service. */
+  Answer callAs(String service, String method, String path, String body) {
+    return send(method, path, serviceToken(service, "books"), body);
+  }
+
+  private Answer send(String method, String path, String token, String body, String... headers) {
     HttpRequest.Builder request =
         HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
             .header("Content-Type", "application/json")
@@ -193,8 +215,8 @@ abstract class IntegrationTest {
                 body == null
                     ? HttpRequest.BodyPublishers.noBody()
                     : HttpRequest.BodyPublishers.ofString(body));
-    if (person != null) {
-      request.header("Authorization", "Bearer " + token(person));
+    if (token != null) {
+      request.header("Authorization", "Bearer " + token);
     }
     if (headers.length > 0) {
       request.headers(headers);

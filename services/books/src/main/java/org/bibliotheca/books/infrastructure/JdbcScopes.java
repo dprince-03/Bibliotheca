@@ -16,9 +16,18 @@ class JdbcScopes implements Scopes {
 
   @Override
   public void publicPages() {
+    set("public");
+  }
+
+  @Override
+  public void services() {
+    set("service");
+  }
+
+  private void set(String scope) {
     if (!TransactionSynchronizationManager.isActualTransactionActive()) {
       throw new IllegalStateException("A scope lasts for one transaction, and there is none");
     }
-    jdbc.sql("select set_config('app.scope', 'public', true)").query().singleValue();
+    jdbc.sql("select set_config('app.scope', ?, true)").param(scope).query().singleValue();
   }
 }

@@ -272,12 +272,40 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
+  /internal/books/{id}:
+    get:
+      operationId: getBookForService
+      summary: A book in any status, for another service
+      description: >-
+        Callers: borrow.
+      security: [{ service: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: The book
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Book' }
+        '401': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '403': { $ref: '../common/v1.yaml#/components/responses/Problem' }
+        '404':
+          description: >-
+            NOT_FOUND: there is no such thing, or it is not for this person
+          content:
+            application/problem+json:
+              schema: { $ref: '../common/v1.yaml#/components/schemas/Problem' }
 components:
   securitySchemes:
     bearer:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    service:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: A service token from auth, for this service (ADR 0024)
   schemas:
     BookStatus: { type: string, enum: [draft, in_review, changes_needed, published, hidden, withdrawn] }
     BookFormat:

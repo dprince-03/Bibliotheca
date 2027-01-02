@@ -3,7 +3,8 @@
 -- platform_processed_events), so this file no longer makes an outbox.
 
 -- Who a transaction works for. The platform library sets the tenant from the token. The scope
--- is set by this service: 'public' for book pages anyone may read.
+-- is set by this service: 'public' for book pages anyone may read, 'service' when another service
+-- asks.
 create function app_tenant() returns uuid language sql stable
   return nullif(current_setting('app.tenant_id', true), '')::uuid;
 create function app_scope() returns text language sql stable
@@ -69,6 +70,7 @@ alter table books enable row level security;
 alter table books force row level security; -- the service's role owns the table
 create policy books_tenant on books
   using (tenant_id = app_tenant()) with check (tenant_id = app_tenant());
+create policy books_service on books for select using (app_scope() = 'service');
 create policy books_public on books for select
   using (app_scope() = 'public' and status = 'published');
 
@@ -76,6 +78,7 @@ alter table book_formats enable row level security;
 alter table book_formats force row level security;
 create policy book_formats_tenant on book_formats
   using (tenant_id = app_tenant()) with check (tenant_id = app_tenant());
+create policy book_formats_service on book_formats for select using (app_scope() = 'service');
 create policy book_formats_public on book_formats for select
   using (app_scope() = 'public'
     and exists (select 1 from books b where b.id = book_id and b.status = 'published'));
@@ -84,6 +87,7 @@ alter table book_contributors enable row level security;
 alter table book_contributors force row level security;
 create policy book_contributors_tenant on book_contributors
   using (tenant_id = app_tenant()) with check (tenant_id = app_tenant());
+create policy book_contributors_service on book_contributors for select using (app_scope() = 'service');
 create policy book_contributors_public on book_contributors for select
   using (app_scope() = 'public'
     and exists (select 1 from books b where b.id = book_id and b.status = 'published'));
@@ -92,6 +96,7 @@ alter table book_rights enable row level security;
 alter table book_rights force row level security;
 create policy book_rights_tenant on book_rights
   using (tenant_id = app_tenant()) with check (tenant_id = app_tenant());
+create policy book_rights_service on book_rights for select using (app_scope() = 'service');
 create policy book_rights_public on book_rights for select
   using (app_scope() = 'public'
     and exists (select 1 from books b where b.id = book_id and b.status = 'published'));

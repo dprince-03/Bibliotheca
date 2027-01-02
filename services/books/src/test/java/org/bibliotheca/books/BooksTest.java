@@ -85,6 +85,16 @@ class BooksTest extends IntegrationTest {
   }
 
   @Test
+  void otherServicesReadAnyBook() {
+    String id = created(librarian, form("Not public", isbn())).text("id");
+    String path = "/v1/internal/books/" + id;
+    assertThat(callAs("borrow", "GET", path, null).text("tenant_id")).isEqualTo(library.toString());
+    assertThat(callAs("email", "GET", path, null).status()).isEqualTo(401);
+    assertThat(call("GET", path, librarian, null).status()).isEqualTo(401);
+    assertThat(call("GET", path, null, null).status()).isEqualTo(401);
+  }
+
+  @Test
   void tellsOthersWithARisingVersion() {
     String id = published(librarian, form("Told", isbn()));
     Answer read = call("GET", "/v1/books/" + id, librarian, null);
