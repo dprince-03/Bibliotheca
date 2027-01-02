@@ -1076,6 +1076,16 @@ Proposed (not agreed):
 - Imports move to `feat/s3-books-workers`: how a worker hands rows back is
   decided with it.
 
+### library for search and lending, slice 3 (2027-01-02)
+
+Proposed (not agreed):
+
+- `library.tenant.changed.v1` says only which organisation changed. `search`
+  then reads its public page, so a name or place never travels in an event.
+- `borrow` and `membership` read loan rules, the plan and branches from
+  `library` when they need them (`GET /v1/internal/tenants/{id}`). This
+  answers how `borrow` gets the loan rules.
+
 ### web sign-in (2027-01-01)
 
 Decisions (chosen by the project owner):
@@ -1157,7 +1167,6 @@ Open questions:
   and how a second owner is added.
 - Changing a library's name or country after approval: does it need a new
   review?
-- How `borrow` gets a library's loan rules (slice 4).
 - Plans for schools, and the member limits of Starter, Growth and Network.
 
 ### Roles in `users`, slice 2 (2027-01-01)

@@ -42,3 +42,11 @@ message StaffInvitationAccepted {
   string account_id = 4; // UUIDv7
   string role = 5; // role code
 }
+
+// Topic: library.tenant.changed.v1. Listeners: search.
+// What people see of an organisation changed: it was approved, or a branch opened, changed or
+// closed. Read it from GET /v1/tenants/{id}; a 404 means it is not shown, as for schools.
+message TenantChanged {
+  bibliotheca.common.v1.Envelope envelope = 1;
+  string tenant_id = 2; // UUIDv7
+}

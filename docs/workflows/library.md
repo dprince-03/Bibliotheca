@@ -47,6 +47,8 @@ The parts in `users` and `notification` are built on their own branches in slice
 - [Invite staff: POST /v1/staff-invitations](#invite-staff-post-v1staff-invitations)
 - [See what an invitation is for: POST /v1/staff-invitations/previews](#see-what-an-invitation-is-for-post-v1staff-invitationspreviews)
 - [Accept an invitation: POST /v1/staff-invitations/acceptances](#accept-an-invitation-post-v1staff-invitationsacceptances)
+- [Tell another service about an organisation: GET /v1/internal/tenants/{tenantId}](#tell-another-service-about-an-organisation-get-v1internaltenantstenantid)
+- [Tell search what changed](#tell-search-what-changed)
 - [Say who may open a document: POST /v1/internal/file-access-checks](#say-who-may-open-a-document-post-v1internalfile-access-checks)
 - [Delete documents nobody uses](#delete-documents-nobody-uses)
 - [When an account is erased](#when-an-account-is-erased)
@@ -447,6 +449,42 @@ flowchart TD
 
 - Accepting again gives the same answer.
 - The organisation appears in `GET /v1/me/roles` once `users` and `auth` have heard.
+
+## Tell another service about an organisation: `GET /v1/internal/tenants/{tenantId}`
+
+Started by: `borrow`, `membership` or `files`. Never a client.
+
+```mermaid
+flowchart TD
+  s0(["Request"])
+  s1{"Is it an allowed<br/>service, with its token?"}
+  s0 --> s1
+  r1("401")
+  s1 -->|No| r1
+  s2{"Is there such an<br/>organisation, and<br/>approved?"}
+  s1 -->|Yes| s2
+  r2("404")
+  s2 -->|No| r2
+  s3(["200 with its type, name,<br/>loan rules and plan"])
+  s2 -->|Yes| s3
+```
+
+- `GET /v1/internal/tenants/{tenantId}/branches/{id}` answers the same way for one open branch.
+
+## Tell search what changed
+
+Started by: an approval, or a change to a branch.
+
+```mermaid
+flowchart TD
+  s0(["Start"])
+  s1[/"Event:<br/>library.tenant.changed.v1,<br/>for search"/]
+  s0 --> s1
+  s2["search reads the public<br/>page, GET<br/>/v1/tenants/{id}"]
+  s1 --> s2
+  s3(["The index has it. A page<br/>that is not shown, such<br/>as a school's, is left<br/>out"])
+  s2 --> s3
+```
 
 ## Say who may open a document: `POST /v1/internal/file-access-checks`
 

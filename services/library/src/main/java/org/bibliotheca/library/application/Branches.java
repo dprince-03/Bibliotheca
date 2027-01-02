@@ -17,10 +17,12 @@ public class Branches {
   static final int MAX_BRANCHES = 1000;
 
   private final BranchStore store;
+  private final LibraryEvents events;
   private final TransactionTemplate transactions;
 
-  public Branches(BranchStore store, TransactionTemplate transactions) {
+  public Branches(BranchStore store, LibraryEvents events, TransactionTemplate transactions) {
     this.store = store;
+    this.events = events;
     this.transactions = transactions;
   }
 
@@ -45,6 +47,7 @@ public class Branches {
       }
       UUID id = Ids.newId();
       store.create(staff.tenantId(), id, details);
+      events.tenantChanged(staff.tenantId());
       return find(staff, id);
     });
   }
@@ -57,6 +60,7 @@ public class Branches {
       if (!store.replace(staff.tenantId(), id, version, details)) {
         throw Refused.stale();
       }
+      events.tenantChanged(staff.tenantId());
       return find(staff, id);
     });
   }
@@ -70,6 +74,7 @@ public class Branches {
         throw new Refused(Kind.RULE, "LAST_BRANCH", "The last branch cannot be closed.");
       }
       store.close(staff.tenantId(), id);
+      events.tenantChanged(staff.tenantId());
     });
   }
 

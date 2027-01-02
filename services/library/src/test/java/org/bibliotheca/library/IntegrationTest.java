@@ -267,6 +267,27 @@ abstract class IntegrationTest {
     }
   }
 
+  /** As another service. */
+  Answer callAs(String service, String method, String path) throws Exception {
+    SignedJWT jwt =
+        new SignedJWT(
+            new JWSHeader.Builder(JWSAlgorithm.RS256).keyID("test").build(),
+            new JWTClaimsSet.Builder()
+                .subject(service)
+                .audience("library")
+                .expirationTime(new Date(System.currentTimeMillis() + 60_000))
+                .build());
+    jwt.sign(new RSASSASigner(KEY));
+    HttpResponse<String> r =
+        http.send(
+            HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .header("Authorization", "Bearer " + jwt.serialize())
+                .method(method, HttpRequest.BodyPublishers.noBody())
+                .build(),
+            HttpResponse.BodyHandlers.ofString());
+    return new Answer(r.statusCode(), r.body().isEmpty() ? null : JSON.readTree(r.body()), r);
+  }
+
   static String branch(String name, double latitude, double longitude) {
     return """
     {"name": "%s", "address": "1 Reading Road",
