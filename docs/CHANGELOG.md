@@ -2,6 +2,12 @@
 
 ## 2027-01-02
 
+- `feat/s3-books`: catalogues: books, formats, contributors, rights, age
+  rating and accessibility, by hand or by ISBN; publishing and withdrawing.
+  The books events carry a version. Updated the `books` contract,
+  `DATA_MODEL.md`, `EVENTS_AND_JOBS.md`, `docs/plan.md`,
+  `docs/BUILD_PLAN.md`, the `books` workflow, its README and
+  `PERSONAL_DATA.md`. Marked `feat/s2-gateway` merged.
 - `feat/s2-gateway`: the admin gateway, for platform staff only. The audit
   log moved there from the public gateway. Added ADR 0026 (proposed).
   Updated `API.md`, `SECURITY_AND_PRIVACY.md`, `docs/plan.md`,

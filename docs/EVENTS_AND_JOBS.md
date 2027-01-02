@@ -53,7 +53,7 @@ message Envelope {
 | `library.plan.changed.v1` / `lapsed.v1` | library | tenant_id, plan, status | borrow, store, membership, notification |
 | `membership.started.v1` / `ended.v1` | membership | membership_id, tenant_id, account_id | borrow, analytics, notification |
 | `membership.active-count.changed.v1` | membership | tenant_id, count | library |
-| `books.book.published.v1` / `withdrawn.v1` / `hidden.v1` | books | book_id, tenant_id | search, store, borrow |
+| `books.book.published.v1` / `withdrawn.v1` / `hidden.v1` | books | book_id, tenant_id, version | search, store, borrow |
 | `audit.action.recorded.v1` | any service | action, actor (type, account_id), target (type, id), reason_code | audit |
 
 ### Audit events (decided 2026-12-26)
