@@ -161,8 +161,8 @@ static_resources:
                           route: { cluster: membership, timeout: 2s }
                         - match: { path_separated_prefix: "/v1/books" }
                           route: { cluster: books, timeout: 2s }
-                        - match: { path_separated_prefix: "/v1/formats" }
-                          route: { cluster: books, timeout: 2s }
+                        - match: { path_separated_prefix: "/v1/formats" }  # an ISBN look-up asks another site
+                          route: { cluster: books, timeout: 5s }
                         - match: { path_separated_prefix: "/v1/contributors" }
                           route: { cluster: books, timeout: 2s }
                         - match: { path_separated_prefix: "/v1/rights" }
