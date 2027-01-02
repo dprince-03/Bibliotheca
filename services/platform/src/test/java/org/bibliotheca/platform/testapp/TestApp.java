@@ -4,11 +4,16 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.bibliotheca.platform.caller.Caller;
 import org.bibliotheca.platform.caller.CallerContext;
 import org.bibliotheca.platform.problem.ProblemException;
+import org.bibliotheca.platform.rules.Refused;
+import org.bibliotheca.platform.security.Person;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -43,6 +48,21 @@ public class TestApp {
     @GetMapping("/v1/broken")
     void broken() {
       throw new IllegalStateException("duplicate key: email=someone@example.com");
+    }
+
+    @GetMapping("/v1/refused")
+    void refused(@RequestParam(name = "kind") String kind) {
+      throw new Refused(Refused.Kind.valueOf(kind), "BECAUSE", "Because.");
+    }
+
+    @GetMapping("/v1/desk")
+    Map<String, String> desk(@AuthenticationPrincipal Jwt token) {
+      return Map.of("tenant", Person.of(token).as(Set.of("librarian")).tenantId().toString());
+    }
+
+    @GetMapping("/public/mine")
+    Map<String, String> mine(@AuthenticationPrincipal Jwt token) {
+      return Map.of("account", Person.of(token).accountId().toString());
     }
 
     @PostMapping("/v1/shelves")

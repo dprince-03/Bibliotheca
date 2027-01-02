@@ -2,6 +2,7 @@ package org.bibliotheca.platform.tenancy;
 
 import javax.sql.DataSource;
 import org.bibliotheca.platform.events.ProcessedEvents;
+import org.bibliotheca.platform.idempotency.Idempotency;
 import org.bibliotheca.platform.outbox.Outbox;
 import org.flywaydb.core.Flyway;
 import org.springframework.beans.factory.ObjectProvider;
@@ -34,6 +35,12 @@ public class PlatformJdbcAutoConfiguration {
     return new TenantTransactionManager(dataSource);
   }
 
+  @Bean
+  @ConditionalOnMissingBean
+  Scope scope(DataSource dataSource) {
+    return new Scope(new JdbcTemplate(dataSource));
+  }
+
   /** The library's tables need Flyway, which every PostgreSQL service has. */
   @Configuration(proxyBeanMethods = false)
   @ConditionalOnClass({Flyway.class, FlywayMigrationInitializer.class})
@@ -60,6 +67,12 @@ public class PlatformJdbcAutoConfiguration {
         DataSource dataSource, PlatformTransactionManager transactions, PlatformSchema schema) {
       return new ProcessedEvents(
           new JdbcTemplate(dataSource), new TransactionTemplate(transactions));
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    Idempotency idempotency(DataSource dataSource, PlatformSchema schema) {
+      return new Idempotency(new JdbcTemplate(dataSource));
     }
 
     @Bean
