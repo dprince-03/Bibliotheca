@@ -2,6 +2,8 @@ package org.bibliotheca.books.domain;
 
 import java.util.List;
 import java.util.TreeSet;
+import org.bibliotheca.platform.rules.Codes;
+import org.bibliotheca.platform.rules.Texts;
 
 /** What helps or harms a reader with a disability (BOK-03). */
 public record Accessibility(List<String> features, List<String> hazards, String summary) {

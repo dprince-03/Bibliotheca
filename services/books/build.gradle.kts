@@ -47,6 +47,7 @@ dependencies {
   runtimeOnly("org.postgresql:postgresql")
   runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 
+  testImplementation(testFixtures("org.bibliotheca:platform:0.1.0"))
   testImplementation("org.springframework.boot:spring-boot-starter-test")
   testImplementation("org.springframework.boot:spring-boot-testcontainers")
   testImplementation("org.awaitility:awaitility")

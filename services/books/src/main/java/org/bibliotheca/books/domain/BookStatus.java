@@ -1,5 +1,7 @@
 package org.bibliotheca.books.domain;
 
+import org.bibliotheca.platform.rules.Codes;
+
 /** Where a book stands (BOK-08). */
 public enum BookStatus {
   DRAFT,

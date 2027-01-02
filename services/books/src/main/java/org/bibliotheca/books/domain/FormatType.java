@@ -1,5 +1,7 @@
 package org.bibliotheca.books.domain;
 
+import org.bibliotheca.platform.rules.Codes;
+
 /** What a reader holds or opens (BOK-02). */
 public enum FormatType {
   PRINT,

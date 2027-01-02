@@ -6,6 +6,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import org.bibliotheca.platform.rules.InvalidValue;
+import org.bibliotheca.platform.rules.Texts;
 
 /**
  * What a catalogue says about a book. Only the title must be there from the start; {@link #missing}

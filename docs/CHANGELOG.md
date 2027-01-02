@@ -2,6 +2,11 @@
 
 ## 2027-01-02
 
+- `chore/platform-kit`: refusals, text checks, paging, event handling,
+  idempotency keys and a test kit move into the platform library, so each
+  new service holds only its own rules. `books` uses them. Updated `API.md`,
+  `docs/BUILD_PLAN.md` and the platform README. Marked `feat/s3-books`
+  merged.
 - `feat/s3-books`: catalogues: books, formats, contributors, rights, age
   rating and accessibility, by hand or by ISBN; publishing and withdrawing.
   The books events carry a version. Updated the `books` contract,

@@ -2,6 +2,7 @@
 // no business rules, no domain types, no contract messages.
 plugins {
   `java-library`
+  `java-test-fixtures`
   `maven-publish`
   id("io.spring.dependency-management") version "1.1.7"
   id("com.diffplug.spotless") version "8.12.0"
@@ -33,6 +34,20 @@ dependencies {
   compileOnly("org.springframework.boot:spring-boot-starter-flyway")
   compileOnly("org.springframework.boot:spring-boot-starter-kafka")
   compileOnly("org.springframework.boot:spring-boot-starter-validation")
+  compileOnly("io.micrometer:micrometer-core")
+
+  // The test kit: what every service's integration tests need.
+  testFixturesApi("org.springframework.boot:spring-boot-starter-test")
+  testFixturesApi("org.testcontainers:testcontainers-postgresql")
+  testFixturesApi("org.testcontainers:testcontainers-kafka")
+  testFixturesApi("org.apache.kafka:kafka-clients")
+  testFixturesCompileOnly(
+      "org.springframework.boot:spring-boot-starter-jdbc",
+  ) // Mongo services have none
+  testFixturesImplementation("org.springframework.boot:spring-boot-starter-webmvc")
+  testFixturesImplementation(
+      "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server",
+  )
 
   testImplementation("org.springframework.boot:spring-boot-starter-webmvc")
   testImplementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")

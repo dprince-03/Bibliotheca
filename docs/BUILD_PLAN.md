@@ -30,7 +30,8 @@ Updated 2027-01-01. Tick a row's **Done** box when its branch is merged.
 | `feat/s2-notification` | Merged (PR #123) | Answers to a registration, and invitations by email. The words wait for the owner |
 | `feat/s2-gateway` | Merged (PR #124) | The admin gateway, closed until each environment lists its addresses. Its domain is not chosen |
 | `chore/s0-contracts` | Merged (PR #107) | The name check (`make -C contracts names`, in CI). It found one bad name, `push.send.requested.v1`, now `notification.push.requested.v1` |
-| `feat/s3-books` | Written; pull request open | Books by hand and by ISBN, publishing and withdrawing. Imports come with their Rust worker |
+| `feat/s3-books` | Merged (PR #125) | Books by hand and by ISBN, publishing and withdrawing. Imports come with their Rust worker |
+| `chore/platform-kit` | Written; pull request open | Shared helpers and a test kit in the platform library, used by `books` |
 
 **Next:**
 

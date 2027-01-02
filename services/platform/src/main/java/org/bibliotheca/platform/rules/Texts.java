@@ -1,9 +1,9 @@
-package org.bibliotheca.books.domain;
+package org.bibliotheca.platform.rules;
 
 import java.util.regex.Pattern;
 
 /** Checks for text that people type and others read. */
-final class Texts {
+public final class Texts {
 
   /**
    * Control characters, halves of a character, line breaks, and the characters that turn text
@@ -17,12 +17,12 @@ final class Texts {
   private Texts() {}
 
   /** Trimmed text on one line, 1 to {@code max} characters. */
-  static String line(String raw, int max, String code, String what) {
+  public static String line(String raw, int max, String code, String what) {
     return check(raw, max, code, what, false);
   }
 
   /** As {@link #line}, but line breaks are allowed. */
-  static String lines(String raw, int max, String code, String what) {
+  public static String lines(String raw, int max, String code, String what) {
     return check(raw, max, code, what, true);
   }
 
@@ -36,5 +36,15 @@ final class Texts {
           code, what + " needs 1 to " + max + " characters that people can see.");
     }
     return text;
+  }
+
+  /** As {@link #line}, or null when nothing was sent. */
+  public static String lineOrNull(String raw, int max, String code, String what) {
+    return raw == null ? null : line(raw, max, code, what);
+  }
+
+  /** As {@link #lines}, or null when nothing was sent. */
+  public static String linesOrNull(String raw, int max, String code, String what) {
+    return raw == null ? null : lines(raw, max, code, what);
   }
 }

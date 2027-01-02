@@ -9,8 +9,9 @@ import org.springframework.context.SmartLifecycle;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Removes old rows from the library's tables once an hour: sent outbox rows after 7 days, and
- * processed event IDs after 35 days, longer than Kafka keeps any event (30 days at most).
+ * Removes old rows from the library's tables once an hour: sent outbox rows after 7 days,
+ * idempotency keys after 24 hours, and processed event IDs after 35 days, longer than Kafka keeps
+ * any event (30 days at most).
  */
 public final class PlatformJanitor implements SmartLifecycle {
 
@@ -27,6 +28,8 @@ public final class PlatformJanitor implements SmartLifecycle {
     jdbc.update("delete from platform_outbox where sent_at < now() - interval '7 days'");
     jdbc.update(
         "delete from platform_processed_events where processed_at < now() - interval '35 days'");
+    jdbc.update(
+        "delete from platform_idempotency_keys where created_at < now() - interval '24 hours'");
   }
 
   private void cleanUpSafely() {
