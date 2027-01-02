@@ -65,7 +65,7 @@ Rules every REST API follows. Specs live in `contracts/openapi/<service>/v1.yaml
 ## Idempotency
 
 - `Idempotency-Key` header (a UUID) is **required** on payment, order, refund, loan and return requests, and accepted on all POSTs.
-- The server stores the key with the response for 24 hours and returns the same response on repeat.
+- The server keeps the key for 24 hours with the ID of what the request made. A repeat makes nothing new and answers with that same thing, as it is now (proposed 2027-01-02). The same key with a different request is 422 `IDEMPOTENCY_KEY_REUSED`.
 
 ## Concurrency
 
