@@ -245,6 +245,9 @@ public class Applications {
       store.decided(current, decision, reviewer, now());
       events.applicationDecided(
           current.tenantId(), current.type(), decision.outcome(), current.applicantId());
+      if (decision.outcome() == Decision.Outcome.APPROVED) {
+        events.tenantChanged(current.tenantId());
+      }
       audit.byPerson(
           decision.outcome().auditAction(),
           reviewer,

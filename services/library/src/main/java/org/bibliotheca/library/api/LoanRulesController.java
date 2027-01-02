@@ -60,7 +60,20 @@ class LoanRulesController {
       int collectDays,
       boolean finesEnabled,
       MoneyBody finePerDay,
-      boolean isDefault) {}
+      boolean isDefault) {
+
+    static LoanRulesBody of(LoanRules r, boolean isDefault) {
+      Money fine = r.finePerDay();
+      return new LoanRulesBody(
+          r.loanDays(),
+          r.maxLoans(),
+          r.maxRenewals(),
+          r.collectDays(),
+          r.finesEnabled(),
+          fine == null ? null : new MoneyBody(fine.amountMinor(), fine.currency()),
+          isDefault);
+    }
+  }
 
   private final LendingRules lending;
 
@@ -83,17 +96,8 @@ class LoanRulesController {
 
   private static ResponseEntity<LoanRulesBody> answer(Versioned v) {
     LoanRules r = v.rules();
-    Money fine = r.finePerDay();
     return ResponseEntity.ok()
         .eTag(Http.etag(v.version()))
-        .body(
-            new LoanRulesBody(
-                r.loanDays(),
-                r.maxLoans(),
-                r.maxRenewals(),
-                r.collectDays(),
-                r.finesEnabled(),
-                fine == null ? null : new MoneyBody(fine.amountMinor(), fine.currency()),
-                v.version() == 0));
+        .body(LoanRulesBody.of(r, v.version() == 0));
   }
 }

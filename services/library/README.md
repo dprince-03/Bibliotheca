@@ -6,6 +6,7 @@ Libraries and schools: registering them, deciding, and what their staff manage (
 - **Libraries nearby** (`GET /v1/tenants`): public. Schools are never listed.
 - **Branches** and **loan rules** (LIB-07, LIB-08): for the organisation in the token, never one in the request.
 - **Plans** (LIB-03, LIB-04): only the free one until payments are built.
+- **Other services** read an organisation, its loan rules, plan and branches at `/v1/internal/tenants/{id}`. `search` hears `library.tenant.changed.v1`.
 - **Staff invitations** (ACC-09): a link that works once, for 7 days.
 
 Not built: when a plan lapses (LIB-06), active-member counts (LIB-05) and custom roles (LIB-09).

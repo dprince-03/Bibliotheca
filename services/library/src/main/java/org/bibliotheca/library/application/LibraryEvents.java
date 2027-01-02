@@ -16,5 +16,10 @@ public interface LibraryEvents {
    */
   void planChanged(UUID tenantId, Plan plan, String status);
 
+  /**
+   * What other people see of it changed: it was approved, or a branch opened, changed or closed.
+   */
+  void tenantChanged(UUID tenantId);
+
   void invitationAccepted(UUID tenantId, UUID invitationId, UUID accountId, String role);
 }

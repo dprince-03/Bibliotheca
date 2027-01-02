@@ -30,7 +30,7 @@ bibliotheca: # the platform library (services/platform/README.md)
       - /v1/tenants
       - /v1/tenants/*
     service-audience: library
-    service-callers: [files]
+    service-callers: [files, borrow, membership]
   outbox:
     enabled: true
   service-calls:
