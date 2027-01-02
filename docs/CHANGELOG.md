@@ -2,6 +2,11 @@
 
 ## 2027-01-02
 
+- `feat/s3-library`: `library.tenant.changed.v1` for `search`, and a read of
+  an organisation, its loan rules, plan and branches for other services.
+  Updated the `library` contract, `EVENTS_AND_JOBS.md`, `SERVICES.md`,
+  `docs/plan.md`, `docs/BUILD_PLAN.md` and the `library` workflow. Marked
+  `chore/platform-kit` merged.
 - `chore/platform-kit`: refusals, text checks, paging, event handling,
   idempotency keys and a test kit move into the platform library, so each
   new service holds only its own rules. `books` uses them. Updated `API.md`,

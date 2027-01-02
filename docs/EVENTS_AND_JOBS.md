@@ -49,6 +49,7 @@ message Envelope {
 | `users.family.changed.v1` | users | family_id, account_ids | borrow, classroom, notification |
 | `users.role.granted.v1` / `revoked.v1` | users | account_id, tenant_id, role, grant_id | auth |
 | `library.application.decided.v1` | library | tenant_id, decision, tenant_type, owner_account_id | notification, search, users |
+| `library.tenant.changed.v1` | library | tenant_id | search |
 | `library.staff-invitation.accepted.v1` | library | tenant_id, invitation_id, account_id, role | users |
 | `library.plan.changed.v1` / `lapsed.v1` | library | tenant_id, plan, status | borrow, store, membership, notification |
 | `membership.started.v1` / `ended.v1` | membership | membership_id, tenant_id, account_id | borrow, analytics, notification |

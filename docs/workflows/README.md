@@ -25,8 +25,9 @@ flowchart TD
 | [users](users.md) | Who a person is: profile, settings, where they work, and account deletion | Slices 1 and 2. Families in slice 9 | 17 |
 | [notification](notification.md) | Decides who is told, on which channel and when | Slices 1 and 2. Push comes in slice 5 | 13 |
 | [audit](audit.md) | Keeps a record of sensitive actions that nobody can change | Slice 0 | 2 |
-| [library](library.md) | Registers libraries and schools, and keeps their branches, staff and plans | Slice 2. Lapsed plans come with billing | 20 |
 | [files](files.md) | Keeps every file, checks it, and gives short-lived links | Slice 2. Protected books in slice 6 | 12 |
+| [library](library.md) | Registers libraries and schools, and keeps their branches, staff and plans | Slices 2 and 3. Lapsed plans come with billing | 22 |
+| [books](books.md) | Keeps the catalogue: books, formats, rights, approvals and reviews | Slice 3. Imports wait for their worker. More in slices 6, 8, 9 and 11 | 14 |
 
 ## Planned for release 1
 
